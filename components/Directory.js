@@ -13,10 +13,16 @@ import CrewShotPanel from "./CrewShot";
 // first real claimant from any town is that town's Founder in
 // Feltville; the title is computed over real claims only (see
 // founderByResidentId in lib/village.js) and the cast never
-// carries it.
-export default function Directory({ residents, founderOfById, onOpenResident }) {
+// carries it. Every row, cast or joined, opens that resident's
+// card through onOpenResident, the same card the map opens. The
+// list starts short (PREVIEW_COUNT rows) so the page does not
+// scroll forever; a button opens the full list. Each row wears
+// the resident's felt face, the same one the map gives them.
+const PREVIEW_COUNT = 8;
+
+export default function Directory({ residents, founderOfById, onOpenResident, imgForResident }) {
   const [query, setQuery] = useState("");
-  const [shown, setShown] = useState(60);
+  const [expanded, setExpanded] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,6 +41,7 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
 
   const joinedShown = filtered.filter((r) => !r.seed).length;
   const castShown = filtered.length - joinedShown;
+  const visible = expanded ? filtered : filtered.slice(0, PREVIEW_COUNT);
 
   return (
     <div className="directory">
@@ -43,7 +50,7 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setShown(60);
+            setExpanded(false);
           }}
           placeholder="Search a name or a hometown, try Omaha"
           className="directorySearch"
@@ -53,10 +60,11 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
         </span>
       </div>
       <ul className="directoryList">
-        {filtered.slice(0, shown).map((r) => {
+        {visible.map((r) => {
           const hasLinks = Array.isArray(r.links) && r.links.length > 0;
-          const openable = Boolean(r.dbClaim && onOpenResident);
+          const openable = Boolean(onOpenResident);
           const founderOf = founderOfById ? founderOfById.get(r.id) : null;
+          const face = imgForResident ? imgForResident(r) : "";
           return (
             <li
               key={r.id}
@@ -64,8 +72,13 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
               onClick={openable ? () => onOpenResident(r) : undefined}
               title={openable ? "Open their home page" : undefined}
             >
-              <span className="avatarDot" style={{ background: r.felt }} aria-hidden="true" />
-              <div>
+              {face ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="avatarFace" src={face} alt="" aria-hidden="true" />
+              ) : (
+                <span className="avatarDot" style={{ background: r.felt }} aria-hidden="true" />
+              )}
+              <div className="directoryText">
                 <div className="directoryName">
                   {r.name}
                   {founderOf ? <span className="founderBadge">Founder, {founderOf}</span> : null}
@@ -81,9 +94,9 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
           );
         })}
       </ul>
-      {filtered.length > shown ? (
-        <button type="button" className="showMore" onClick={() => setShown((s) => s + 60)}>
-          Show more neighbours
+      {filtered.length > PREVIEW_COUNT ? (
+        <button type="button" className="showMore" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? "Show fewer" : `Show all ${filtered.length} neighbours`}
         </button>
       ) : null}
       <CrewShotPanel variant="directory" />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId } from "../lib/village";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCKS, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId, prestigeStatus } from "../lib/village";
 import { checkoutUrlFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import { holdDaysLeft } from "../lib/holds";
 import { giftPriceForPlot } from "../lib/gifts";
@@ -104,6 +104,10 @@ export function claimTotal(plot, tier) {
   if (tier === "full" && plot.price < 5) return plot.price + 4;
   return plot.price;
 }
+
+// Small counts read better as words on the street report: "Two
+// doors left" lands warmer than "2 doors left".
+const DOOR_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
 export default function FeltvilleApp() {
   const [residents, setResidents] = useState(RESIDENTS);
@@ -382,6 +386,25 @@ export default function FeltvilleApp() {
     },
     [residentByPlot, imgForResident]
   );
+
+  // The Maple Loop street report for the street section: every home
+  // on the block in map order, who lives there, and how many doors
+  // are left. All counts come from the merged residents state, so
+  // the report stays true the moment a claim lands.
+  const mapleLoop = useMemo(() => {
+    const block = BLOCKS.find((b) => b.name === "Maple Loop");
+    if (!block) return null;
+    const rows = block.plotIds
+      .map((id) => PLOT_BY_ID[id])
+      .filter(Boolean)
+      .map((plot) => ({ plot, resident: residentByPlot[plot.id] || null }));
+    const inCount = rows.filter((r) => r.resident).length;
+    return { block, rows, total: rows.length, inCount, left: rows.length - inCount };
+  }, [residentByPlot]);
+
+  // The ten Prestige homes with their live status, for the Founding
+  // Patrons block in the prices section.
+  const prestigeRows = useMemo(() => prestigeStatus(residentByPlot), [residentByPlot]);
 
   const holdByBlock = useMemo(
     () => Object.fromEntries(holds.map((h) => [h.block_id, h])),
@@ -767,11 +790,91 @@ export default function FeltvilleApp() {
         <p className="heroSteps">Pick your geography. Build your puppet. Claim your home.</p>
         <p className="heroPrice">Your puppet is free. You pay for the land. Homes run from $1 at the desert edge to $25 on Park Avenue. The Castle on the Hill is $1,000.</p>
         <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
+        <p className="heroMicro">Free to become a puppet. Homes from $1.</p>
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
       {giftNotice ? <p className="inviteBanner">{giftNotice}</p> : null}
       {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
+
+      <section className="section">
+        <h2>Why would you do this?</h2>
+        <ul className="whyGrid">
+          <li>
+            <strong>Your people can find you.</strong>
+            <span>
+              Your page holds your links, your sign, and your face, at an address that stays yours. No rent, no feed,
+              no digging through apps.
+            </span>
+          </li>
+          <li>
+            <strong>You pick your neighbours.</strong>
+            <span>
+              Claim the home next to your best friend, or gift it to them for $5. Streets fill, and a full street
+              stays full.
+            </span>
+          </li>
+          <li>
+            <strong>You get to say your piece.</strong>
+            <span>Your sign speaks to the whole village, and neighbours stitch notes on your fence.</span>
+          </li>
+          <li>
+            <strong>Early counts.</strong>
+            <span>
+              The first person from any hometown is that town&apos;s Founder here, and residents pick first when new
+              land opens.
+            </span>
+          </li>
+        </ul>
+        <p className="founderQuote">
+          &ldquo;I built Feltville because I miss the old web, when you knew your neighbors online.&rdquo;
+          <span>Myles, founder</span>
+        </p>
+      </section>
+
+      <section className="section">
+        <h2>The street is the prize</h2>
+        {mapleLoop ? (
+          <div className="streetReport">
+            <p className="streetReportHead">
+              <strong>Maple Loop</strong>, {zoneById(mapleLoop.block.zoneId)?.name}. {mapleLoop.inCount} of{" "}
+              {mapleLoop.total} in.{" "}
+              {mapleLoop.left === 0
+                ? "No doors left."
+                : `${DOOR_WORDS[mapleLoop.left] || mapleLoop.left} door${mapleLoop.left === 1 ? "" : "s"} left.`}
+            </p>
+            <div className="streetRow">
+              {mapleLoop.rows.map(({ plot, resident }) =>
+                resident ? (
+                  <span
+                    key={plot.id}
+                    className="streetFace"
+                    style={{ background: resident.felt }}
+                    title={`${resident.name}, ${plot.number} ${plot.street}`}
+                  >
+                    {imgForResident(resident) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={imgForResident(resident)} alt={resident.name} />
+                    ) : (
+                      resident.name.charAt(0)
+                    )}
+                  </span>
+                ) : (
+                  <span key={plot.id} className="streetSlot" title={`Open home at ${plot.number} ${plot.street}, $${plot.price}`}>
+                    ${plot.price}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+        ) : null}
+        <ul className="streetRules">
+          <li>A full street stays full. No new homes are drawn on it.</li>
+          <li>Three neighbours on one street can hold the rest for their crew, for 14 days, with one invite link.</li>
+          <li>Residents pick first when new land opens.</li>
+        </ul>
+        <p className="streetClose">You are not buying a page. You are picking your neighbours.</p>
+      </section>
 
       <section className="section">
         <h2>What living here comes with</h2>
@@ -1182,6 +1285,7 @@ export default function FeltvilleApp() {
 
       <section id="build" className="section">
         <h2>Build your puppet</h2>
+        <p className="feltCute">Felt cute. Might move in.</p>
         <p className="sectionLede">
           Free to build. Free to play with. You pick from simple choices, not a blank box. Your final puppet is made
           once, when you claim your home.
@@ -1211,6 +1315,7 @@ export default function FeltvilleApp() {
         <Directory
           residents={residents}
           founderOfById={founderOfById}
+          imgForResident={imgForResident}
           onOpenResident={(r) => {
             const p = PLOT_BY_ID[r.plotId];
             if (p) openPlot(p);
@@ -1244,6 +1349,33 @@ export default function FeltvilleApp() {
           The Oasis in Barstow at $100 to The Castle on the Hill at $1,000. Each one sits on one of the biggest homes on
           the map and comes with a gold deed. None of the ten is given to the founding cast. All ten are open for buyers.
         </p>
+        <div className="patronBlock">
+          <h3>Founding Patrons</h3>
+          <p>
+            The ten Prestige homes are one of one, and none is ever reissued. Each Founding Patron gets their name
+            in the village registry, their name on the town map, and the gold seal on their deed page.
+          </p>
+          <ul className="patronList">
+            {prestigeRows.map(({ name, price, plot, resident }) => (
+              <li key={plot.id}>
+                <span>
+                  <strong>{name}</strong> · {plot.number} {plot.street}, {zoneById(plot.zoneId)?.name}
+                </span>
+                {resident ? (
+                  <span className="patronTaken">Claimed by {resident.name}</span>
+                ) : (
+                  <>
+                    <span className="patronOpen">Open · ${price}</span>
+                    <button type="button" className="claimBtn patronClaim" onClick={() => openPlot(plot)}>
+                      Claim yours
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="patronClose">Bragging rights are free. These come with the gold seal.</p>
+        </div>
       </section>
 
       <section className="section">

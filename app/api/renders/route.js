@@ -11,6 +11,10 @@
 // gate is the resident approving their own proof.
 //
 // POST (public): a resident sends a photo plus their puppet spec.
+//   Renders with no claim are free previews and are capped server
+//   side (lib/renderCaps.js): per email per day, per connection
+//   per hour, counted before the row exists so a denial costs no
+//   provider spend. Claim renders are never capped here.
 // GET (resident): ?id=<render id>&email=<email> returns that
 //   render's status and generated proof, email checked against the
 //   row, the same pattern as the approve route.
@@ -19,7 +23,10 @@
 //   x-admin-token header matches RENDER_ADMIN_TOKEN.
 // PATCH (admin): moves a render to proof_ready (with a resultUrl),
 //   approved, or live, and handles the exceptions the automated
-//   flow cannot: prestige renders, crew shots, extra re-rolls. When
+//   flow cannot: prestige renders, crew shots, extra re-rolls.
+//   Moving a render to proof_ready with a fresh image is an admin
+//   granted extra proof; those are capped per render row and every
+//   admin action is logged with the running count. When
 //   a render goes live and belongs to a claim, the claim takes the
 //   image as its puppet portrait and its render_status follows.
 //
@@ -30,6 +37,11 @@ import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { providerConfigured, generatePuppet } from "../../../lib/renderProvider";
 import { publishedTextIssue, SIGN_PAINTER_COPY } from "../../../lib/village";
+import {
+  ADMIN_REROLL_LIMIT,
+  previewCapDecision,
+  adminRerollDecision,
+} from "../../../lib/renderCaps";
 
 export const dynamic = "force-dynamic";
 // Automated generation runs inside the POST request at v1 scale;
@@ -46,6 +58,29 @@ const MAX_PHOTO_DATA_LENGTH = 2_000_000;
 
 const SPEC_FIELDS = ["outfit", "prop", "pose", "freeText", "felt", "hair", "hairColour"];
 const ADMIN_STATUSES = ["proof_ready", "approved", "live"];
+
+// Free preview caps (lib/renderCaps.js): the words a capped
+// visitor reads. A claim makes the puppet for real, so both lines
+// point there.
+const PREVIEW_CAP_EMAIL_COPY =
+  "That email has had its free previews for today. Claim a home and your puppet gets made for real.";
+const PREVIEW_CAP_IP_COPY =
+  "Too many free previews have come from this connection in the last hour. Wait a bit and try again, or claim a home and your puppet gets made for real.";
+
+// The source connection, for the per IP preview backstop. Vercel
+// passes the client address in x-forwarded-for, first entry first;
+// x-real-ip is the fallback. Absent both, there is no address to
+// count and the backstop simply does not apply.
+function sourceIpOf(request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0].trim();
+    if (first) return first.slice(0, 64);
+  }
+  const real = request.headers.get("x-real-ip");
+  if (real && real.trim()) return real.trim().slice(0, 64);
+  return null;
+}
 
 function registerDown() {
   return NextResponse.json(
@@ -121,6 +156,7 @@ export async function POST(request) {
   }
   const claimIdRaw = body?.claimId;
   const claimId = Number.isInteger(claimIdRaw) && claimIdRaw > 0 ? claimIdRaw : null;
+  const sourceIp = sourceIpOf(request);
 
   try {
     await ensureSchema();
@@ -139,9 +175,48 @@ export async function POST(request) {
       }
     }
 
+    // Free preview caps (lib/renderCaps.js): a render with no
+    // claim is a free preview, and previews cost real provider
+    // money. The browser rule alone could be walked around by
+    // calling this route directly, so the counts are checked here,
+    // before the row exists and before any provider call: a denial
+    // creates nothing and spends nothing. Rows whose provider call
+    // failed outright do not count against the email, so an outage
+    // never locks a real person out. Claim renders skip all of
+    // this; the approve route's tier limits govern them.
+    if (claimId === null) {
+      const emailRows = await sql`
+        SELECT count(*)::int AS n FROM renders
+        WHERE email = ${email}
+          AND claim_id IS NULL
+          AND provider_error IS NULL
+          AND created_at > now() - interval '24 hours'
+      `;
+      let ipCount = null;
+      if (sourceIp) {
+        const ipRows = await sql`
+          SELECT count(*)::int AS n FROM renders
+          WHERE source_ip = ${sourceIp}
+            AND claim_id IS NULL
+            AND created_at > now() - interval '1 hour'
+        `;
+        ipCount = ipRows[0].n;
+      }
+      const decision = previewCapDecision({ emailCount: emailRows[0].n, ipCount });
+      if (!decision.allow) {
+        console.log(
+          `[renders] preview denied reason=${decision.reason} email_count=${emailRows[0].n} ip_count=${ipCount}`
+        );
+        return NextResponse.json(
+          { error: decision.reason === "ip" ? PREVIEW_CAP_IP_COPY : PREVIEW_CAP_EMAIL_COPY },
+          { status: 429 }
+        );
+      }
+    }
+
     const rows = await sql`
-      INSERT INTO renders (claim_id, email, photo_data, spec, status)
-      VALUES (${claimId}, ${email}, ${photoData}, ${JSON.stringify(spec)}::jsonb, 'queued')
+      INSERT INTO renders (claim_id, email, photo_data, spec, status, source_ip)
+      VALUES (${claimId}, ${email}, ${photoData}, ${JSON.stringify(spec)}::jsonb, 'queued', ${sourceIp})
       RETURNING id, status
     `;
     const renderId = rows[0].id;
@@ -317,7 +392,7 @@ export async function PATCH(request) {
   try {
     await ensureSchema();
     const sql = getSql();
-    const existing = await sql`SELECT id, claim_id, result_url, result_data FROM renders WHERE id = ${id}`;
+    const existing = await sql`SELECT id, claim_id, result_url, result_data, admin_rerolls FROM renders WHERE id = ${id}`;
     if (!existing.length) {
       return NextResponse.json({ error: "That render does not exist." }, { status: 404 });
     }
@@ -330,20 +405,44 @@ export async function PATCH(request) {
         { status: 400 }
       );
     }
+    // Admin granted proofs (lib/renderCaps.js): moving a render
+    // to proof_ready takes a fresh resultUrl, a new proof made by
+    // hand. That is how the workshop grants an extra proof past
+    // the resident tier limits, the exception the approve route
+    // sends people here for. The kindness is capped per render
+    // row, and the grant is counted on the row before it happens.
+    const adminUsed = Number(existing[0].admin_rerolls) || 0;
+    let adminNext = adminUsed;
+    if (status === "proof_ready") {
+      const decision = adminRerollDecision({ adminRerolls: adminUsed });
+      if (!decision.allow) {
+        console.log(
+          `[renders-admin] id=${id} action=proof_ready denied admin_rerolls=${adminUsed} cap=${ADMIN_REROLL_LIMIT}`
+        );
+        return NextResponse.json(
+          { error: "That puppet has had its ten extra proofs from the workshop. The last proof stands." },
+          { status: 409 }
+        );
+      }
+      adminNext = adminUsed + 1;
+    }
     const rows = resultUrl
       ? await sql`
           UPDATE renders
-          SET status = ${status}, result_url = ${resultUrl}, updated_at = now()
+          SET status = ${status}, result_url = ${resultUrl}, admin_rerolls = ${adminNext}, updated_at = now()
           WHERE id = ${id}
-          RETURNING id, claim_id, status, result_url, rerolls
+          RETURNING id, claim_id, status, result_url, rerolls, admin_rerolls
         `
       : await sql`
           UPDATE renders
-          SET status = ${status}, updated_at = now()
+          SET status = ${status}, admin_rerolls = ${adminNext}, updated_at = now()
           WHERE id = ${id}
-          RETURNING id, claim_id, status, result_url, rerolls
+          RETURNING id, claim_id, status, result_url, rerolls, admin_rerolls
         `;
     const render = rows[0];
+    // Every admin action lands in the function logs with the
+    // running count of granted proofs, so the spend has a trail.
+    console.log(`[renders-admin] id=${id} action=${status} admin_rerolls=${render.admin_rerolls}`);
     if (render.claim_id !== null && render.claim_id !== undefined) {
       if (status === "live") {
         await sql`
