@@ -1,6 +1,6 @@
 "use client";
 
-import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, hasBlockedWord } from "../lib/village";
+import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, hasBlockedWord, cleanEmbedUrl, labelFromUrl, MAX_LINKS, BASIC_LINK_LIMIT } from "../lib/village";
 import Puppet from "./Puppet";
 
 // Preview gating, client side for now and structured so a server can
@@ -39,8 +39,14 @@ function ChipRow({ label, options, value, onPick, swatch }) {
 // Free to use, nothing renders for real until a plot is claimed. The
 // parts chips are adjustments after the photo, never a raw prompt box:
 // the builder shows its translation before anything is final.
-export default function Builder({ draft, onChange }) {
+export default function Builder({ draft, onChange, linkTierFull }) {
   const set = (patch) => onChange({ ...draft, ...patch });
+  // Link features ride the tiers: the full set (MAX_LINKS links, one
+  // featured, the media card) comes with the $5 tier, which the parent
+  // computes from the chosen tier and the selected plot's price. The
+  // basic set is BASIC_LINK_LIMIT plain links.
+  const fullLinks = linkTierFull !== undefined ? linkTierFull : draft.tier === "full";
+  const linkLimit = fullLinks ? MAX_LINKS : BASIC_LINK_LIMIT;
   const echo = zoneById(echoZoneFor(draft.hometown));
   const blocked = hasBlockedWord(draft.globalMessage);
   const previewResident = {
@@ -222,11 +228,11 @@ export default function Builder({ draft, onChange }) {
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
             <strong>Plot only</strong>
-            <span>Your puppet on your plot, name in the Directory. No sign.</span>
+            <span>Your puppet on your plot, name in the Directory, and up to {BASIC_LINK_LIMIT} links on your plot page. No sign.</span>
           </button>
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
             <strong>The $5 tier</strong>
-            <span>Everything, plus the full dress up kit, extra re-rolls, and your sign with your global message.</span>
+            <span>Everything, plus the full dress up kit, extra re-rolls, your sign with your global message, up to {MAX_LINKS} links with one featured, a media card, and a QR code on your deed.</span>
           </button>
         </div>
         {draft.tier === "full" ? (
@@ -242,6 +248,116 @@ export default function Builder({ draft, onChange }) {
           </label>
         ) : (
           <p className="echoNote">Pick the $5 tier and the sign is yours to write on.</p>
+        )}
+      </section>
+
+      <section className="builderStep">
+        <h3>5. Your links</h3>
+        {fullLinks ? (
+          <p className="echoNote">
+            Your plot is your page. Add up to {MAX_LINKS} links and they appear on your plot for every visitor: your shop,
+            your socials, your other home on the internet. Star one link to feature it as the big button at the top of
+            your plot page. Paste a link and leave the label blank and we name it from the site, so instagram.com
+            becomes Instagram.
+          </p>
+        ) : (
+          <p className="echoNote">
+            Your plot is your page, and every claimed plot carries up to {BASIC_LINK_LIMIT} links for its visitors. The
+            full set lives in the $5 tier, a one time resident upgrade and never a subscription: up to {MAX_LINKS} links,
+            one featured as the big button on your page, a media card, and a QR code on your deed. Paste a link and
+            leave the label blank and we name it from the site, so instagram.com becomes Instagram.
+          </p>
+        )}
+        {(draft.links || []).map((link, i) => (
+          <div className="linkRow" key={i}>
+            <input
+              className="linkLabelInput"
+              value={link.label}
+              onChange={(e) =>
+                set({ links: draft.links.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)) })
+              }
+              placeholder="Label"
+              maxLength={40}
+              aria-label={`Link ${i + 1} label`}
+            />
+            <input
+              className="linkUrlInput"
+              value={link.url}
+              onChange={(e) =>
+                set({ links: draft.links.map((l, j) => (j === i ? { ...l, url: e.target.value } : l)) })
+              }
+              onBlur={(e) => {
+                if (!link.label.trim() && e.target.value.trim()) {
+                  const auto = labelFromUrl(e.target.value.trim());
+                  if (auto) {
+                    set({ links: draft.links.map((l, j) => (j === i ? { ...l, label: auto } : l)) });
+                  }
+                }
+              }}
+              placeholder="https://your-link.example"
+              inputMode="url"
+              maxLength={500}
+              aria-label={`Link ${i + 1} address`}
+            />
+            {fullLinks ? (
+              <button
+                type="button"
+                className={link.featured ? "starBtn starActive" : "starBtn"}
+                aria-pressed={!!link.featured}
+                title={link.featured ? "Featured link" : "Feature this link"}
+                onClick={() =>
+                  set({
+                    links: draft.links.map((l, j) => ({ ...l, featured: j === i ? !l.featured : false })),
+                  })
+                }
+              >
+                {link.featured ? "★" : "☆"}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="textBtn"
+              onClick={() => set({ links: draft.links.filter((_, j) => j !== i) })}
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        {(draft.links || []).length < linkLimit ? (
+          <button
+            type="button"
+            className="textBtn"
+            onClick={() => set({ links: [...(draft.links || []), { label: "", url: "" }] })}
+          >
+            Add a link
+          </button>
+        ) : (
+          <p className="gateNote">
+            {fullLinks
+              ? `That is the full set of ${MAX_LINKS}. A tight page beats a long one.`
+              : `That is the basic set of ${BASIC_LINK_LIMIT}. The $5 tier carries up to ${MAX_LINKS}.`}
+          </p>
+        )}
+        {fullLinks ? (
+          <>
+            <label className="field">
+              <span>One song or video for your plot page (optional). A YouTube, Spotify, or TikTok link, shown as a clean media card.</span>
+              <input
+                value={draft.embedUrl || ""}
+                onChange={(e) => set({ embedUrl: e.target.value })}
+                placeholder="https://www.youtube.com/watch?v=..."
+                inputMode="url"
+                maxLength={500}
+              />
+            </label>
+            {draft.embedUrl && !cleanEmbedUrl(draft.embedUrl) ? (
+              <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot ride on your plot page.</p>
+            ) : null}
+          </>
+        ) : (
+          <p className="gateNote">
+            The media card, one YouTube, Spotify, or TikTok link shown right on your plot page, comes with the $5 tier.
+          </p>
         )}
       </section>
     </div>

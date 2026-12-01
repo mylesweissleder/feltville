@@ -205,6 +205,108 @@ body {
   border-top: 1px solid var(--line); color: var(--muted); font-size: 14.5px;
 }
 
+.claimNotice {
+  max-width: 1080px;
+  margin: 16px auto 0;
+  padding: 12px 16px;
+  background: #f9e3e0;
+  border: 1px solid #b4552d;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.residentCard {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.cardHead { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.cardHead h3 { margin: 0 0 6px; font-size: 22px; }
+.cardPuppet { width: 130px; height: auto; flex: none; }
+.cardAddress { margin: 0 0 4px; font-weight: 600; }
+.cardMood { color: var(--muted); margin: 0; font-size: 14.5px; }
+.residentCard .residentSign { margin: 14px 0 4px; }
+
+.featuredLink {
+  display: block;
+  margin-top: 14px;
+  padding: 13px 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+}
+.featuredLink:hover { opacity: 0.92; }
+
+.embedCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.embedCard:hover { border-color: var(--accent); }
+.embedVerb { font-weight: 700; }
+.embedHost { color: var(--muted); font-size: 13.5px; }
+
+.bioLinks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.bioLinks a {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: var(--surface);
+  padding: 7px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.bioLinks a:hover { background: var(--accent); color: var(--accent-ink); }
+
+.neighbourStrip { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.neighbourTitle { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; }
+.neighbourRow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.neighbourChip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 10px 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink);
+  max-width: 110px;
+}
+.neighbourChip:hover { border-color: var(--accent); }
+.neighbourPuppet { width: 52px; height: auto; }
+.neighbourChip span { text-align: center; line-height: 1.25; }
+
+.linksBadge {
+  margin-left: 8px; font-size: 12px; font-weight: 600; color: #7a5b12;
+  border: 1px solid #c9a227; border-radius: 999px; padding: 1px 8px;
+}
+.directoryItemClickable { cursor: pointer; }
+.directoryItemClickable:hover { background: var(--surface); }
+
+.linkRow { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.linkRow input {
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 15px; background: #fff; color: var(--ink);
+}
+.linkLabelInput { flex: 1 1 130px; min-width: 110px; }
+.linkUrlInput { flex: 2 1 220px; min-width: 160px; }
+.starBtn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
+  padding: 0 12px; font-size: 17px; cursor: pointer; color: var(--muted);
+}
+.starActive { color: #c9a227; border-color: #c9a227; }
+
+.plotQr { width: 120px; height: 120px; display: block; margin: 8px 0; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

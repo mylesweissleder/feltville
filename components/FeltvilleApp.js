@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { PLOTS, RESIDENTS, ZONES, zoneById, cleanMessage } from "../lib/village";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT } from "../lib/village";
 import { checkoutUrlFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import VillageMap from "./VillageMap";
 import Builder from "./Builder";
@@ -9,6 +10,7 @@ import Directory from "./Directory";
 import Census from "./Census";
 import Puppet from "./Puppet";
 import CrewShotPanel from "./CrewShot";
+import ResidentCard from "./ResidentCard";
 
 const DEFAULT_DRAFT = {
   name: "",
@@ -30,7 +32,57 @@ const DEFAULT_DRAFT = {
   line: "",
   tier: "full",
   globalMessage: "",
+  links: [],
+  embedUrl: "",
 };
+
+// A saved claim from the village register, shaped like a seeded
+// resident so the map, Directory, and Census treat it identically.
+// DB claims carry links and an embed; seeded residents never do.
+function claimToResident(c) {
+  const plot = PLOT_BY_ID[c.plot_id];
+  if (!plot) return null;
+  const puppet = c.puppet && typeof c.puppet === "object" ? c.puppet : {};
+  return {
+    id: `claim-${c.plot_id}`,
+    name: c.resident_name || "A New Neighbour",
+    hometown: c.hometown || "Somewhere",
+    country: c.country || "",
+    plotId: c.plot_id,
+    address: `${plot.number} ${plot.street}`,
+    zoneId: plot.zoneId,
+    felt: puppet.felt || "#c96f4a",
+    hair: puppet.hair || "curls",
+    hairColor: puppet.hairColor || "#3a2a20",
+    outfit: puppet.outfit || "harbour sweater",
+    prop: puppet.prop || "green lawn chair",
+    pose: puppet.pose || "wave",
+    hasSign: Boolean(c.message),
+    globalMessage: c.message || null,
+    links: Array.isArray(c.links) ? c.links : [],
+    embedUrl: c.embed_url || "",
+    seed: false,
+    dbClaim: true,
+  };
+}
+
+// QR code for the plot link, drawn locally by the qrcode package.
+// No external QR service is ever called.
+function PlotQr({ value }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let live = true;
+    QRCode.toDataURL(value, { margin: 1, width: 168 }, (err, url) => {
+      if (live && !err && url) setSrc(url);
+    });
+    return () => {
+      live = false;
+    };
+  }, [value]);
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="QR code for your plot link" className="plotQr" />;
+}
 
 // Sign add on: the $5 tier. Plots under $5 add $4 to reach the tier,
 // plots at $5 and up carry the kit and the sign in their price.
@@ -47,12 +99,44 @@ export default function FeltvilleApp() {
   const [claim, setClaim] = useState(null);
   const [nearPlotId, setNearPlotId] = useState(null);
   const [inviteNotice, setInviteNotice] = useState("");
+  const [claimNotice, setClaimNotice] = useState("");
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [claimsLoaded, setClaimsLoaded] = useState(false);
+  const [pendingPlotId, setPendingPlotId] = useState(null);
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // Load saved claims from the village register and merge them over
+  // the seeded cast: a DB claim wins its plot, everywhere on the site.
+  // Any failure (no database, network down) leaves the seeded village
+  // standing exactly as it was.
+  const loadClaims = useCallback(async () => {
+    try {
+      const res = await fetch("/api/claims");
+      if (!res.ok) return;
+      const data = await res.json();
+      const claimResidents = (Array.isArray(data?.claims) ? data.claims : [])
+        .map(claimToResident)
+        .filter(Boolean);
+      if (claimResidents.length) {
+        const claimedPlots = new Set(claimResidents.map((r) => r.plotId));
+        setResidents((prev) => [...prev.filter((r) => !claimedPlots.has(r.plotId)), ...claimResidents]);
+      }
+    } catch {
+      // Seeded only is a fine village.
+    } finally {
+      setClaimsLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadClaims();
+  }, [loadClaims]);
+
   useEffect(() => {
     setOrigin(window.location.origin);
-    const near = new URLSearchParams(window.location.search).get("near");
+    const params = new URLSearchParams(window.location.search);
+    const near = params.get("near");
     if (near) {
       const r = RESIDENTS.find((x) => x.plotId === near);
       if (r) {
@@ -60,7 +144,22 @@ export default function FeltvilleApp() {
         setInviteNotice(`You have been invited to live next to ${r.name} at ${r.address}. Their plot is ringed on the map. Pick an open plot nearby and make it yours.`);
       }
     }
+    const plotParam = params.get("plot");
+    if (plotParam && PLOT_BY_ID[plotParam]) setPendingPlotId(plotParam);
   }, []);
+
+  // Deep link: /?plot=<plotId> is the bio link a resident pastes into
+  // their social profiles. Once the register has loaded, open the map
+  // on that plot with its card showing.
+  useEffect(() => {
+    if (!pendingPlotId || !claimsLoaded) return;
+    const plot = PLOT_BY_ID[pendingPlotId];
+    setPendingPlotId(null);
+    if (!plot) return;
+    setSelectedPlot(plot);
+    setNearPlotId(plot.id);
+    document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
+  }, [pendingPlotId, claimsLoaded]);
 
   const residentByPlot = useMemo(
     () => Object.fromEntries(residents.map((r) => [r.plotId, r])),
@@ -71,16 +170,47 @@ export default function FeltvilleApp() {
   const total = claimTotal(selectedPlot, draft.tier);
   const checkoutUrl = selectedPlot ? checkoutUrlFor(total) || checkoutUrlFor(selectedPlot.price) : null;
 
-  const doClaim = () => {
-    if (!selectedPlot || selectedResident) return;
+  const openPlot = (plot) => {
+    setSelectedPlot(plot);
+    setClaim(null);
+    setNearPlotId(plot.id);
+    document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  // The nearest claimed plots to a resident, for the Meet my
+  // neighbours strip on their card.
+  const neighboursFor = (resident) => {
+    const mine = PLOT_BY_ID[resident.plotId];
+    if (!mine) return [];
+    const dist = (p) => (p.x - mine.x) ** 2 + (p.y - mine.y) ** 2;
+    return residents
+      .filter((r) => r.plotId !== resident.plotId)
+      .map((r) => ({ resident: r, plot: PLOT_BY_ID[r.plotId] }))
+      .filter((x) => x.plot)
+      .sort((a, b) => dist(a.plot) - dist(b.plot))
+      .slice(0, 4);
+  };
+
+  // Confirm step: the claim is saved to the village register BEFORE
+  // the deed is shown. A 409 means someone claimed the plot first:
+  // say so plainly and send them back to the map. Any other failure
+  // (register unreachable, no email yet) falls back to the previous
+  // preview only behaviour, and the deed says so honestly.
+  const doClaim = async () => {
+    if (!selectedPlot || selectedResident || claimBusy) return;
+    const plot = selectedPlot;
+    // Effective tier for link features, mirroring the server rule:
+    // plots at $5 and up carry the full set in their price, cheaper
+    // plots reach it through the $5 tier choice in the builder.
+    const fullTierClaim = plot.price >= 5 || draft.tier === "full";
     const resident = {
-      id: `resident-you-${selectedPlot.id}`,
+      id: `resident-you-${plot.id}`,
       name: draft.name.trim() || "A New Neighbour",
       hometown: draft.hometown.trim() || "Somewhere",
       country: "",
-      plotId: selectedPlot.id,
-      address: `${selectedPlot.number} ${selectedPlot.street}`,
-      zoneId: selectedPlot.zoneId,
+      plotId: plot.id,
+      address: `${plot.number} ${plot.street}`,
+      zoneId: plot.zoneId,
       felt: draft.felt,
       hair: draft.hair,
       hairColor: draft.hairColor,
@@ -89,14 +219,69 @@ export default function FeltvilleApp() {
       pose: draft.pose,
       hasSign: draft.tier === "full",
       globalMessage: draft.tier === "full" ? cleanMessage(draft.globalMessage) || null : null,
+      links: cleanLinks(draft.links, fullTierClaim ? MAX_LINKS : BASIC_LINK_LIMIT, fullTierClaim),
+      embedUrl: fullTierClaim ? cleanEmbedUrl(draft.embedUrl) || "" : "",
       seed: false,
+      dbClaim: false,
     };
+
+    const email = (draft.email || "").trim().toLowerCase();
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    let persisted = false;
+
+    if (emailOk) {
+      setClaimBusy(true);
+      try {
+        const res = await fetch("/api/claims", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            plotId: plot.id,
+            email,
+            name: resident.name,
+            hometown: resident.hometown,
+            country: "",
+            message: resident.globalMessage || "",
+            price: total,
+            puppet: {
+              felt: resident.felt,
+              hair: resident.hair,
+              hairColor: resident.hairColor,
+              outfit: resident.outfit,
+              prop: resident.prop,
+              pose: resident.pose,
+            },
+            links: resident.links,
+            embedUrl: resident.embedUrl,
+          }),
+        });
+        if (res.status === 409) {
+          setClaimBusy(false);
+          setClaimNotice(
+            "That plot was just claimed by someone else. The register has been refreshed, so pick another plot and make it yours."
+          );
+          setSelectedPlot(null);
+          loadClaims();
+          return;
+        }
+        if (res.ok) {
+          persisted = true;
+          resident.dbClaim = true;
+          resident.id = `claim-${plot.id}`;
+        }
+      } catch {
+        // Register unreachable: preview fallback below.
+      }
+      setClaimBusy(false);
+    }
+
     setResidents((rs) => [...rs, resident]);
-    setClaim({ resident, plot: selectedPlot, total });
+    setClaim({ resident, plot, total, persisted, fullTier: fullTierClaim });
     setSelectedPlot(null);
   };
 
   const inviteLink = claim ? `${origin}/?near=${claim.plot.id}` : "";
+  const plotLink = claim ? `${origin}/?plot=${claim.plot.id}` : "";
   const claimBlockComplete = claim?.plot?.block
     ? PLOTS.filter((p) => p.block === claim.plot.block).every((p) => residentByPlot[p.id])
     : false;
@@ -125,6 +310,7 @@ export default function FeltvilleApp() {
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
+      {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
 
       <section id="map" className="section">
         <h2>The village</h2>
@@ -161,8 +347,18 @@ export default function FeltvilleApp() {
                 ? `With the $5 tier (dress up kit and your global message sign): $${total} all in.`
                 : "Plot only tier: no sign. Switch to the $5 tier in the builder to add the dress up kit and your sign."}
             </p>
-            <button type="button" className="claimBtn" onClick={doClaim}>
-              Claim this plot, preview
+            <label className="field">
+              <span>Your email. It is your resident identity, no password, and it saves your claim in the village register.</span>
+              <input
+                type="email"
+                value={draft.email}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                placeholder="you@example.com"
+                maxLength={80}
+              />
+            </label>
+            <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
+              {claimBusy ? "Saving your claim..." : "Claim this plot"}
             </button>
             {selectedPlot.prestige && !checkoutUrl ? (
               <p className="placeholderNote">
@@ -177,24 +373,12 @@ export default function FeltvilleApp() {
         ) : null}
 
         {selectedPlot && selectedResident ? (
-          <div className="claimPanel">
-            <h3>
-              {selectedResident.name} lives here, {selectedPlot.number} {selectedPlot.street}
-            </h3>
-            {selectedPlot.prestige ? (
-              <p className="prestigeNote">{selectedPlot.prestige}. One of one, and it has its resident.</p>
-            ) : null}
-            <p>
-              From {selectedResident.hometown}
-              {selectedResident.country ? `, ${selectedResident.country}` : ""}. Prop: {selectedResident.prop}. Wearing a{" "}
-              {selectedResident.outfit}.
-            </p>
-            {selectedResident.globalMessage ? (
-              <p className="residentSign">&ldquo;{selectedResident.globalMessage}&rdquo;</p>
-            ) : (
-              <p>No sign over this puppet. The plot only tier keeps it quiet.</p>
-            )}
-          </div>
+          <ResidentCard
+            resident={selectedResident}
+            plot={selectedPlot}
+            neighbours={neighboursFor(selectedResident)}
+            onOpenPlot={openPlot}
+          />
         ) : null}
 
         {claim ? (
@@ -202,10 +386,20 @@ export default function FeltvilleApp() {
           <div className="deedWrap">
             <div className={claim.plot.prestige ? "deed deedGold" : "deed"}>
               <p className="deedEyebrow">
-                {claim.plot.prestige
-                  ? `Feltville gold deed, ${claim.plot.prestige}, preview claim, no payment taken`
-                  : "Feltville deed, preview claim, no payment taken"}
+                {claim.persisted
+                  ? claim.plot.prestige
+                    ? `Feltville gold deed, ${claim.plot.prestige}, claim saved in the village register, no payment taken`
+                    : "Feltville deed, claim saved in the village register, no payment taken"
+                  : claim.plot.prestige
+                    ? `Feltville gold deed, ${claim.plot.prestige}, preview claim, no payment taken`
+                    : "Feltville deed, preview claim, no payment taken"}
               </p>
+              {!claim.persisted ? (
+                <p className="placeholderNote">
+                  The village register could not save this claim just now, so this deed is a preview only and the plot is
+                  not reserved yet. Add your email in the claim panel and claim again to save it for real.
+                </p>
+              ) : null}
               <h3>{claim.resident.name}</h3>
               <p>
                 From {claim.resident.hometown}. Now living at {claim.resident.address}, {zoneById(claim.plot.zoneId)?.name}.
@@ -222,6 +416,24 @@ export default function FeltvilleApp() {
               {claim.resident.globalMessage ? (
                 <p className="deedMessage">Their message to the world: &ldquo;{claim.resident.globalMessage}&rdquo;</p>
               ) : null}
+              <label className="field">
+                <span>Your plot link, put it in your bio:</span>
+                <input readOnly value={plotLink} onFocus={(e) => e.target.select()} />
+              </label>
+              {claim.fullTier ? (
+                <>
+                  <PlotQr value={plotLink} />
+                  <p className="placeholderNote">
+                    That link and its QR code open the map right on your plot, with your page showing. Stick it in your
+                    social profiles and let people come visit.
+                  </p>
+                </>
+              ) : (
+                <p className="placeholderNote">
+                  That link opens the map right on your plot, with your page showing. Stick it in your social profiles
+                  and let people come visit. The $5 tier adds a QR code of it here on your deed.
+                </p>
+              )}
             </div>
             <div className="shareCard">
               <svg viewBox="-70 -110 140 150" className="shareSvg" aria-label="Your puppet on its share card">
@@ -262,7 +474,11 @@ export default function FeltvilleApp() {
           Free to build, free to play with. Guided choices, not a blank prompt box, and the final puppetized render happens
           once, when you claim your plot.
         </p>
-        <Builder draft={draft} onChange={setDraft} />
+        <Builder
+          draft={draft}
+          onChange={setDraft}
+          linkTierFull={draft.tier === "full" || (selectedPlot?.price ?? 0) >= 5}
+        />
       </section>
 
       <section id="census" className="section">
@@ -273,7 +489,13 @@ export default function FeltvilleApp() {
       <section id="directory" className="section">
         <h2>The Directory</h2>
         <p className="sectionLede">Every resident, their real hometown, their Feltville address, and the message on their sign.</p>
-        <Directory residents={residents} />
+        <Directory
+          residents={residents}
+          onOpenResident={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) openPlot(p);
+          }}
+        />
       </section>
 
       <section className="section">

@@ -8,7 +8,7 @@ import CrewShotPanel from "./CrewShot";
 // resident's global message shows under their name and address, that
 // is the point of the sign. The first claimant from any real town is
 // that town's Founder in Feltville.
-export default function Directory({ residents }) {
+export default function Directory({ residents, onOpenResident }) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(60);
 
@@ -46,21 +46,31 @@ export default function Directory({ residents }) {
         <span className="directoryCount">{filtered.length} residents</span>
       </div>
       <ul className="directoryList">
-        {filtered.slice(0, shown).map((r) => (
-          <li key={r.id} className="directoryItem">
-            <span className="avatarDot" style={{ background: r.felt }} aria-hidden="true" />
-            <div>
-              <div className="directoryName">
-                {r.name}
-                {founders.get(r.hometown.toLowerCase()) === r.id ? <span className="founderBadge">Founder, {r.hometown}</span> : null}
+        {filtered.slice(0, shown).map((r) => {
+          const hasLinks = Array.isArray(r.links) && r.links.length > 0;
+          const openable = Boolean(r.dbClaim && onOpenResident);
+          return (
+            <li
+              key={r.id}
+              className={openable ? "directoryItem directoryItemClickable" : "directoryItem"}
+              onClick={openable ? () => onOpenResident(r) : undefined}
+              title={openable ? "Open their plot page" : undefined}
+            >
+              <span className="avatarDot" style={{ background: r.felt }} aria-hidden="true" />
+              <div>
+                <div className="directoryName">
+                  {r.name}
+                  {founders.get(r.hometown.toLowerCase()) === r.id ? <span className="founderBadge">Founder, {r.hometown}</span> : null}
+                  {hasLinks ? <span className="linksBadge">Links on their plot</span> : null}
+                </div>
+                <div className="directoryAddr">
+                  {r.address}, {zoneById(r.zoneId)?.name} · From {r.hometown}, {r.country}
+                </div>
+                {r.globalMessage ? <div className="directoryMessage">&ldquo;{r.globalMessage}&rdquo;</div> : null}
               </div>
-              <div className="directoryAddr">
-                {r.address}, {zoneById(r.zoneId)?.name} · From {r.hometown}, {r.country}
-              </div>
-              {r.globalMessage ? <div className="directoryMessage">&ldquo;{r.globalMessage}&rdquo;</div> : null}
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       {filtered.length > shown ? (
         <button type="button" className="showMore" onClick={() => setShown((s) => s + 60)}>
