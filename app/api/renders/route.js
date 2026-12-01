@@ -154,14 +154,40 @@ export async function POST(request) {
     // the data URL as its puppet image; Blob storage replaces that
     // when volume demands). On failure the row stays queued for the
     // concierge fallback, with the reason recorded for the admin.
+    //
+    // Every step writes a gen_step checkpoint to the row BEFORE the
+    // next step runs, so a failure always leaves evidence on the row
+    // itself: 'started' is written before the provider call, then
+    // 'proof_ready', 'provider_failed' (provider answered with an
+    // error), or 'threw' (the call raised). A row stuck at 'started'
+    // died inside the provider call; a row with no gen_step never
+    // entered this block. Console lines mirror the same steps into
+    // the Vercel function logs.
     let status = "queued";
     if (providerConfigured) {
-      const gen = await generatePuppet({ photoData, spec });
-      if (gen.ok) {
+      await sql`
+        UPDATE renders
+        SET provider_error = NULL, result_url = NULL, gen_step = 'started', updated_at = now()
+        WHERE id = ${renderId}
+      `;
+      console.log(`[renders] id=${renderId} gen_step=started`);
+      let gen = null;
+      try {
+        gen = await generatePuppet({ photoData, spec });
+      } catch (err) {
+        const message = `Generation threw: ${err?.message || "unknown error"}`;
+        console.log(`[renders] id=${renderId} gen_step=threw error=${message}`);
         await sql`
-          UPDATE renders SET status = 'proof_ready', result_data = ${gen.resultData}, provider_error = NULL, updated_at = now()
+          UPDATE renders SET provider_error = ${message}, gen_step = 'threw', updated_at = now()
           WHERE id = ${renderId}
         `;
+      }
+      if (gen?.ok) {
+        await sql`
+          UPDATE renders SET status = 'proof_ready', result_data = ${gen.resultData}, provider_error = NULL, gen_step = 'proof_ready', updated_at = now()
+          WHERE id = ${renderId}
+        `;
+        console.log(`[renders] id=${renderId} gen_step=proof_ready`);
         status = "proof_ready";
         if (claimId !== null) {
           await sql`
@@ -169,9 +195,10 @@ export async function POST(request) {
             WHERE id = ${claimId}
           `;
         }
-      } else {
+      } else if (gen) {
+        console.log(`[renders] id=${renderId} gen_step=provider_failed error=${gen.error}`);
         await sql`
-          UPDATE renders SET provider_error = ${gen.error}, updated_at = now()
+          UPDATE renders SET provider_error = ${gen.error}, gen_step = 'provider_failed', updated_at = now()
           WHERE id = ${renderId}
         `;
       }
@@ -201,7 +228,7 @@ export async function GET(request) {
       await ensureSchema();
       const sql = getSql();
       const rows = await sql`
-        SELECT id, email, status, result_url, result_data, rerolls, updated_at
+        SELECT id, email, status, result_url, result_data, rerolls, provider_error, gen_step, updated_at
         FROM renders WHERE id = ${id}
       `;
       if (!rows.length) {
@@ -221,6 +248,11 @@ export async function GET(request) {
           result_url: r.result_url || null,
           result_data: r.result_data || null,
           rerolls: r.rerolls,
+          // The resident's own render, so the generation trail is
+          // theirs to read: gen_step says where generation got to,
+          // provider_error says why it fell back, if it did.
+          provider_error: r.provider_error || null,
+          gen_step: r.gen_step || null,
           updated_at: r.updated_at,
         },
       });
