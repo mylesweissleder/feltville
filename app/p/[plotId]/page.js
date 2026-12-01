@@ -90,7 +90,7 @@ export default async function PlotPage({ params }) {
             <p className="residentSign">&ldquo;{resident.message}&rdquo;</p>
           ) : null}
           {plot.prestige ? (
-            <p className="prestigeNote">{plot.prestige}. One of one, and it has its resident.</p>
+            <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p>
           ) : null}
         </>
       ) : (
@@ -101,7 +101,7 @@ export default async function PlotPage({ params }) {
           </p>
           <p className="plotLandingSub">
             {plot.prestige
-              ? `${plot.prestige}, one of one, is still open for $${plot.price}.`
+              ? `${plot.prestige}, the only one of its kind, is still open for $${plot.price}.`
               : `Still open for $${plot.price}. Claim it and move your puppet in.`}
           </p>
         </>

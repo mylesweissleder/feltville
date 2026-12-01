@@ -11,8 +11,8 @@ import ProofPanel from "./ProofPanel";
 const RENDER_STATUS_LINE = {
   queued: "Puppet in the workshop",
   proof_ready: "Your proof is ready",
-  reroll_requested: "Puppet back on the workshop bench for one change",
-  approved: "Proof approved. The workshop is finishing this puppet and moving it in.",
+  reroll_requested: "Your puppet is being made again, with your change",
+  approved: "Proof approved. Your puppet is being finished and moved in.",
   live: "Puppet moved in",
 };
 
@@ -54,14 +54,14 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
             {resident.country ? `, ${resident.country}` : ""}. Now living at {resident.address}, {zone?.name}.
           </p>
           <p className="cardMood">{theme.mood}. Prop: {resident.prop}. Wearing a {resident.outfit}.</p>
-          {plot.prestige ? <p className="prestigeNote">{plot.prestige}. One of one, and it has its resident.</p> : null}
+          {plot.prestige ? <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p> : null}
         </div>
       </div>
 
       {resident.globalMessage ? (
         <p className="residentSign">&ldquo;{resident.globalMessage}&rdquo;</p>
       ) : (
-        <p className="cardMood">No sign over this puppet. The plot only tier keeps it quiet.</p>
+        <p className="cardMood">No sign over this puppet. They picked the plot only tier.</p>
       )}
 
       {resident.dbClaim && resident.renderStatus === "proof_ready" && resident.renderId ? (

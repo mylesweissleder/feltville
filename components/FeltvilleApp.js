@@ -269,7 +269,7 @@ export default function FeltvilleApp() {
         if (res.status === 409) {
           setClaimBusy(false);
           setClaimNotice(
-            "That plot was just claimed by someone else. The register has been refreshed, so pick another plot and make it yours."
+            "That plot was just claimed by someone else. The map is up to date now, so pick another plot and make it yours."
           );
           setSelectedPlot(null);
           loadClaims();
@@ -386,11 +386,11 @@ export default function FeltvilleApp() {
         <p className="eyebrow">Feltville. A global village of puppets.</p>
         <h1>The internet lost its neighborhoods. Here&apos;s yours.</h1>
         <p className="heroSub">
-          Feltville is a village of puppetized humans on one shared map. Everyone gets a place: your own plot, at your own
-          address, with your people living next to you, and a sign over your puppet carrying your message to the world.
+          Feltville is a village on one shared map, full of people turned into puppets. You get your own plot and your
+          own address. Your friends can live right next to you. A sign over your puppet shows your message to the world.
         </p>
         <p className="heroSteps">Pick your geography. Build your puppet. Claim your plot.</p>
-        <p className="heroPrice">The puppet is free. The land is what you pay for, from $1 at the desert edge to $25 on Park Avenue, and one Castle on the Hill at $1,000.</p>
+        <p className="heroPrice">Your puppet is free. You pay for the land. Plots run from $1 at the desert edge to $25 on Park Avenue. The Castle on the Hill is $1,000.</p>
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
@@ -399,8 +399,9 @@ export default function FeltvilleApp() {
       <section id="map" className="section">
         <h2>The village</h2>
         <p className="sectionLede">
-          One open map, every plot claimable from day one. Downtown and the Harbour are filling first, the suburbs travel in
-          crews, and Barstow has a proud little cluster nobody expected. Click any open plot to claim it.
+          One open map. Every plot can be claimed from day one. Downtown and the Harbour are filling up first. Friends
+          tend to move into the Suburbs in groups. Barstow has a proud little cluster of its own. Click any open plot
+          to claim it.
         </p>
         <VillageMap
           plots={PLOTS}
@@ -421,8 +422,8 @@ export default function FeltvilleApp() {
             </h3>
             {selectedPlot.prestige ? (
               <p className="prestigeNote">
-                A Prestige property: one of one, the largest kind of plot on the map, with the landmark vignette and a gold
-                deed. When it goes, it goes forever.
+                A Prestige home. There is only one like it. It sits on one of the biggest plots on the map, and it comes
+                with a gold deed. When it goes, it is gone for good.
               </p>
             ) : null}
             <p>
@@ -432,7 +433,7 @@ export default function FeltvilleApp() {
                 : "Plot only tier: no sign. Switch to the $5 tier in the builder to add the dress up kit and your sign."}
             </p>
             <label className="field">
-              <span>Your email. It is your resident identity, no password, and it saves your claim in the village register.</span>
+              <span>Your email. No password needed. It saves your claim and proves the plot is yours.</span>
               <input
                 type="email"
                 value={draft.email}
@@ -446,8 +447,8 @@ export default function FeltvilleApp() {
             </button>
             {selectedPlot.prestige && !checkoutUrl ? (
               <p className="placeholderNote">
-                Prestige checkout links are not live yet, so a claim here is a preview only: no payment is taken and the
-                property is not reserved. The standard plot links below are live.
+                You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken and the home
+                is not held for you. The normal plot links below do work.
               </p>
             ) : (
               <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
@@ -474,16 +475,16 @@ export default function FeltvilleApp() {
               <p className="deedEyebrow">
                 {claim.persisted
                   ? claim.plot.prestige
-                    ? `Feltville gold deed, ${claim.plot.prestige}, claim saved in the village register, no payment taken`
-                    : "Feltville deed, claim saved in the village register, no payment taken"
+                    ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. No payment taken`
+                    : "Feltville deed. Your claim is saved. No payment taken"
                   : claim.plot.prestige
-                    ? `Feltville gold deed, ${claim.plot.prestige}, preview claim, no payment taken`
-                    : "Feltville deed, preview claim, no payment taken"}
+                    ? `Feltville gold deed for ${claim.plot.prestige}. Preview claim. No payment taken`
+                    : "Feltville deed. Preview claim. No payment taken"}
               </p>
               {!claim.persisted ? (
                 <p className="placeholderNote">
-                  The village register could not save this claim just now, so this deed is a preview only and the plot is
-                  not reserved yet. Add your email in the claim panel and claim again to save it for real.
+                  We could not save this claim, so this deed is just a preview. The plot is not held for you yet. Add
+                  your email in the panel above and claim again to save it for real.
                 </p>
               ) : null}
               <h3>{claim.resident.name}</h3>
@@ -492,8 +493,7 @@ export default function FeltvilleApp() {
               </p>
               {claim.plot.prestige ? (
                 <p className="prestigeNote">
-                  {claim.plot.prestige}: one of one in all of Feltville, claimed at ${claim.plot.price} with the landmark
-                  vignette included.
+                  {claim.plot.prestige}: the only one in all of Feltville. Claimed at ${claim.plot.price}.
                 </p>
               ) : null}
               <p>
@@ -510,14 +510,13 @@ export default function FeltvilleApp() {
                 <>
                   <PlotQr value={plotLink} />
                   <p className="placeholderNote">
-                    That link and its QR code open the map right on your plot, with your page showing. Anywhere you
-                    share it, the preview card shows your puppet and your plot. Stick it in your social profiles and
-                    let people come visit.
+                    This link and QR code open the map right on your plot. When you share the link, the preview card
+                    shows your puppet and your plot. Put it in your social profiles and let people come visit.
                   </p>
                 </>
               ) : (
                 <p className="placeholderNote">
-                  That link opens the map right on your plot, with your page showing. Stick it in your social profiles
+                  That link opens the map right on your plot, with your page showing. Put it in your social profiles
                   and let people come visit. The $5 tier adds a QR code of it here on your deed.
                 </p>
               )}
@@ -533,7 +532,7 @@ export default function FeltvilleApp() {
                   ) : draft.photoData ? (
                     <>
                       <p className="placeholderNote">
-                        Your puppet is made to the Feltville standard, from your photo. Send the photo now and the proof
+                        Your puppet is made from your photo, in the Feltville style. Send the photo now and the proof
                         comes back here, to this plot. You approve the proof before your puppet moves in.
                       </p>
                       <button
@@ -552,8 +551,8 @@ export default function FeltvilleApp() {
                     </>
                   ) : (
                     <p className="placeholderNote">
-                      Add a photo in the builder above and send it to the workshop, and your puppet gets made to the
-                      Feltville standard. You approve the proof before your puppet moves in.
+                      Add a photo in the builder above and send it to the workshop. Your puppet is made in the
+                      Feltville style. You approve the proof before your puppet moves in.
                     </p>
                   )}
                 </div>
@@ -595,7 +594,7 @@ export default function FeltvilleApp() {
       <section id="build" className="section">
         <h2>Build your puppet</h2>
         <p className="sectionLede">
-          Free to build, free to play with. Guided choices, not a blank prompt box, and the final puppetized render happens
+          Free to build. Free to play with. You pick from simple choices, not a blank box. Your final puppet is made
           once, when you claim your plot.
         </p>
         <Builder
@@ -642,33 +641,34 @@ export default function FeltvilleApp() {
           })}
         </ul>
         <p className="sectionLede">
-          The $5 tier adds the full dress up kit and the sign with your global message. A crew that claims every plot on one
-          block gets the block banner. Gift a plot for $5 and the recipient gets the reveal link and builds their own puppet.
+          The $5 tier adds the full dress up kit and the sign with your message to the world. If your crew claims every
+          plot on one block, your block gets its own banner. You can gift a plot for $5. The person who gets it opens a
+          reveal link and builds their own puppet.
         </p>
         <p className="sectionLede">
-          Above every tier sits Prestige: ten one of one named properties at fixed prices, from The Oasis in Barstow at $100
-          to The Castle on the Hill at $1,000. Each includes the largest plots on the map, a landmark vignette, and a gold
-          deed. None of the ten is ever seeded, all ten open for buyers.
+          Above all of that sits Prestige: ten named homes, each the only one of its kind, at set prices. They run from
+          The Oasis in Barstow at $100 to The Castle on the Hill at $1,000. Each one sits on one of the biggest plots on
+          the map and comes with a gold deed. None of the ten is given to the founding cast. All ten are open for buyers.
         </p>
       </section>
 
       <section className="section">
         <h2>The village grows</h2>
         <p className="sectionLede">
-          When a neighbourhood fills up, the world grows: new territory, more plots, same village, attached to the same map.
-          Residents get first dibs on new territory, bounded on purpose: one plot per resident, in a 48 hour residents only
-          window, at normal prices, and half of the new territory&apos;s landmark tier is held back for the public opening.
-          Nobody whales the new map, and being an early resident is worth something real.
+          When a part of the village fills up, the world grows. New land opens on the same map, with more plots. People
+          who already live here get first pick, with fair limits: one plot each, at normal prices, during a 48 hour
+          window for residents only. Half of the best new plots are held back for the public opening, so no one can grab
+          them all. Being an early resident is worth something real.
         </p>
         <p className="sectionLede">
-          No password accounts. Your email at checkout is your resident identity, and a magic link in your inbox is what
-          unlocks your dibs claim when new land opens.
+          There are no password accounts. Your email at checkout is who you are in Feltville. When new land opens, we
+          email you a link that lets you claim your first pick plot.
         </p>
       </section>
 
       <footer className="siteFooter">
         <p>Feltville. A global village of puppets. An invented place, drawn once and lived in by everyone.</p>
-        <p>Seeded residents on this map are the founding cast. They are neighbours, not sales figures, and the Census never counts them as paying customers.</p>
+        <p>The first residents on this map are the founding cast. They are neighbours, not sales. The Census never counts them as paying customers.</p>
       </footer>
     </main>
   );

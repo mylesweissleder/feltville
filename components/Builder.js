@@ -136,9 +136,9 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
 
   const lineHint = (() => {
     const t = (draft.line || "").toLowerCase();
-    if (t.includes("beach")) return "Translation: beach look. Sunglasses energy, holiday shirt, and we will point you at a Harbour plot. The beach itself comes from the land, not the puppet.";
-    if (t.includes("spandex")) return "Translation: outfit slot. Bright felt spandex, family friendly, no notes.";
-    if (t.trim()) return "Translation: noted as personality. It shapes outfit and prop picks, it never changes your face.";
+    if (t.includes("beach")) return "Translation: beach look. Sunglasses, a holiday shirt, and we will point you to a Harbour plot. The beach comes from the land, not the puppet.";
+    if (t.includes("spandex")) return "Translation: outfit pick. Bright felt spandex. Family friendly.";
+    if (t.trim()) return "Translation: we read it as personality. It shapes your outfit and prop picks. It never changes your face.";
     return "One line about you. Example: put me on the beach, or, wearing spandex.";
   })();
 
@@ -158,21 +158,21 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                 <img src={draft.photoUrl} alt="Your photo with a felt treatment, preview only" className="photoPreview" />
                 <div>
                   <p className="previewCaption">
-                    Your photo, shown with a warm felt treatment and a stitched frame so you can feel the direction. This
-                    treatment is a preview, not the render. Your real puppet is rendered from this photo once, when you
-                    claim your plot: proper felt, likeness by caricature and signature features, never a copy of your skin.
+                    This is your photo with a warm felt look and a stitched frame, so you can feel the style. It is just
+                    a preview. Your real puppet is made from this photo once, when you claim your plot. It will look like
+                    you, in felt: your glasses, your beard, your big hair. Never a copy of your skin.
                   </p>
                   {draft.puppetized ? (
                     <p className="gateNote">
-                      Preview puppetized for {draft.previewEmail}. The finished render happens once, at claim, and the
-                      chips in step 3 dress it.
+                      Preview made for {draft.previewEmail}. Your finished puppet is made once, when you claim. The
+                      choices in step 3 dress it.
                     </p>
                   ) : previewSpentHere ? (
-                    <p className="gateNote">This email has spent its free puppetize preview. The full render comes with your claim.</p>
+                    <p className="gateNote">This email has used its free preview. Your full puppet comes with your claim.</p>
                   ) : (
                     <>
                       <label className="field">
-                        <span>Email for your free preview. It is also your resident identity, no password.</span>
+                        <span>Email for your free preview. It is also how Feltville knows you. No password.</span>
                         <input
                           type="email"
                           value={draft.email}
@@ -184,7 +184,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                       <button type="button" className="claimBtn" onClick={doPuppetize} disabled={!canPuppetize}>
                         Puppetize my preview
                       </button>
-                      {!emailKey ? <p className="gateNote">Add your email to spend your one free puppetize preview.</p> : null}
+                      {!emailKey ? <p className="gateNote">Add your email to use your one free preview.</p> : null}
                     </>
                   )}
                 </div>
@@ -193,17 +193,17 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
               <p className="echoNote">Your puppet starts as you. Upload a photo and we do the puppetizing.</p>
             )}
             <p className="gateNote">
-              How the preview works: one free puppetize preview per email, the first re-roll is on us, and re-rolls beyond
-              that come with the $5 tier. Nothing downloads and there is no share card until you claim a plot. A puppet
+              How the preview works: one free preview per email. Your first re-roll is free too. More re-rolls come with
+              the $5 tier. You cannot download anything, and there is no share card, until you claim a plot. A puppet
               needs somewhere to live first.
             </p>
             {onSendPhoto && draft.photoUrl ? (
               <div className="workshopBox">
                 <p className="workshopTitle">The puppet workshop</p>
                 <p className="gateNote">
-                  Send your photo in and your puppet is made to the Feltville standard: proper felt, a stitched seam,
-                  your signature features, the glasses, the beard, the hair. Then the proof comes back to you, because
-                  your approval is the gate. Nothing moves in wearing your name until you say it feels like you.
+                  Send your photo in and we make your puppet in the Feltville style: real felt, a stitched seam, and the
+                  things that make you you. Your glasses. Your beard. Your hair. Then the proof comes back to you.
+                  Nothing moves in with your name on it until you say it feels like you.
                 </p>
                 {photoSend?.state === "queued" ? (
                   <p className="renderStatusNote">
@@ -240,8 +240,8 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         ) : (
           <>
             <p className="echoNote">
-              Building from parts instead. No photo, no problem: the chips in step 3 are your face, your hair, your outfit,
-              your prop. You can switch back any time.
+              Building from parts instead. No photo? No problem. The choices in step 3 become your face, your hair, your
+              outfit, and your prop. You can switch back any time.
             </p>
             <button type="button" className="textBtn" onClick={() => set({ usePhoto: true })}>
               Use a photo instead
@@ -290,8 +290,9 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
           </svg>
           <div>
             <p className="previewCaption">
-              {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Likeness comes from caricature and signature
-              features, the way the best felt portraits work. The final render happens once, when you claim your plot.
+              {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Your puppet looks like you the way a
+              good felt portrait does: big features, clear and kind. Your final puppet is made once, when you claim
+              your plot.
             </p>
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
@@ -299,7 +300,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                 : "More re-rolls come with the $5 tier"}
             </button>
             {canReroll && draft.tier !== "full" ? (
-              <p className="gateNote">One free re-roll per builder. After that, re-rolls live in the $5 tier with the dress up kit.</p>
+              <p className="gateNote">You get one free re-roll. After that, re-rolls come with the $5 tier and the dress up kit.</p>
             ) : null}
           </div>
         </div>
@@ -308,9 +309,9 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
       <section className="builderStep messageStep">
         <h3 className="messageHeadline">4. What&apos;s your global message?</h3>
         <p>
-          The sign over your puppet is not an add on, it is half of who you are in Feltville. It renders over your puppet on
-          the map at street level, it prints on your deed and your share card, and it sits under your name in the Directory
-          for the whole world to read.
+          The sign over your puppet is half of who you are in Feltville. It shows over your puppet on the map when you
+          zoom in close. It prints on your deed and your share card. It sits under your name in the Directory, for the
+          whole world to read.
         </p>
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
@@ -350,17 +351,16 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         <h3>5. Your links</h3>
         {fullLinks ? (
           <p className="echoNote">
-            Your plot is your page. Add up to {MAX_LINKS} links and they appear on your plot for every visitor: your shop,
-            your socials, your other home on the internet. Star one link to feature it as the big button at the top of
-            your plot page. Paste a link and leave the label blank and we name it from the site, so instagram.com
-            becomes Instagram.
+            Your plot is your page. Add up to {MAX_LINKS} links and every visitor sees them: your shop, your social
+            pages, your other home on the web. Star one link to make it the big button at the top of your page. If you
+            paste a link and leave the label blank, we name it for you. So instagram.com becomes Instagram.
           </p>
         ) : (
           <p className="echoNote">
-            Your plot is your page, and every claimed plot carries up to {BASIC_LINK_LIMIT} links for its visitors. The
-            full set lives in the $5 tier, a one time resident upgrade and never a subscription: up to {MAX_LINKS} links,
-            one featured as the big button on your page, a media card, and a QR code on your deed. Paste a link and
-            leave the label blank and we name it from the site, so instagram.com becomes Instagram.
+            Your plot is your page. Every claimed plot can carry up to {BASIC_LINK_LIMIT} links. The full set comes
+            with the $5 tier. It is a one time upgrade, never a subscription: up to {MAX_LINKS} links, one big button
+            link, a media card, and a QR code on your deed. If you paste a link and leave the label blank, we name it
+            for you. So instagram.com becomes Instagram.
           </p>
         )}
         {(draft.links || []).map((link, i) => (
@@ -430,7 +430,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         ) : (
           <p className="gateNote">
             {fullLinks
-              ? `That is the full set of ${MAX_LINKS}. A tight page beats a long one.`
+              ? `That is the full set of ${MAX_LINKS}. A short page beats a long one.`
               : `That is the basic set of ${BASIC_LINK_LIMIT}. The $5 tier carries up to ${MAX_LINKS}.`}
           </p>
         )}
@@ -447,12 +447,12 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
               />
             </label>
             {draft.embedUrl && !cleanEmbedUrl(draft.embedUrl) ? (
-              <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot ride on your plot page.</p>
+              <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot go on your plot page.</p>
             ) : null}
           </>
         ) : (
           <p className="gateNote">
-            The media card, one YouTube, Spotify, or TikTok link shown right on your plot page, comes with the $5 tier.
+            The media card comes with the $5 tier: one YouTube, Spotify, or TikTok link, shown right on your plot page.
           </p>
         )}
       </section>
