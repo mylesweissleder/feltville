@@ -2,6 +2,19 @@
 
 import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import Puppet from "./Puppet";
+import ProofPanel from "./ProofPanel";
+
+// Render status lines, in plain village language. Queued means the
+// puppet is being made against the Feltville standard; proof_ready
+// means the resident has the decision, and their approval is the
+// gate. No status here waits on anyone else.
+const RENDER_STATUS_LINE = {
+  queued: "Puppet in the workshop",
+  proof_ready: "Your proof is ready",
+  reroll_requested: "Puppet back on the workshop bench for one change",
+  approved: "Proof approved. The workshop is finishing this puppet and moving it in.",
+  live: "Puppet moved in",
+};
 
 // The resident card: a claimed plot's page, worn by its zone. It
 // carries the puppet, the dual address, the global message, and the
@@ -15,7 +28,7 @@ import Puppet from "./Puppet";
 
 const EMBED_VERB = { YouTube: "Watch on YouTube", Spotify: "Listen on Spotify", TikTok: "Watch on TikTok" };
 
-export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot }) {
+export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged }) {
   const theme = zoneTheme(plot.zoneId);
   const zone = zoneById(plot.zoneId);
   const links = Array.isArray(resident.links) ? resident.links : [];
@@ -26,9 +39,14 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
   return (
     <div className="residentCard" style={{ background: theme.ground }}>
       <div className="cardHead">
-        <svg viewBox="-70 -110 140 150" className="cardPuppet" aria-label={`${resident.name} the puppet`}>
-          <Puppet resident={resident} x={0} y={20} s={1.1} showSign />
-        </svg>
+        {resident.puppetImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="cardPortrait" />
+        ) : (
+          <svg viewBox="-70 -110 140 150" className="cardPuppet" aria-label={`${resident.name} the puppet`}>
+            <Puppet resident={resident} x={0} y={20} s={1.1} showSign />
+          </svg>
+        )}
         <div>
           <h3>{resident.name}</h3>
           <p className="cardAddress">
@@ -45,6 +63,17 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
       ) : (
         <p className="cardMood">No sign over this puppet. The plot only tier keeps it quiet.</p>
       )}
+
+      {resident.dbClaim && resident.renderStatus === "proof_ready" && resident.renderId ? (
+        <ProofPanel
+          renderId={resident.renderId}
+          proofUrl={resident.proofUrl}
+          emailHint={emailHint}
+          onChanged={onRenderChanged}
+        />
+      ) : resident.dbClaim && RENDER_STATUS_LINE[resident.renderStatus] ? (
+        <p className="renderStatusNote">{RENDER_STATUS_LINE[resident.renderStatus]}</p>
+      ) : null}
 
       {featured ? (
         <a className="featuredLink" href={featured.url} target="_blank" rel="noopener noreferrer">

@@ -19,6 +19,7 @@ const DEFAULT_DRAFT = {
   usePhoto: true,
   photoUrl: "",
   photoName: "",
+  photoData: "",
   puppetized: false,
   previewEmail: "",
   previewsUsed: 0,
@@ -45,6 +46,11 @@ function claimToResident(c) {
   const puppet = c.puppet && typeof c.puppet === "object" ? c.puppet : {};
   return {
     id: `claim-${c.plot_id}`,
+    claimId: typeof c.id === "number" ? c.id : null,
+    renderStatus: c.render_status || "none",
+    puppetImageUrl: c.puppet_image_url || "",
+    renderId: c.render_id || null,
+    proofUrl: c.proof_url || "",
     name: c.resident_name || "A New Neighbour",
     hometown: c.hometown || "Somewhere",
     country: c.country || "",
@@ -105,6 +111,10 @@ export default function FeltvilleApp() {
   const [pendingPlotId, setPendingPlotId] = useState(null);
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
+  // Puppet workshop sends this session: {state, message, renderId,
+  // claimId}. claimId is null for a preview puppetize from the
+  // builder, and the saved claim's id for a post claim send.
+  const [photoSend, setPhotoSend] = useState({ state: "idle", message: "", renderId: null, claimId: null });
 
   // Load saved claims from the village register and merge them over
   // the seeded cast: a DB claim wins its plot, everywhere on the site.
@@ -228,6 +238,7 @@ export default function FeltvilleApp() {
     const email = (draft.email || "").trim().toLowerCase();
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     let persisted = false;
+    let savedClaimId = null;
 
     if (emailOk) {
       setClaimBusy(true);
@@ -264,10 +275,23 @@ export default function FeltvilleApp() {
           loadClaims();
           return;
         }
+        if (res.status === 400) {
+          // A refused field (the published text filter, a tier rule)
+          // is shown, never silently swallowed into a preview claim.
+          const data = await res.json().catch(() => null);
+          setClaimBusy(false);
+          setClaimNotice(data?.error || "That claim could not be saved. Check the builder and try again.");
+          return;
+        }
         if (res.ok) {
           persisted = true;
           resident.dbClaim = true;
           resident.id = `claim-${plot.id}`;
+          const data = await res.json().catch(() => null);
+          if (typeof data?.claim?.id === "number") {
+            savedClaimId = data.claim.id;
+            resident.claimId = savedClaimId;
+          }
         }
       } catch {
         // Register unreachable: preview fallback below.
@@ -276,8 +300,63 @@ export default function FeltvilleApp() {
     }
 
     setResidents((rs) => [...rs, resident]);
-    setClaim({ resident, plot, total, persisted, fullTier: fullTierClaim });
+    setClaim({ resident, plot, total, persisted, fullTier: fullTierClaim, claimId: savedClaimId });
     setSelectedPlot(null);
+  };
+
+  // Send the uploaded photo plus the current puppet spec to the
+  // workshop. Generation is automated against the Feltville style
+  // bar, so the proof usually comes straight back; the resident
+  // approving that proof is the gate, and nothing moves in without
+  // it. If generation cannot run, the render waits in the queue.
+  const sendToWorkshop = async (claimId) => {
+    const email = (draft.email || "").trim().toLowerCase();
+    if (!draft.photoData || !email || photoSend.state === "sending") return;
+    setPhotoSend({ state: "sending", message: "", renderId: null, claimId: claimId ?? null });
+    try {
+      const res = await fetch("/api/renders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          claimId: claimId ?? undefined,
+          photoData: draft.photoData,
+          spec: {
+            outfit: draft.outfit,
+            prop: draft.prop,
+            pose: draft.pose,
+            freeText: draft.line,
+            felt: draft.felt,
+            hair: draft.hair,
+            hairColour: draft.hairColor,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPhotoSend({
+          state: "error",
+          message: data?.error || "The workshop could not take your photo just now. Try again in a moment.",
+          renderId: null,
+          claimId: claimId ?? null,
+        });
+        return;
+      }
+      setPhotoSend({
+        state: data.status === "proof_ready" ? "proof_ready" : "queued",
+        message: "",
+        renderId: data.id,
+        claimId: claimId ?? null,
+      });
+      if (claimId) loadClaims();
+    } catch {
+      setPhotoSend({
+        state: "error",
+        message: "The workshop could not take your photo just now. Try again in a moment.",
+        renderId: null,
+        claimId: claimId ?? null,
+      });
+    }
   };
 
   const inviteLink = claim ? `${origin}/?near=${claim.plot.id}` : "";
@@ -378,6 +457,8 @@ export default function FeltvilleApp() {
             plot={selectedPlot}
             neighbours={neighboursFor(selectedResident)}
             onOpenPlot={openPlot}
+            emailHint={draft.email}
+            onRenderChanged={loadClaims}
           />
         ) : null}
 
@@ -434,6 +515,43 @@ export default function FeltvilleApp() {
                   and let people come visit. The $5 tier adds a QR code of it here on your deed.
                 </p>
               )}
+              {claim.claimId ? (
+                <div className="workshopBox">
+                  <p className="workshopTitle">Your puppet</p>
+                  {photoSend.claimId === claim.claimId && (photoSend.state === "queued" || photoSend.state === "proof_ready") ? (
+                    <p className="renderStatusNote">
+                      {photoSend.state === "proof_ready"
+                        ? "Your proof is ready. It is on your plot card above, waiting for your approval."
+                        : "Puppet in the workshop. Your puppet is being made, and you approve the proof before your puppet moves in."}
+                    </p>
+                  ) : draft.photoData ? (
+                    <>
+                      <p className="placeholderNote">
+                        Your puppet is made to the Feltville standard, from your photo. Send the photo now and the proof
+                        comes back here, to this plot. You approve the proof before your puppet moves in.
+                      </p>
+                      <button
+                        type="button"
+                        className="claimBtn"
+                        onClick={() => sendToWorkshop(claim.claimId)}
+                        disabled={photoSend.state === "sending"}
+                      >
+                        {photoSend.state === "sending" && photoSend.claimId === claim.claimId
+                          ? "Sending to the workshop..."
+                          : "Send my photo to be puppetized"}
+                      </button>
+                      {photoSend.state === "error" && photoSend.claimId === claim.claimId ? (
+                        <p className="placeholderNote">{photoSend.message}</p>
+                      ) : null}
+                    </>
+                  ) : (
+                    <p className="placeholderNote">
+                      Add a photo in the builder above and send it to the workshop, and your puppet gets made to the
+                      Feltville standard. You approve the proof before your puppet moves in.
+                    </p>
+                  )}
+                </div>
+              ) : null}
             </div>
             <div className="shareCard">
               <svg viewBox="-70 -110 140 150" className="shareSvg" aria-label="Your puppet on its share card">
@@ -478,6 +596,8 @@ export default function FeltvilleApp() {
           draft={draft}
           onChange={setDraft}
           linkTierFull={draft.tier === "full" || (selectedPlot?.price ?? 0) >= 5}
+          onSendPhoto={() => sendToWorkshop(null)}
+          photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
         />
       </section>
 

@@ -13,7 +13,7 @@
 // preview only behaviour with an honest note.
 
 import { NextResponse } from "next/server";
-import { PLOT_BY_ID, RESIDENT_BY_PLOT, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT } from "../../../lib/village";
+import { PLOT_BY_ID, RESIDENT_BY_PLOT, cleanMessage, cleanLinks, cleanEmbedUrl, publishedTextIssue, SIGN_PAINTER_COPY, MAX_LINKS, BASIC_LINK_LIMIT } from "../../../lib/village";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +33,16 @@ export async function GET() {
     await ensureSchema();
     const sql = getSql();
     const rows = await sql`
-      SELECT plot_id, resident_name, hometown, country, message,
-             tier_price, links, embed_url, puppet, status, created_at
-      FROM claims
-      ORDER BY created_at ASC
+      SELECT c.id, c.plot_id, c.resident_name, c.hometown, c.country, c.message,
+             c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
+             c.render_status, c.puppet_image_url,
+             (SELECT r.id FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS render_id,
+             (SELECT COALESCE(r.result_url, r.result_data) FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS proof_url
+      FROM claims c
+      ORDER BY c.created_at ASC
     `;
     const claims = rows.map((r) => ({
+      id: r.id,
       plot_id: r.plot_id,
       resident_name: r.resident_name,
       hometown: r.hometown,
@@ -49,6 +53,10 @@ export async function GET() {
       embed_url: r.embed_url || null,
       puppet: r.puppet || null,
       status: r.status,
+      render_status: r.render_status || "none",
+      puppet_image_url: r.puppet_image_url || null,
+      render_id: r.render_id || null,
+      proof_url: r.proof_url || null,
       created_at: r.created_at,
     }));
     return NextResponse.json({ claims, dbConnected: true });
@@ -92,6 +100,28 @@ export async function POST(request) {
   const name = String(body?.name || "").trim().slice(0, 40) || "A New Neighbour";
   const hometown = String(body?.hometown || "").trim().slice(0, 60) || "Somewhere";
   const country = String(body?.country || "").trim().slice(0, 60) || null;
+
+  // Published text filter: every public field is checked, and a trip
+  // is a friendly 400, never a silent rewrite, so the resident says
+  // it their own way instead. The one exception is the global
+  // message: a single mild word there is borderline, and cleanMessage
+  // stars it and lets the sign go up (see lib/village.js).
+  if (publishedTextIssue(name)) {
+    return NextResponse.json(
+      { error: "The village sign painter cannot paint that name. Try another way of writing it.", field: "name" },
+      { status: 400 }
+    );
+  }
+  if (publishedTextIssue(hometown) || (country && publishedTextIssue(country))) {
+    return NextResponse.json(
+      { error: "The village sign painter cannot paint that hometown. Try another way of writing it.", field: "hometown" },
+      { status: 400 }
+    );
+  }
+  const messageIssue = publishedTextIssue(body?.message || "");
+  if (messageIssue && !messageIssue.mild) {
+    return NextResponse.json({ error: SIGN_PAINTER_COPY, field: "message" }, { status: 400 });
+  }
   const message = cleanMessage(body?.message || "") || null;
   const puppet =
     body?.puppet && typeof body.puppet === "object" && !Array.isArray(body.puppet)
@@ -117,6 +147,13 @@ export async function POST(request) {
   // did not see. The builder UI pre-trims to the same limits, so
   // residents claiming through the site never hit these.
   const rawLinks = Array.isArray(body?.links) ? body.links : [];
+  // Link labels are published text too: a label that trips the
+  // filter refuses the claim with the same friendly copy. (The URLs
+  // themselves are http and https validated and domain blocklisted
+  // inside cleanLinks, which strips a bad one.)
+  if (rawLinks.some((l) => l && typeof l === "object" && publishedTextIssue(l.label || ""))) {
+    return NextResponse.json({ error: SIGN_PAINTER_COPY, field: "links" }, { status: 400 });
+  }
   const linkLimit = fullTier ? MAX_LINKS : BASIC_LINK_LIMIT;
   if (rawLinks.length > linkLimit) {
     return NextResponse.json(
@@ -150,12 +187,13 @@ export async function POST(request) {
       INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url)
       VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
               ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl})
-      RETURNING plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, created_at
+      RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, created_at
     `;
     const r = rows[0];
     return NextResponse.json(
       {
         claim: {
+          id: r.id,
           plot_id: r.plot_id,
           resident_name: r.resident_name,
           hometown: r.hometown,
@@ -166,6 +204,7 @@ export async function POST(request) {
           embed_url: r.embed_url || null,
           puppet: r.puppet || null,
           status: r.status,
+          render_status: r.render_status || "none",
           created_at: r.created_at,
         },
       },

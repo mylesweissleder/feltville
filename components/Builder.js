@@ -1,6 +1,6 @@
 "use client";
 
-import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, hasBlockedWord, cleanEmbedUrl, labelFromUrl, MAX_LINKS, BASIC_LINK_LIMIT } from "../lib/village";
+import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY, cleanEmbedUrl, labelFromUrl, MAX_LINKS, BASIC_LINK_LIMIT } from "../lib/village";
 import Puppet from "./Puppet";
 
 // Preview gating, client side for now and structured so a server can
@@ -39,7 +39,45 @@ function ChipRow({ label, options, value, onPick, swatch }) {
 // Free to use, nothing renders for real until a plot is claimed. The
 // parts chips are adjustments after the photo, never a raw prompt box:
 // the builder shows its translation before anything is final.
-export default function Builder({ draft, onChange, linkTierFull }) {
+// The uploaded photo also gets captured as a data URL the workshop
+// can receive. Big phone photos are shrunk on a canvas first (longest
+// side 1024, JPEG) so they land well under the workshop size cap. If
+// anything about that fails, the raw file read is the fallback.
+function capturePhotoData(file, done) {
+  const fallback = () => {
+    const reader = new FileReader();
+    reader.onload = () => done(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => done("");
+    reader.readAsDataURL(file);
+  };
+  try {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        done(canvas.toDataURL("image/jpeg", 0.85));
+      } catch {
+        fallback();
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      fallback();
+    };
+    img.src = url;
+  } catch {
+    fallback();
+  }
+}
+
+export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, photoSend }) {
   const set = (patch) => onChange({ ...draft, ...patch });
   // Link features ride the tiers: the full set (MAX_LINKS links, one
   // featured, the media card) comes with the $5 tier, which the parent
@@ -48,7 +86,14 @@ export default function Builder({ draft, onChange, linkTierFull }) {
   const fullLinks = linkTierFull !== undefined ? linkTierFull : draft.tier === "full";
   const linkLimit = fullLinks ? MAX_LINKS : BASIC_LINK_LIMIT;
   const echo = zoneById(echoZoneFor(draft.hometown));
-  const blocked = hasBlockedWord(draft.globalMessage);
+  // Published text filter, mirrored client side so the field is
+  // highlighted here long before the server has to refuse it. The
+  // server enforces the same rules on every public field.
+  const messageIssue = publishedTextIssue(draft.globalMessage);
+  const nameIssue = publishedTextIssue(draft.name);
+  const hometownIssue = publishedTextIssue(draft.hometown);
+  const lineIssue = publishedTextIssue(draft.line);
+  const labelIssue = (draft.links || []).some((l) => publishedTextIssue(l.label || ""));
   const previewResident = {
     felt: draft.felt,
     hairColor: draft.hairColor,
@@ -83,7 +128,10 @@ export default function Builder({ draft, onChange, linkTierFull }) {
   const onPhoto = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    set({ photoUrl: URL.createObjectURL(file), photoName: file.name, puppetized: false });
+    set({ photoUrl: URL.createObjectURL(file), photoName: file.name, photoData: "", puppetized: false });
+    capturePhotoData(file, (dataUrl) => {
+      onChange((current) => ({ ...(current || draft), photoData: dataUrl }));
+    });
   };
 
   const lineHint = (() => {
@@ -149,6 +197,42 @@ export default function Builder({ draft, onChange, linkTierFull }) {
               that come with the $5 tier. Nothing downloads and there is no share card until you claim a plot. A puppet
               needs somewhere to live first.
             </p>
+            {onSendPhoto && draft.photoUrl ? (
+              <div className="workshopBox">
+                <p className="workshopTitle">The puppet workshop</p>
+                <p className="gateNote">
+                  Send your photo in and your puppet is made to the Feltville standard: proper felt, a stitched seam,
+                  your signature features, the glasses, the beard, the hair. Then the proof comes back to you, because
+                  your approval is the gate. Nothing moves in wearing your name until you say it feels like you.
+                </p>
+                {photoSend?.state === "queued" ? (
+                  <p className="renderStatusNote">
+                    Your puppet is being made. You approve the proof before your puppet moves in.
+                  </p>
+                ) : photoSend?.state === "proof_ready" ? (
+                  <p className="renderStatusNote">
+                    Your proof is ready. Find it on your plot card and approve it there, or ask for one change.
+                  </p>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="claimBtn"
+                      onClick={onSendPhoto}
+                      disabled={photoSend?.state === "sending" || !draft.photoData || !emailKey}
+                    >
+                      {photoSend?.state === "sending" ? "Sending to the workshop..." : "Send my photo to be puppetized"}
+                    </button>
+                    {!draft.photoData ? (
+                      <p className="gateNote">Your photo is still being prepared for the workshop. One moment.</p>
+                    ) : !emailKey ? (
+                      <p className="gateNote">Add your email above so your proof can find its way back to you.</p>
+                    ) : null}
+                    {photoSend?.state === "error" ? <p className="gateNote">{photoSend.message}</p> : null}
+                  </>
+                )}
+              </div>
+            ) : null}
             <button type="button" className="textBtn" onClick={() => set({ usePhoto: false })}>
               No photo? Build from parts instead
             </button>
@@ -170,11 +254,13 @@ export default function Builder({ draft, onChange, linkTierFull }) {
         <h3>2. Who is moving in?</h3>
         <label className="field">
           <span>Your name, as it goes in the Directory</span>
-          <input value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your name" maxLength={40} />
+          <input value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your name" maxLength={40} className={nameIssue ? "fieldWarn" : undefined} />
+          {nameIssue ? <span className="charCount">The village sign painter cannot paint that name. Try another way of writing it.</span> : null}
         </label>
         <label className="field">
           <span>Where are you from, or where do you live now?</span>
-          <input value={draft.hometown} onChange={(e) => set({ hometown: e.target.value })} placeholder="Omaha, Lisbon, Block Island..." maxLength={60} />
+          <input value={draft.hometown} onChange={(e) => set({ hometown: e.target.value })} placeholder="Omaha, Lisbon, Block Island..." maxLength={60} className={hometownIssue ? "fieldWarn" : undefined} />
+          {hometownIssue ? <span className="charCount">The village sign painter cannot paint that hometown. Try another way of writing it.</span> : null}
         </label>
         {draft.hometown.trim() ? (
           <p className="echoNote">
@@ -194,7 +280,8 @@ export default function Builder({ draft, onChange, linkTierFull }) {
         <ChipRow label="Pose" options={POSES} value={draft.pose} onPick={(v) => set({ pose: v })} />
         <label className="field">
           <span>Say it in your words (optional, one line)</span>
-          <input value={draft.line} onChange={(e) => set({ line: e.target.value })} placeholder="put me on the beach" maxLength={90} />
+          <input value={draft.line} onChange={(e) => set({ line: e.target.value })} placeholder="put me on the beach" maxLength={90} className={lineIssue ? "fieldWarn" : undefined} />
+          {lineIssue ? <span className="charCount">{SIGN_PAINTER_COPY}</span> : null}
         </label>
         <p className="echoNote">{lineHint}</p>
         <div className="previewBox">
@@ -243,8 +330,16 @@ export default function Builder({ draft, onChange, linkTierFull }) {
               onChange={(e) => set({ globalMessage: e.target.value })}
               placeholder="Be kind, it travels."
               maxLength={90}
+              className={messageIssue && !messageIssue.mild ? "fieldWarn" : undefined}
             />
-            <span className="charCount">{draft.globalMessage.length} / 90{blocked ? " · that wording will be softened by the sign painter" : ""}</span>
+            <span className="charCount">
+              {draft.globalMessage.length} / 90
+              {messageIssue && !messageIssue.mild
+                ? ` · ${SIGN_PAINTER_COPY}`
+                : messageIssue
+                  ? " · one mild word there will be starred by the sign painter"
+                  : ""}
+            </span>
           </label>
         ) : (
           <p className="echoNote">Pick the $5 tier and the sign is yours to write on.</p>
@@ -271,7 +366,7 @@ export default function Builder({ draft, onChange, linkTierFull }) {
         {(draft.links || []).map((link, i) => (
           <div className="linkRow" key={i}>
             <input
-              className="linkLabelInput"
+              className={publishedTextIssue(link.label || "") ? "linkLabelInput fieldWarn" : "linkLabelInput"}
               value={link.label}
               onChange={(e) =>
                 set({ links: draft.links.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)) })
@@ -323,6 +418,7 @@ export default function Builder({ draft, onChange, linkTierFull }) {
             </button>
           </div>
         ))}
+        {labelIssue ? <p className="gateNote">{SIGN_PAINTER_COPY}</p> : null}
         {(draft.links || []).length < linkLimit ? (
           <button
             type="button"
