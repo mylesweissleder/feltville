@@ -22,6 +22,12 @@ In the product today: the homepage call to action button and builder step 1 carr
 
 Locked. One sentence, used where a plain description is needed.
 
+## Signs policy (ruled 2026-11-30)
+
+"Let them speak: civility rules only, no viewpoint rules."
+
+Ruled by Myles, 2026-11-30. A resident's sign may carry their own views, including views on politics and causes. The sign painter checks that a sign is civil: no slurs or hate, no harassment, no sexual or drug content, no ads, links, or contact info. It never checks which side a sign takes. No Feltville copy may promise that signs are only positive, kind, or uplifting.
+
 ## Footer tagline
 
 "Real people. Felt lives. Good neighbors."

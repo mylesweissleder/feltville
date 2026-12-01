@@ -72,6 +72,10 @@ export default function TermsPage() {
           <li>No phone numbers, emails, or web addresses painted on signs. Put web links in your links, where they belong.</li>
         </ul>
         <p>
+          Your sign may carry your own views, including your views on politics and causes. The painter checks that
+          a sign is civil. It never checks which side a sign takes.
+        </p>
+        <p>
           We check public words when you save them. We can refuse a sign or a link that breaks these rules, and we
           can take one down later if it breaks them. If your words or links keep breaking the rules, we can remove
           your claim.
