@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCK_BY_ID, BLOCK_BY_PLOT } from "../lib/village";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCK_BY_ID, BLOCK_BY_PLOT } from "../lib/village";
 import { checkoutUrlFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import { holdDaysLeft } from "../lib/holds";
 import VillageMap from "./VillageMap";
 import Builder from "./Builder";
 import Directory from "./Directory";
 import Census from "./Census";
-import Puppet from "./Puppet";
+import { assignFaces } from "../lib/faces";
+import { FACES } from "../lib/facesData";
+import { BarePlotScene } from "./PlotScene";
 import CrewShotPanel from "./CrewShot";
 import ResidentCard from "./ResidentCard";
 import HoldPanel from "./HoldPanel";
@@ -265,6 +267,15 @@ export default function FeltvilleApp() {
     [residents]
   );
 
+  // Felt faces, assigned exactly as the map assigns them, so a
+  // resident wears the same face on their card as on their plot.
+  // A finished workshop render wins over the felt face, as on the map.
+  const faceByResident = useMemo(() => assignFaces(residents, PLOT_BY_ID), [residents]);
+  const imgForResident = useCallback(
+    (r) => (r ? r.puppetImageUrl || FACES[faceByResident[r.id] ?? 0] : ""),
+    [faceByResident]
+  );
+
   const holdByBlock = useMemo(
     () => Object.fromEntries(holds.map((h) => [h.block_id, h])),
     [holds]
@@ -294,6 +305,39 @@ export default function FeltvilleApp() {
 
   const selectedResident = selectedPlot ? residentByPlot[selectedPlot.id] : null;
   const selectedHold = selectedPlot ? holdByPlotId[selectedPlot.id] || null : null;
+  // The nearest open plot to a claimed one: the plot next door, for
+  // the quiet line at the foot of the resident card.
+  const nextDoorPlot = useMemo(() => {
+    if (!selectedPlot || !selectedResident) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of PLOTS) {
+      if (p.id === selectedPlot.id || residentByPlot[p.id]) continue;
+      const d = (p.x - selectedPlot.x) ** 2 + (p.y - selectedPlot.y) ** 2;
+      if (d < bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    }
+    return best;
+  }, [selectedPlot, selectedResident, residentByPlot]);
+  // The nearest resident to an open plot: who you would live next
+  // to, shown in the open plot's scene.
+  const nearestResident = useMemo(() => {
+    if (!selectedPlot || selectedResident) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const r of residents) {
+      const p = PLOT_BY_ID[r.plotId];
+      if (!p) continue;
+      const d = (p.x - selectedPlot.x) ** 2 + (p.y - selectedPlot.y) ** 2;
+      if (d < bestDist) {
+        bestDist = d;
+        best = r;
+      }
+    }
+    return best;
+  }, [selectedPlot, selectedResident, residents]);
   const total = claimTotal(selectedPlot, draft.tier);
   const checkoutUrl = selectedPlot ? checkoutUrlFor(total) || checkoutUrlFor(selectedPlot.price) : null;
 
@@ -540,6 +584,12 @@ export default function FeltvilleApp() {
 
         {selectedPlot && !selectedResident ? (
           <div className="claimPanel">
+            <BarePlotScene
+              zoneId={selectedPlot.zoneId}
+              ground={zoneTheme(selectedPlot.zoneId).ground}
+              neighbourName={nearestResident ? nearestResident.name : ""}
+              neighbourImgSrc={nearestResident ? imgForResident(nearestResident) : ""}
+            />
             <h3>
               {selectedPlot.prestige ? `${selectedPlot.prestige}, ` : ""}
               {selectedPlot.number} {selectedPlot.street}, {zoneById(selectedPlot.zoneId)?.name}
@@ -592,7 +642,10 @@ export default function FeltvilleApp() {
           <ResidentCard
             resident={selectedResident}
             plot={selectedPlot}
-            neighbours={neighboursFor(selectedResident)}
+            neighbours={neighboursFor(selectedResident).map((x) => ({ ...x, imgSrc: imgForResident(x.resident) }))}
+            imgSrc={imgForResident(selectedResident)}
+            shareUrl={origin ? `${origin}/p/${selectedPlot.id}` : ""}
+            nextDoor={nextDoorPlot}
             onOpenPlot={openPlot}
             emailHint={draft.email}
             onRenderChanged={loadClaims}
@@ -698,9 +751,8 @@ export default function FeltvilleApp() {
               ) : null}
             </div>
             <div className="shareCard">
-              <svg viewBox="-70 -110 140 150" className="shareSvg" aria-label="Your puppet on its share card">
-                <Puppet resident={claim.resident} x={0} y={20} s={1.1} showSign />
-              </svg>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imgForResident(claim.resident)} alt="Your puppet on its share card" className="shareFace" />
               <p>
                 <strong>I live in Feltville.</strong> {claim.resident.address}. From {claim.resident.hometown}.
               </p>

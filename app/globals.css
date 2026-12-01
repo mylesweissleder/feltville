@@ -231,7 +231,76 @@ body {
 }
 .cardHead { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
 .cardHead h3 { margin: 0 0 6px; font-size: 22px; }
-.cardPuppet { width: 130px; height: auto; flex: none; }
+
+/* The plot scene: the top of every plot expansion. The puppet on
+   its land, its sign big enough to read whole, and its featured
+   link hanging in the scene as a shop sign. CSS and SVG only. */
+.plotScene {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 218px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+}
+.sceneDressing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sceneFaceRing {
+  position: absolute; left: 20px; bottom: 16px;
+  width: 148px; height: 148px; border-radius: 50%;
+  background: #fff8ea; padding: 5px;
+  border: 2px dashed #7a5230;
+  box-shadow: 0 2px 8px rgba(38, 34, 28, 0.18);
+}
+.sceneFace { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.sceneRender {
+  position: absolute; left: 20px; bottom: 14px;
+  height: 188px; width: auto; max-width: 46%;
+  object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface);
+  box-shadow: 0 2px 8px rgba(38, 34, 28, 0.18);
+}
+.sceneSign {
+  position: absolute; right: 18px; bottom: 32px;
+  max-width: 44%;
+  background: linear-gradient(180deg, #a9743f, #8a5a2e);
+  color: #fff6e3; border: 2px solid #7a5230; border-radius: 8px;
+  padding: 10px 14px; font-weight: 700; font-size: 16.5px; line-height: 1.35;
+  box-shadow: 0 2px 6px rgba(38, 34, 28, 0.2);
+}
+.sceneSign::after {
+  content: ""; position: absolute; left: 50%; bottom: -17px;
+  width: 8px; height: 16px; margin-left: -4px;
+  background: #7a5230; border-radius: 0 0 3px 3px;
+}
+.sceneSignBare {
+  right: auto; left: 50%; transform: translateX(-50%);
+  bottom: 52px; max-width: 70%; text-align: center;
+}
+.shopSign {
+  position: absolute; top: 14px; right: 14px;
+  background: #fdf6e3; color: #3a2a20; text-decoration: none;
+  border: 2px solid #7a5230; border-radius: 8px;
+  padding: 7px 13px; font-weight: 700; font-size: 15px;
+  box-shadow: 0 2px 5px rgba(38, 34, 28, 0.18);
+}
+.shopSign::before {
+  content: ""; position: absolute; top: -13px; left: 12px; right: 12px;
+  height: 11px; border-left: 2px dashed #7a5230; border-right: 2px dashed #7a5230;
+}
+.shopSign:hover { background: #ffffff; }
+.sceneNeighbour {
+  position: absolute; right: 16px; bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255, 253, 246, 0.94); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 12px 4px 4px;
+  font-weight: 600; font-size: 14px; color: var(--ink);
+}
+.sceneNeighbourFace { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block; }
+@media (max-width: 560px) {
+  .sceneSign { max-width: 52%; font-size: 15px; }
+  .sceneFaceRing { width: 118px; height: 118px; }
+  .sceneRender { height: 158px; }
+}
 .cardAddress { margin: 0 0 4px; font-weight: 600; }
 .cardMood { color: var(--muted); margin: 0; font-size: 14.5px; }
 .residentCard .residentSign { margin: 14px 0 4px; }
@@ -280,6 +349,39 @@ body {
 }
 .bioLinks a:hover { background: var(--accent); color: var(--accent-ink); }
 
+/* The resident's links under the scene: one clean row per link,
+   label first, the site it leads to at the end of the row. */
+.linkRows { display: grid; gap: 8px; margin-top: 12px; }
+.linkRows a {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 11px 15px; text-decoration: none; color: var(--ink); font-weight: 600;
+}
+.linkRows a:hover { border-color: var(--accent); }
+.linkRowHost { color: var(--muted); font-size: 13.5px; font-weight: 500; }
+
+/* The door at the foot of the card: share this plot, and the open
+   plot next door. */
+.cardDoor {
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 14px;
+}
+.shareBtn {
+  background: var(--accent); color: var(--accent-ink); border: none; border-radius: 8px;
+  padding: 9px 16px; font-size: 14.5px; font-weight: 600; cursor: pointer;
+}
+.shareBtn:hover { opacity: 0.92; }
+.nextDoorLine {
+  background: none; border: none; padding: 0;
+  color: var(--accent); font-weight: 600; font-size: 14.5px;
+  cursor: pointer; text-decoration: underline;
+}
+.shareFace {
+  width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+  display: block; margin: 0 auto; padding: 4px;
+  background: #fff8ea; border: 2px dashed #7a5230;
+}
+
 .neighbourStrip { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 12px; }
 .neighbourTitle { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; }
 .neighbourRow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
@@ -290,7 +392,7 @@ body {
   max-width: 110px;
 }
 .neighbourChip:hover { border-color: var(--accent); }
-.neighbourPuppet { width: 52px; height: auto; }
+.neighbourFace { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: block; }
 .neighbourChip span { text-align: center; line-height: 1.25; }
 
 .linksBadge {

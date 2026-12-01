@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
-import Puppet from "./Puppet";
 import ProofPanel from "./ProofPanel";
 import HoldPanel from "./HoldPanel";
+import { SceneDressing } from "./PlotScene";
 
 // Render status lines, in plain village language. Queued means the
 // puppet is being made against the Feltville standard; proof_ready
@@ -17,19 +18,38 @@ const RENDER_STATUS_LINE = {
   live: "Puppet moved in",
 };
 
-// The resident card: a claimed plot's page, worn by its zone. It
-// carries the puppet, the dual address, the global message, and the
-// resident's own links. One link may be featured and renders as the
-// big hero button; the rest sit as clean buttons below. An optional
-// YouTube, Spotify, or TikTok embed renders as a linked media card
-// (no iframed players in v1). Seeded founding cast residents have no
-// links and no embed, so those sections simply never render for them.
-// The Meet my neighbours strip is ours alone: the nearest claimed
-// plots, each one a door into that neighbour's card.
+// The resident card: what opens when a plot is clicked. It is built
+// as a scene first, because the scene is the whole pitch: you, as a
+// puppet, standing on land that is yours.
+//
+//   THE SCENE   the puppet (their finished render when they have
+//               one, else their real felt face in a stitched ring,
+//               the same face the map shows), their global message
+//               on a big wooden sign, and their one featured link
+//               hanging in the scene as a shop sign.
+//   WHO         name, dual address, prestige note.
+//   THEIR LINKS the rest of their links as clean rows, plus the
+//               optional video or song card (a linked media card,
+//               no iframed players in v1).
+//   THE BLOCK   Meet my neighbours, each with their real felt face,
+//               and the block hold panel when this block has one.
+//   THE DOOR    share this plot, and the open plot next door.
+//
+// Seeded founding cast residents have no links and no embed, so
+// those parts simply never render for them.
 
 const EMBED_VERB = { YouTube: "Watch on YouTube", Spotify: "Listen on Spotify", TikTok: "Watch on TikTok" };
 
-export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged }) {
+function linkHost(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null }) {
+  const [copied, setCopied] = useState(false);
   const theme = zoneTheme(plot.zoneId);
   const zone = zoneById(plot.zoneId);
   const links = Array.isArray(resident.links) ? resident.links : [];
@@ -37,17 +57,39 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
   const rest = links.filter((l) => l !== featured);
   const platform = resident.embedUrl ? embedPlatform(resident.embedUrl) : null;
 
+  const sharePlot = () => {
+    if (shareUrl && navigator.clipboard) navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+  };
+
   return (
     <div className="residentCard" style={{ background: theme.ground }}>
-      <div className="cardHead">
+      {/* THE SCENE: you, as a puppet, on land that is yours. */}
+      <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
+        <SceneDressing zoneId={plot.zoneId} />
         {resident.puppetImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="cardPortrait" />
-        ) : (
-          <svg viewBox="-70 -110 140 150" className="cardPuppet" aria-label={`${resident.name} the puppet`}>
-            <Puppet resident={resident} x={0} y={20} s={1.1} showSign />
-          </svg>
-        )}
+          <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="sceneRender" />
+        ) : imgSrc ? (
+          <span className="sceneFaceRing">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imgSrc} alt={`${resident.name} the puppet`} className="sceneFace" />
+          </span>
+        ) : null}
+        {resident.globalMessage ? (
+          <div className="sceneSign">
+            <span>{resident.globalMessage}</span>
+          </div>
+        ) : null}
+        {featured ? (
+          <a className="shopSign" href={featured.url} target="_blank" rel="noopener noreferrer">
+            {featured.label}
+          </a>
+        ) : null}
+      </div>
+
+      {/* WHO LIVES HERE */}
+      <div className="cardHead">
         <div>
           <h3>{resident.name}</h3>
           <p className="cardAddress">
@@ -59,9 +101,7 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
         </div>
       </div>
 
-      {resident.globalMessage ? (
-        <p className="residentSign">&ldquo;{resident.globalMessage}&rdquo;</p>
-      ) : (
+      {resident.globalMessage ? null : (
         <p className="cardMood">No sign over this puppet. They picked the plot only tier.</p>
       )}
 
@@ -76,6 +116,49 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
         <p className="renderStatusNote">{RENDER_STATUS_LINE[resident.renderStatus]}</p>
       ) : null}
 
+      {/* THEIR LINKS: their work, one tap away. */}
+      {platform ? (
+        <a className="embedCard" href={resident.embedUrl} target="_blank" rel="noopener noreferrer">
+          <span className="embedVerb">{EMBED_VERB[platform]}</span>
+          <span className="embedHost">{platform} · tap to open</span>
+        </a>
+      ) : null}
+
+      {rest.length ? (
+        <div className="linkRows">
+          {rest.map((l, i) => (
+            <a key={`${l.url}-${i}`} href={l.url} target="_blank" rel="noopener noreferrer">
+              <span className="linkRowLabel">{l.label}</span>
+              <span className="linkRowHost">{linkHost(l.url)}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
+
+      {/* THE BLOCK: your people around you. */}
+      {neighbours.length ? (
+        <div className="neighbourStrip">
+          <span className="neighbourTitle">Meet my neighbours</span>
+          <div className="neighbourRow">
+            {neighbours.map(({ resident: n, plot: np, imgSrc: nImg }) => (
+              <button
+                key={n.id}
+                type="button"
+                className="neighbourChip"
+                onClick={() => onOpenPlot && onOpenPlot(np)}
+                title={`${n.name}, ${n.address}`}
+              >
+                {n.puppetImageUrl || nImg ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={n.puppetImageUrl || nImg} alt="" className="neighbourFace" />
+                ) : null}
+                <span>{n.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {resident.dbClaim && block && (hold || blockClaimCount >= 3) ? (
         <HoldPanel
           block={block}
@@ -87,50 +170,19 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
         />
       ) : null}
 
-      {featured ? (
-        <a className="featuredLink" href={featured.url} target="_blank" rel="noopener noreferrer">
-          {featured.label}
-        </a>
-      ) : null}
-
-      {platform ? (
-        <a className="embedCard" href={resident.embedUrl} target="_blank" rel="noopener noreferrer">
-          <span className="embedVerb">{EMBED_VERB[platform]}</span>
-          <span className="embedHost">{platform} · tap to open</span>
-        </a>
-      ) : null}
-
-      {rest.length ? (
-        <div className="bioLinks">
-          {rest.map((l, i) => (
-            <a key={`${l.url}-${i}`} href={l.url} target="_blank" rel="noopener noreferrer">
-              {l.label}
-            </a>
-          ))}
-        </div>
-      ) : null}
-
-      {neighbours.length ? (
-        <div className="neighbourStrip">
-          <span className="neighbourTitle">Meet my neighbours</span>
-          <div className="neighbourRow">
-            {neighbours.map(({ resident: n, plot: np }) => (
-              <button
-                key={n.id}
-                type="button"
-                className="neighbourChip"
-                onClick={() => onOpenPlot && onOpenPlot(np)}
-                title={`${n.name}, ${n.address}`}
-              >
-                <svg viewBox="-70 -110 140 150" className="neighbourPuppet" aria-hidden="true">
-                  <Puppet resident={n} x={0} y={20} s={1} />
-                </svg>
-                <span>{n.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      {/* THE DOOR: the next person joins the same way. */}
+      <div className="cardDoor">
+        {shareUrl ? (
+          <button type="button" className="shareBtn" onClick={sharePlot}>
+            {copied ? "Link copied" : "Share this plot"}
+          </button>
+        ) : null}
+        {nextDoor ? (
+          <button type="button" className="nextDoorLine" onClick={() => onOpenPlot && onOpenPlot(nextDoor)}>
+            The plot next door is open. ${nextDoor.price}.
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
