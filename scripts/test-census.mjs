@@ -30,14 +30,14 @@ function eq(name, a, b) {
 
 const surnameOf = (r) => r.name.split(" ").slice(1).join(" ");
 
-// ---- The cast itself: 175 strong, on the ruled plots. The prime
-// seed caps and zone counts are the contract; names and messages
-// changed, the map did not.
-eq("the cast is 175", RESIDENTS.length, 175);
+// ---- The cast itself: 40 strong, thinned from the 175 the first
+// pass selected (ruled 2026-11-30). The prime seed caps and the
+// Maple Loop carve out are the contract; the map did not change.
+eq("the cast is 40", RESIDENTS.length, 40);
 {
   const expected = {
-    downtown: 30, suburbs: 40, farms: 24, forest: 16,
-    overlook: 7, harbour: 22, lantern: 22, barstow: 14,
+    downtown: 5, suburbs: 13, farms: 4, forest: 3,
+    overlook: 2, harbour: 4, lantern: 4, barstow: 5,
   };
   const perZone = {};
   for (const r of RESIDENTS) perZone[r.zoneId] = (perZone[r.zoneId] || 0) + 1;
@@ -49,6 +49,26 @@ eq("the cast is 175", RESIDENTS.length, 175);
     PLOTS.filter((p) => p.prestige).every((p) => !RESIDENT_BY_PLOT[p.id])
   );
   check("every cast member is flagged seed", RESIDENTS.every((r) => r.seed === true));
+  check(
+    "every zone keeps some cast",
+    Object.keys(expected).every((z) => (perZone[z] || 0) > 0)
+  );
+}
+
+// ---- The Maple Loop carve out: the December plan stages this
+// block as the first sellout on 10 cast and 2 open, the same plots
+// the 175 cast held. The thin must not move a single one.
+{
+  const loop = PLOTS.filter((p) => p.zoneId === "suburbs" && p.block === "Maple Loop");
+  eq("Maple Loop has 12 plots", loop.length, 12);
+  const loopCast = loop.filter((p) => RESIDENT_BY_PLOT[p.id]);
+  eq("Maple Loop keeps 10 cast", loopCast.length, 10);
+  const loopOpen = loop.filter((p) => !RESIDENT_BY_PLOT[p.id]).map((p) => p.id).sort();
+  eq(
+    "Maple Loop open plots are the same two",
+    JSON.stringify(loopOpen),
+    JSON.stringify(["suburbs-10", "suburbs-2"])
+  );
 }
 
 // ---- Surnames: the whole list is in play, roughly even, never a
@@ -57,9 +77,9 @@ eq("the cast is 175", RESIDENTS.length, 175);
   const counts = {};
   for (const r of RESIDENTS) counts[surnameOf(r)] = (counts[surnameOf(r)] || 0) + 1;
   const values = Object.values(counts);
-  check("at least 55 surnames appear", Object.keys(counts).length >= 55);
-  check("no surname tops 4", Math.max(...values) <= 4);
-  check("no surname is a wall of Harpers", (counts.Harper || 0) <= 4);
+  eq("every cast member has a distinct surname", Object.keys(counts).length, RESIDENTS.length);
+  check("no surname tops 2", Math.max(...values) <= 2);
+  check("no surname is a wall of Harpers", (counts.Harper || 0) <= 2);
   let adjacent = 0;
   for (let i = 1; i < RESIDENTS.length; i++) {
     if (surnameOf(RESIDENTS[i]) === surnameOf(RESIDENTS[i - 1])) adjacent++;
@@ -76,7 +96,7 @@ eq("the cast is 175", RESIDENTS.length, 175);
     eq(`message passes the filter: ${m}`, publishedTextIssue(m), null);
   }
   const holders = RESIDENTS.filter((r) => r.hasSign && r.globalMessage);
-  check("the cast has sign holders", holders.length >= 90);
+  check("the cast has sign holders", holders.length >= 15);
   eq(
     "no two sign holders share a message",
     new Set(holders.map((r) => r.globalMessage)).size,

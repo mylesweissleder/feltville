@@ -52,9 +52,13 @@ eq("block count is the street count", BLOCKS.length, 27);
   const court = BLOCK_BY_ID["suburbs:Clover Court"];
   check("Clover Court block exists", Boolean(court));
   eq("Clover Court keeps its name", court.name, "Clover Court");
+  // Clover Court was fully seeded under the 175 cast; since the
+  // 2026-11-30 thin to 40 it is not. The rule that check stood for
+  // is checked directly: a block with no open plots can never
+  // start a hold, because there is nothing left to hold.
   check(
-    "Clover Court is fully seeded, so it can never start a hold",
-    court.plotIds.every((pid) => RESIDENT_BY_PLOT[pid])
+    "a fully taken Clover Court has no open plots to hold",
+    openPlotIds(court, new Set(court.plotIds)).length === 0
   );
 }
 
