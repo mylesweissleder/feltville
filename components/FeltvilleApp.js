@@ -131,6 +131,12 @@ export default function FeltvilleApp() {
   const [invite, setInvite] = useState(null);
   const [pendingBlockId, setPendingBlockId] = useState(null);
   const [holdTokens, setHoldTokens] = useState({});
+  // The plots this browser has claimed, remembered locally for the
+  // same reason hold tokens are: the register never hands identity
+  // back out (claims return no emails), so the browser remembers
+  // what it claimed. This is what lets a returning resident sign a
+  // stitch as themselves, from their own address.
+  const [myPlotIds, setMyPlotIds] = useState([]);
   // Gifts: the public gift list (plot ids and statuses, never an
   // email or a token), the gift this visitor arrived with, and the
   // give this plot panel state.
@@ -144,6 +150,20 @@ export default function FeltvilleApp() {
   const [giftError, setGiftError] = useState("");
   const [giftDone, setGiftDone] = useState(null);
   const [giftCopied, setGiftCopied] = useState(false);
+
+  const rememberMyPlot = useCallback((plotId) => {
+    if (!plotId) return;
+    setMyPlotIds((prev) => {
+      if (prev.includes(plotId)) return prev;
+      const next = [...prev, plotId];
+      try {
+        window.localStorage.setItem("fv-my-plots", JSON.stringify(next));
+      } catch {
+        // A browser that will not keep it just asks again next time.
+      }
+      return next;
+    });
+  }, []);
 
   const rememberHoldToken = useCallback((blockId, token) => {
     if (!blockId || !token) return;
@@ -227,6 +247,12 @@ export default function FeltvilleApp() {
       if (saved && typeof saved === "object" && !Array.isArray(saved)) setHoldTokens(saved);
     } catch {
       // No saved crew tokens in this browser yet.
+    }
+    try {
+      const mine = JSON.parse(window.localStorage.getItem("fv-my-plots") || "[]");
+      if (Array.isArray(mine)) setMyPlotIds(mine.filter((x) => typeof x === "string"));
+    } catch {
+      // No plots claimed in this browser yet.
     }
     const params = new URLSearchParams(window.location.search);
     const near = params.get("near");
@@ -339,6 +365,22 @@ export default function FeltvilleApp() {
   const imgForResident = useCallback(
     (r) => (r ? r.puppetImageUrl || FACES[faceByResident[r.id] ?? 0] : ""),
     [faceByResident]
+  );
+
+  // The visitor as a resident, when this browser has claimed a
+  // plot: the saved claim whose plot this browser remembers
+  // claiming. This is the identity the guestbook signs with, so a
+  // stitch from a neighbour carries their real address.
+  const myResident = useMemo(
+    () => residents.find((r) => r.dbClaim && !r.seed && myPlotIds.includes(r.plotId)) || null,
+    [residents, myPlotIds]
+  );
+  const faceForPlotId = useCallback(
+    (plotId) => {
+      const r = residentByPlot[plotId];
+      return r ? imgForResident(r) : "";
+    },
+    [residentByPlot, imgForResident]
   );
 
   const holdByBlock = useMemo(
@@ -563,6 +605,7 @@ export default function FeltvilleApp() {
           persisted = true;
           resident.dbClaim = true;
           resident.id = `claim-${plot.id}`;
+          rememberMyPlot(plot.id);
           const data = await res.json().catch(() => null);
           if (typeof data?.claim?.id === "number") {
             savedClaimId = data.claim.id;
@@ -729,6 +772,32 @@ export default function FeltvilleApp() {
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
       {giftNotice ? <p className="inviteBanner">{giftNotice}</p> : null}
       {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
+
+      <section className="section">
+        <h2>What living here comes with</h2>
+        <ul className="featureList">
+          <li>
+            <strong>Your sign</strong>
+            <span>Say it to the whole village.</span>
+          </li>
+          <li>
+            <strong>Your page</strong>
+            <span>Your plot is your link in bio, with better neighbours.</span>
+          </li>
+          <li>
+            <strong>Stitches</strong>
+            <span>Leave a stitch. Say hi like a neighbour, not a comment.</span>
+          </li>
+          <li>
+            <strong>Crew Shot</strong>
+            <span>Get your crew on one street.</span>
+          </li>
+          <li>
+            <strong>Prestige</strong>
+            <span>The Castle is still available.</span>
+          </li>
+        </ul>
+      </section>
 
       <section id="map" className="section">
         <h2>The Founding District</h2>
@@ -943,6 +1012,9 @@ export default function FeltvilleApp() {
             nextDoor={nextDoorPlot}
             onOpenPlot={openPlot}
             emailHint={draft.email}
+            myResident={myResident}
+            isOwner={Boolean(selectedResident.dbClaim && myResident && myResident.plotId === selectedPlot.id)}
+            faceForPlotId={faceForPlotId}
             onRenderChanged={loadClaims}
             block={BLOCK_BY_ID[BLOCK_BY_PLOT[selectedPlot.id]] || null}
             hold={holdByBlock[BLOCK_BY_PLOT[selectedPlot.id]] || null}

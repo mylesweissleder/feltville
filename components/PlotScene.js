@@ -3,6 +3,46 @@
 // desert before a word is read. Shared by the resident card scene
 // and the open plot scene in the claim panel.
 
+import { patchColorFor } from "../lib/guestbook";
+
+// The stitch line: the guestbook made visible in the scene. A
+// string sags across the top of the plot, and the latest stitches
+// hang on it as small felt patches, each with its author's first
+// initial and a dashed stitch border. Up to 8 patches ride the
+// line; past that, a small counter carries the true count. The
+// patches follow the sag of the string, so the middle hangs lowest,
+// the way a real line of laundry does.
+export function StitchLine({ notes = [], count = 0 }) {
+  if (!count) return null;
+  const shown = notes.slice(0, 8);
+  return (
+    <div className="stitchLine" aria-hidden="true">
+      <svg className="stitchString" viewBox="0 0 400 34" preserveAspectRatio="none">
+        <path d="M2 5 Q 200 32 398 5" stroke="#7a5230" strokeWidth="2.5" fill="none" opacity="0.55" />
+      </svg>
+      {shown.map((n, i) => {
+        const f = (i + 1) / (shown.length + 1);
+        const sag = 5 + 22 * (1 - Math.pow(2 * f - 1, 2));
+        return (
+          <span
+            key={n.id}
+            className="stitchPatch"
+            style={{
+              left: `${f * 100}%`,
+              top: `${sag - 3}px`,
+              background: patchColorFor(i),
+              transform: `translateX(-50%) rotate(${i % 2 === 0 ? -4 : 3}deg)`,
+            }}
+          >
+            <span className="stitchPatchInner">{String(n.author_name || "?").charAt(0).toUpperCase()}</span>
+          </span>
+        );
+      })}
+      {count > shown.length ? <span className="stitchCount">{count} stitches</span> : null}
+    </div>
+  );
+}
+
 export function SceneDressing({ zoneId }) {
   const common = {
     className: "sceneDressing",

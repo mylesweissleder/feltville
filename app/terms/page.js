@@ -81,6 +81,17 @@ export default function TermsPage() {
           your claim.
         </p>
 
+        <h2>Stitches: the guestbook</h2>
+        <p>
+          Every plot has a line of stitches: short notes from neighbours and guests, 140 letters at most. A stitch
+          is public. It shows on the plot with the name you signed and where you are from. Your email never shows.
+        </p>
+        <p>
+          The same civility rules as signs apply. The stitch kit cannot sew hate, slurs, or ads, and it never checks
+          which side a stitch takes. The resident of the plot can hide any stitch on their line, pin one to the top,
+          or close their door. A closed door means no new stitches until they open it again.
+        </p>
+
         <h2>Holds and crews</h2>
         <p>
           When three real claims land on one block, a resident on that block can hold its open plots for their crew

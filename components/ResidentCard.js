@@ -4,7 +4,8 @@ import { useState } from "react";
 import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import ProofPanel from "./ProofPanel";
 import HoldPanel from "./HoldPanel";
-import { SceneDressing } from "./PlotScene";
+import { SceneDressing, StitchLine } from "./PlotScene";
+import StitchesPanel, { useStitches } from "./Stitches";
 
 // Render status lines, in plain village language. Queued means the
 // puppet is being made against the Feltville standard; proof_ready
@@ -31,6 +32,9 @@ const RENDER_STATUS_LINE = {
 //   THEIR LINKS the rest of their links as clean rows, plus the
 //               optional video or song card (a linked media card,
 //               no iframed players in v1).
+//   STITCHES    the guestbook as a line of felt patches across the
+//               scene, and the patch cards with the sign form below
+//               it. Leave a stitch: say hi like a neighbour.
 //   THE BLOCK   Meet my neighbours, each with their real felt face,
 //               and the block hold panel when this block has one.
 //   THE DOOR    share this plot, and the open plot next door.
@@ -48,8 +52,9 @@ function linkHost(url) {
   }
 }
 
-export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null }) {
+export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null }) {
   const [copied, setCopied] = useState(false);
+  const stitches = useStitches(plot.id);
   const theme = zoneTheme(plot.zoneId);
   const zone = zoneById(plot.zoneId);
   const links = Array.isArray(resident.links) ? resident.links : [];
@@ -86,6 +91,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
             {featured.label}
           </a>
         ) : null}
+        <StitchLine notes={stitches.lineNotes} count={stitches.count} />
       </div>
 
       {/* WHO LIVES HERE */}
@@ -142,6 +148,16 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
           ))}
         </div>
       ) : null}
+
+      {/* STITCHES: the guestbook, hanging on the plot. */}
+      <StitchesPanel
+        plot={plot}
+        stitches={stitches}
+        emailHint={emailHint}
+        myResident={myResident}
+        isOwner={isOwner}
+        faceForPlotId={faceForPlotId}
+      />
 
       {/* THE BLOCK: your people around you. */}
       {neighbours.length ? (

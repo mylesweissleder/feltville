@@ -61,6 +61,11 @@ export default function PrivacyPage() {
             <strong>Hold details.</strong> If you hold a block for your crew, we keep your email as the hold lead,
             plus the crew name and the invite key.
           </li>
+          <li>
+            <strong>Your stitches.</strong> If you leave a note on a plot, we keep the note, the name you signed
+            with, your hometown if you gave one, and your email. The note and your name are public. Your email is
+            not.
+          </li>
         </ul>
 
         <h2>Your photo and your puppet</h2>
@@ -80,7 +85,7 @@ export default function PrivacyPage() {
         <p>
           Your plot is a public page. Anyone who visits can see your resident name, your hometown and country, the
           message on your sign, your links and media card, and your puppet. Your crew name is public while your hold
-          runs.
+          runs. Stitches you leave on a plot are public too, under the name you signed with.
         </p>
         <p>
           The first residents on the map are the founding cast. They are invented neighbours with made up names and
