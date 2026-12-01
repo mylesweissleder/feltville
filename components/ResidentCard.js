@@ -48,7 +48,7 @@ function linkHost(url) {
   }
 }
 
-export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null }) {
+export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null }) {
   const [copied, setCopied] = useState(false);
   const theme = zoneTheme(plot.zoneId);
   const zone = zoneById(plot.zoneId);
@@ -97,6 +97,14 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
             {resident.country ? `, ${resident.country}` : ""}. Now living at {resident.address}, {zone?.name}.
           </p>
           <p className="cardMood">{theme.mood}. Prop: {resident.prop}. Wearing a {resident.outfit}.</p>
+          {resident.seed ? (
+            <p className="cardMood">Founding cast. An invented neighbour, here while the village fills.</p>
+          ) : founderOf ? (
+            <p className="cardMood">Founder, {founderOf}. The first person from their town to move in.</p>
+          ) : null}
+          {resident.giftGiverName ? (
+            <p className="cardMood">This plot was a gift from {resident.giftGiverName}.</p>
+          ) : null}
           {plot.prestige ? <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p> : null}
         </div>
       </div>

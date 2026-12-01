@@ -89,6 +89,15 @@ export default async function PlotPage({ params }) {
           {resident.message ? (
             <p className="residentSign">&ldquo;{resident.message}&rdquo;</p>
           ) : null}
+          {resident.seed ? (
+            <p className="plotLandingNote">
+              One of the founding cast, the invented neighbours who live here while the village fills.
+            </p>
+          ) : resident.founderOf ? (
+            <p className="plotLandingSub">
+              Founder, {resident.founderOf}. The first person from their town to move in.
+            </p>
+          ) : null}
           {plot.prestige ? (
             <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p>
           ) : null}

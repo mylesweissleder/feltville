@@ -81,7 +81,7 @@ export default function HomeOgImage() {
               marginLeft: 30,
             }}
           >
-            {`${RESIDENTS.length} founding residents and counting`}
+            {`${RESIDENTS.length} founding cast members live here while the village fills`}
           </div>
         </div>
 

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCK_BY_ID, BLOCK_BY_PLOT } from "../lib/village";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId } from "../lib/village";
 import { checkoutUrlFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import { holdDaysLeft } from "../lib/holds";
+import { giftPriceForPlot } from "../lib/gifts";
 import VillageMap from "./VillageMap";
 import Builder from "./Builder";
 import Directory from "./Directory";
@@ -71,6 +72,8 @@ function claimToResident(c) {
     globalMessage: c.message || null,
     links: Array.isArray(c.links) ? c.links : [],
     embedUrl: c.embed_url || "",
+    giftGiverName: c.gift_giver_name || "",
+    createdAt: c.created_at || null,
     seed: false,
     dbClaim: true,
   };
@@ -128,6 +131,19 @@ export default function FeltvilleApp() {
   const [invite, setInvite] = useState(null);
   const [pendingBlockId, setPendingBlockId] = useState(null);
   const [holdTokens, setHoldTokens] = useState({});
+  // Gifts: the public gift list (plot ids and statuses, never an
+  // email or a token), the gift this visitor arrived with, and the
+  // give this plot panel state.
+  const [gifts, setGifts] = useState([]);
+  const [giftArrival, setGiftArrival] = useState(null);
+  const [giftNotice, setGiftNotice] = useState("");
+  const [giftMode, setGiftMode] = useState(false);
+  const [giftName, setGiftName] = useState("");
+  const [giftEmail, setGiftEmail] = useState("");
+  const [giftBusy, setGiftBusy] = useState(false);
+  const [giftError, setGiftError] = useState("");
+  const [giftDone, setGiftDone] = useState(null);
+  const [giftCopied, setGiftCopied] = useState(false);
 
   const rememberHoldToken = useCallback((blockId, token) => {
     if (!blockId || !token) return;
@@ -187,6 +203,23 @@ export default function FeltvilleApp() {
     loadHolds();
   }, [loadHolds]);
 
+  // The public gift list: which plots are spoken for by a gift.
+  // Any failure leaves the village standing with no gifts shown.
+  const loadGifts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/gifts");
+      if (!res.ok) return;
+      const data = await res.json();
+      setGifts(Array.isArray(data?.gifts) ? data.gifts : []);
+    } catch {
+      // No gift list is a fine village too.
+    }
+  }, []);
+
+  useEffect(() => {
+    loadGifts();
+  }, [loadGifts]);
+
   useEffect(() => {
     setOrigin(window.location.origin);
     try {
@@ -218,6 +251,32 @@ export default function FeltvilleApp() {
     } else if (inviteTok && plotParam && PLOT_BY_ID[plotParam]) {
       setInvite({ blockId: BLOCK_BY_PLOT[plotParam], token: inviteTok });
     }
+    // A gift reveal link: /?gift=<token>&plot=<plotId>. The token
+    // is the recipient's key. Its public state (giver name, plot,
+    // still waiting or already claimed) comes from the register;
+    // the token itself is kept and sent with the recipient's claim.
+    const giftTok = params.get("gift");
+    if (giftTok) {
+      fetch(`/api/gifts?token=${encodeURIComponent(giftTok)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const g = data?.gift;
+          if (!g || !PLOT_BY_ID[g.plot_id]) {
+            setGiftNotice("That gift link could not be found. Check the link and try again.");
+            return;
+          }
+          setGiftArrival({ token: giftTok, plotId: g.plot_id, giverName: g.giver_name || "A friend", status: g.status });
+          if (g.status === "bought") {
+            setGiftNotice(`This plot was a gift from ${g.giver_name || "a friend"}. It is yours. No card, no catch.`);
+            setPendingPlotId(g.plot_id);
+          } else {
+            setGiftNotice("This gift was already claimed. Its resident has moved in.");
+          }
+        })
+        .catch(() => {
+          setGiftNotice("That gift link could not be found. Check the link and try again.");
+        });
+    }
   }, []);
 
   // A token that arrives in a link becomes this browser's crew key
@@ -231,6 +290,12 @@ export default function FeltvilleApp() {
     () => Object.fromEntries(residents.map((r) => [r.plotId, r])),
     [residents]
   );
+
+  // Founder titles, computed over real claims only: the earliest
+  // saved claim from each town. The founding cast is never in this
+  // map, so the first real buyer from a town gets the title even
+  // when a cast member shares the town.
+  const founderOfById = useMemo(() => founderByResidentId(residents), [residents]);
 
   // A block invite lands the friend on the block itself: once the
   // register has loaded, open the first open plot there.
@@ -287,6 +352,16 @@ export default function FeltvilleApp() {
     }
     return out;
   }, [holds]);
+  // Plots spoken for by an unclaimed gift, by plot id. A claimed
+  // gift drops off this list: its plot has a resident by then, and
+  // the resident is what marks it taken.
+  const giftByPlotId = useMemo(() => {
+    const out = {};
+    for (const g of gifts) {
+      if (g.status === "bought") out[g.plot_id] = g;
+    }
+    return out;
+  }, [gifts]);
   // Real claims per block: saved register claims only. The seeded
   // founding cast never counts toward starting a hold.
   const blockClaimCounts = useMemo(() => {
@@ -305,6 +380,24 @@ export default function FeltvilleApp() {
 
   const selectedResident = selectedPlot ? residentByPlot[selectedPlot.id] : null;
   const selectedHold = selectedPlot ? holdByPlotId[selectedPlot.id] || null : null;
+  const selectedGift = selectedPlot ? giftByPlotId[selectedPlot.id] || null : null;
+  // The visitor holding this plot's gift reveal link, while the
+  // gift still waits: they are the recipient, and the claim panel
+  // becomes a gift claim, no price, no pay step.
+  const isGiftRecipient = Boolean(
+    selectedPlot &&
+      giftArrival &&
+      giftArrival.plotId === selectedPlot.id &&
+      giftArrival.status === "bought"
+  );
+
+  // The give this plot panel starts fresh for each plot.
+  useEffect(() => {
+    setGiftMode(false);
+    setGiftError("");
+    setGiftDone(null);
+    setGiftCopied(false);
+  }, [selectedPlot?.id]);
   // The nearest open plot to a claimed one: the plot next door, for
   // the quiet line at the foot of the resident card.
   const nextDoorPlot = useMemo(() => {
@@ -312,7 +405,7 @@ export default function FeltvilleApp() {
     let best = null;
     let bestDist = Infinity;
     for (const p of PLOTS) {
-      if (p.id === selectedPlot.id || residentByPlot[p.id]) continue;
+      if (p.id === selectedPlot.id || residentByPlot[p.id] || giftByPlotId[p.id]) continue;
       const d = (p.x - selectedPlot.x) ** 2 + (p.y - selectedPlot.y) ** 2;
       if (d < bestDist) {
         bestDist = d;
@@ -320,7 +413,7 @@ export default function FeltvilleApp() {
       }
     }
     return best;
-  }, [selectedPlot, selectedResident, residentByPlot]);
+  }, [selectedPlot, selectedResident, residentByPlot, giftByPlotId]);
   // The nearest resident to an open plot: who you would live next
   // to, shown in the open plot's scene.
   const nearestResident = useMemo(() => {
@@ -340,6 +433,10 @@ export default function FeltvilleApp() {
   }, [selectedPlot, selectedResident, residents]);
   const total = claimTotal(selectedPlot, draft.tier);
   const checkoutUrl = selectedPlot ? checkoutUrlFor(total) || checkoutUrlFor(selectedPlot.price) : null;
+  // What a gift of the selected plot costs: the flat $5 gift price
+  // at $5 and under, the plot's own price above that.
+  const selectedGiftPrice = selectedPlot ? giftPriceForPlot(selectedPlot) : 5;
+  const selectedGiftFlat = selectedGiftPrice <= 5;
 
   const openPlot = (plot) => {
     setSelectedPlot(plot);
@@ -370,6 +467,14 @@ export default function FeltvilleApp() {
   const doClaim = async () => {
     if (!selectedPlot || selectedResident || claimBusy) return;
     const plot = selectedPlot;
+    // A gift recipient claims with the gift's token: the server
+    // checks it against the register, writes the claim at the
+    // gift's stored price tier under the recipient's email, and
+    // completes the gift. The recipient is never charged and sees
+    // no pay step.
+    const isGiftClaim = Boolean(
+      giftArrival && giftArrival.plotId === plot.id && giftArrival.status === "bought"
+    );
     // Effective tier for link features, mirroring the server rule:
     // plots at $5 and up carry the full set in their price, cheaper
     // plots reach it through the $5 tier choice in the builder.
@@ -411,11 +516,12 @@ export default function FeltvilleApp() {
             plotId: plot.id,
             email,
             inviteToken: tokenForBlock(BLOCK_BY_PLOT[plot.id]) || undefined,
+            giftToken: isGiftClaim ? giftArrival.token : undefined,
             name: resident.name,
             hometown: resident.hometown,
             country: "",
             message: resident.globalMessage || "",
-            price: total,
+            price: isGiftClaim ? giftPriceForPlot(plot) : total,
             puppet: {
               felt: resident.felt,
               hair: resident.hair,
@@ -429,12 +535,18 @@ export default function FeltvilleApp() {
           }),
         });
         if (res.status === 409) {
+          // A 409 carries its own story when the register has one:
+          // a gift plot waiting for its person, or a gift already
+          // claimed, reads differently from a plain race.
+          const data = await res.json().catch(() => null);
           setClaimBusy(false);
           setClaimNotice(
-            "That plot was just claimed by someone else. The map is up to date now, so pick another plot and make it yours."
+            data?.error ||
+              "That plot was just claimed by someone else. The map is up to date now, so pick another plot and make it yours."
           );
           setSelectedPlot(null);
           loadClaims();
+          loadGifts();
           return;
         }
         if (res.status === 400 || res.status === 403) {
@@ -463,12 +575,65 @@ export default function FeltvilleApp() {
       setClaimBusy(false);
     }
 
+    if (isGiftClaim) resident.giftGiverName = giftArrival.giverName;
     setResidents((rs) => [...rs, resident]);
-    setClaim({ resident, plot, total, persisted, fullTier: fullTierClaim, claimId: savedClaimId });
+    setClaim({
+      resident,
+      plot,
+      total: isGiftClaim ? giftPriceForPlot(plot) : total,
+      persisted,
+      fullTier: isGiftClaim ? true : fullTierClaim,
+      claimId: savedClaimId,
+      giftGiverName: isGiftClaim ? giftArrival.giverName : null,
+    });
     setSelectedPlot(null);
     // A claim can fill a held block (which releases its hold) or be
     // the claim that makes a block ready to hold. Refresh either way.
     if (persisted) loadHolds();
+    // A saved gift claim completes the gift: the banner and the map
+    // should stop treating the plot as a waiting gift.
+    if (isGiftClaim && persisted) {
+      setGiftArrival((g) => (g ? { ...g, status: "claimed" } : g));
+      setGiftNotice("");
+      loadGifts();
+    }
+  };
+
+  // Give this plot: the giver's name and email save the gift in the
+  // register, and the panel answers with the two things the giver
+  // needs: the Stripe link for the gift's price to pay with, and
+  // the reveal link to send. Payment is its own step, like a normal
+  // claim: the gift is saved at confirm, and the money moves
+  // through the link.
+  const doGift = async () => {
+    if (!selectedPlot || giftBusy) return;
+    setGiftBusy(true);
+    setGiftError("");
+    try {
+      const res = await fetch("/api/gifts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plotId: selectedPlot.id,
+          giverEmail: (giftEmail || "").trim().toLowerCase(),
+          giverName: (giftName || "").trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setGiftError(data?.error || "That gift could not be saved. Try again in a moment.");
+        setGiftBusy(false);
+        return;
+      }
+      setGiftDone({
+        revealPath: data.revealPath || "",
+        price: typeof data?.gift?.price === "number" ? data.gift.price : selectedGiftPrice,
+      });
+      loadGifts();
+    } catch {
+      setGiftError("That gift could not be saved. Try again in a moment.");
+    }
+    setGiftBusy(false);
   };
 
   // Send the uploaded photo plus the current puppet spec to the
@@ -561,6 +726,7 @@ export default function FeltvilleApp() {
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
+      {giftNotice ? <p className="inviteBanner">{giftNotice}</p> : null}
       {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
 
       <section id="map" className="section">
@@ -576,6 +742,7 @@ export default function FeltvilleApp() {
           selectedPlotId={selectedPlot?.id}
           nearPlotId={nearPlotId}
           holdByPlot={holdByPlotId}
+          giftByPlot={giftByPlotId}
           onSelectPlot={(p) => {
             setSelectedPlot(p);
             setClaim(null);
@@ -600,50 +767,173 @@ export default function FeltvilleApp() {
                 with a gold deed. When it goes, it is gone for good.
               </p>
             ) : null}
-            {selectedHold ? (
-              <p className="holdNote">
-                {tokenForBlock(BLOCK_BY_PLOT[selectedPlot.id])
-                  ? `You have the ${selectedHold.crew_name} crew invite for this block. You can claim this plot.`
-                  : `This plot is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
-              </p>
-            ) : null}
-            <p>
-              Plot price ${selectedPlot.price}.{" "}
-              {draft.tier === "full"
-                ? `With the $5 tier (dress up kit and your global message sign): $${total} all in.`
-                : "Plot only tier: no sign. Switch to the $5 tier in the builder to add the dress up kit and your sign."}
-            </p>
-            <label className="field">
-              <span>Your email. No password needed. It saves your claim and proves the plot is yours.</span>
-              <input
-                type="email"
-                value={draft.email}
-                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-                placeholder="you@example.com"
-                maxLength={80}
-              />
-            </label>
-            <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
-              {claimBusy ? "Saving your claim..." : "Claim this plot"}
-            </button>
-            <p className="placeholderNote">
-              By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
-            </p>
-            {selectedPlot.prestige && !checkoutUrl ? (
-              <p className="placeholderNote">
-                You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken and the home
-                is not held for you. The normal plot links below do work.
-              </p>
+            {selectedGift && !isGiftRecipient ? (
+              <>
+                <p className="holdNote">This plot was given as a gift. It is waiting for its person.</p>
+                <p className="placeholderNote">
+                  Gift plots open from the reveal link the giver sent. If that is you, open the link from your
+                  friend and this plot is yours.
+                </p>
+              </>
+            ) : isGiftRecipient ? (
+              <>
+                <p className="holdNote">This plot was a gift from {giftArrival.giverName}. It costs you nothing.</p>
+                <p>
+                  Build your puppet in the builder below, then claim this plot. It comes with the full set: your
+                  sign, your page, and your puppet made from your photo.
+                </p>
+                <label className="field">
+                  <span>Your email. No password needed. It saves your claim and proves the plot is yours.</span>
+                  <input
+                    type="email"
+                    value={draft.email}
+                    onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                    placeholder="you@example.com"
+                    maxLength={80}
+                  />
+                </label>
+                <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
+                  {claimBusy ? "Saving your claim..." : "Claim your gift plot"}
+                </button>
+                <p className="placeholderNote">
+                  By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+                </p>
+              </>
+            ) : giftMode ? (
+              <>
+                <p className="holdNote">Give this plot for ${selectedGiftPrice}.</p>
+                {selectedGiftFlat ? (
+                  <p>
+                    You are buying this plot as a gift. You will get a link to send. Your friend opens the link, adds
+                    their photo, and becomes a resident. Their puppet is part of your gift. It costs them nothing.
+                  </p>
+                ) : (
+                  <p>
+                    This plot costs ${selectedPlot.price}, so a gift of it costs the same. The $5 gift price
+                    covers plots priced $5 and under. You will get a link to send. Your friend opens the link, adds
+                    their photo, and becomes a resident. Their puppet is part of your gift. It costs them nothing.
+                  </p>
+                )}
+                {giftDone ? (
+                  <>
+                    <label className="field">
+                      <span>Your reveal link. Send it to your friend:</span>
+                      <input readOnly value={`${origin}${giftDone.revealPath}`} onFocus={(e) => e.target.select()} />
+                    </label>
+                    <button
+                      type="button"
+                      className="claimBtn"
+                      onClick={() => {
+                        if (navigator.clipboard) navigator.clipboard.writeText(`${origin}${giftDone.revealPath}`);
+                        setGiftCopied(true);
+                      }}
+                    >
+                      {giftCopied ? "Copied" : "Copy reveal link"}
+                    </button>
+                    <p className="placeholderNote">
+                      One step left: pay the ${giftDone.price} through Stripe, the link for a ${giftDone.price}{" "}
+                      plot. Your gift is saved now, and the plot is spoken for while your friend is on their way.
+                    </p>
+                    {checkoutUrlFor(giftDone.price) ? (
+                      <p className="placeholderNote">
+                        Pay for the gift:{" "}
+                        <a href={checkoutUrlFor(giftDone.price)} target="_blank" rel="noreferrer">
+                          {checkoutUrlFor(giftDone.price)}
+                        </a>
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <label className="field">
+                      <span>Your name. It signs the gift, so your friend knows who it is from.</span>
+                      <input
+                        type="text"
+                        value={giftName}
+                        onChange={(e) => setGiftName(e.target.value)}
+                        placeholder="Your name"
+                        maxLength={40}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Your email. No password needed. It proves the gift is yours.</span>
+                      <input
+                        type="email"
+                        value={giftEmail}
+                        onChange={(e) => setGiftEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        maxLength={80}
+                      />
+                    </label>
+                    {giftError ? <p className="placeholderNote">{giftError}</p> : null}
+                    <button type="button" className="claimBtn" onClick={doGift} disabled={giftBusy}>
+                      {giftBusy ? "Saving your gift..." : "Save the gift and get the link"}
+                    </button>
+                    <button type="button" className="giftToggle" onClick={() => setGiftMode(false)}>
+                      Claim this plot for myself instead
+                    </button>
+                  </>
+                )}
+              </>
             ) : (
-              <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
+              <>
+                {selectedHold ? (
+                  <p className="holdNote">
+                    {tokenForBlock(BLOCK_BY_PLOT[selectedPlot.id])
+                      ? `You have the ${selectedHold.crew_name} crew invite for this block. You can claim this plot.`
+                      : `This plot is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
+                  </p>
+                ) : null}
+                <p>
+                  Plot price ${selectedPlot.price}.{" "}
+                  {draft.tier === "full"
+                    ? `With the $5 tier (dress up kit and your global message sign): $${total} all in.`
+                    : "Plot only tier: no sign. Switch to the $5 tier in the builder to add the dress up kit and your sign."}
+                </p>
+                <label className="field">
+                  <span>Your email. No password needed. It saves your claim and proves the plot is yours.</span>
+                  <input
+                    type="email"
+                    value={draft.email}
+                    onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                    placeholder="you@example.com"
+                    maxLength={80}
+                  />
+                </label>
+                <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
+                  {claimBusy ? "Saving your claim..." : "Claim this plot"}
+                </button>
+                <p className="placeholderNote">
+                  By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+                </p>
+                {selectedPlot.prestige && !checkoutUrl ? (
+                  <p className="placeholderNote">
+                    You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken and the home
+                    is not held for you. The normal plot links below do work.
+                  </p>
+                ) : (
+                  <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
+                )}
+                {checkoutUrl ? <p className="placeholderNote">Checkout: {checkoutUrl}</p> : null}
+                <button
+                  type="button"
+                  className="giftToggle"
+                  onClick={() => {
+                    setGiftMode(true);
+                    setGiftEmail((prev) => prev || draft.email || "");
+                  }}
+                >
+                  Give this plot instead, ${selectedGiftPrice}
+                </button>
+              </>
             )}
-            {checkoutUrl ? <p className="placeholderNote">Checkout: {checkoutUrl}</p> : null}
           </div>
         ) : null}
 
         {selectedPlot && selectedResident ? (
           <ResidentCard
             resident={selectedResident}
+            founderOf={founderOfById.get(selectedResident.id) || null}
             plot={selectedPlot}
             neighbours={neighboursFor(selectedResident).map((x) => ({ ...x, imgSrc: imgForResident(x.resident) }))}
             imgSrc={imgForResident(selectedResident)}
@@ -686,6 +976,12 @@ export default function FeltvilleApp() {
               <p>
                 From {claim.resident.hometown}. Now living at {claim.resident.address}, {zoneById(claim.plot.zoneId)?.name}.
               </p>
+              {claim.persisted && founderOfById.get(claim.resident.id) ? (
+                <p className="deedMessage">
+                  You are the first person from {founderOfById.get(claim.resident.id)} to join Feltville. That
+                  makes you its Founder here, for good.
+                </p>
+              ) : null}
               {claim.plot.prestige ? (
                 <p className="prestigeNote">
                   {claim.plot.prestige}: the only one in all of Feltville. Claimed at ${claim.plot.price}.
@@ -696,6 +992,12 @@ export default function FeltvilleApp() {
               </p>
               {claim.resident.globalMessage ? (
                 <p className="deedMessage">Their message to the world: &ldquo;{claim.resident.globalMessage}&rdquo;</p>
+              ) : null}
+              {claim.giftGiverName ? (
+                <p className="deedMessage">
+                  This plot was a gift from {claim.giftGiverName}. The best way to say thanks in Feltville is to
+                  bring the next neighbour. Plots start at $1, and a full gift plot is $5.
+                </p>
               ) : null}
               <label className="field">
                 <span>Your plot link, put it in your bio:</span>
@@ -815,14 +1117,20 @@ export default function FeltvilleApp() {
 
       <section id="census" className="section">
         <h2>The Puppet Census</h2>
-        <Census plots={PLOTS} residents={residents} residentByPlot={residentByPlot} />
+        <Census
+          plots={PLOTS}
+          residents={residents}
+          residentByPlot={residentByPlot}
+          giftedPlotIds={Object.keys(giftByPlotId)}
+        />
       </section>
 
       <section id="directory" className="section">
         <h2>The Directory</h2>
-        <p className="sectionLede">Every resident, their real hometown, their Feltville address, and the message on their sign.</p>
+        <p className="sectionLede">Every neighbour on the map, the hometown they come from, their Feltville address, and the message on their sign. Neighbours tagged founding cast are invented. They live here while the village fills.</p>
         <Directory
           residents={residents}
+          founderOfById={founderOfById}
           onOpenResident={(r) => {
             const p = PLOT_BY_ID[r.plotId];
             if (p) openPlot(p);
@@ -849,14 +1157,35 @@ export default function FeltvilleApp() {
         </ul>
         <p className="sectionLede">
           The $5 tier adds the full dress up kit and the sign with your message to the world. If your crew claims every
-          plot on one block, your block gets its own banner. You can gift a plot for $5. The person who gets it opens a
-          reveal link and builds their own puppet.
+          plot on one block, your block gets its own banner.
         </p>
         <p className="sectionLede">
           Above all of that sits Prestige: ten named homes, each the only one of its kind, at set prices. They run from
           The Oasis in Barstow at $100 to The Castle on the Hill at $1,000. Each one sits on one of the biggest plots on
           the map and comes with a gold deed. None of the ten is given to the founding cast. All ten are open for buyers.
         </p>
+      </section>
+
+      <section className="section">
+        <h2>Give a plot. Bring your person.</h2>
+        <p className="sectionLede">Some gifts get used up. This one moves in.</p>
+        <p className="sectionLede">
+          For $5, your friend gets a plot in Feltville, a puppet made from their photo, a sign with their own
+          message, and their own page. You pick the plot. They do the rest.
+        </p>
+        <p className="sectionLede">
+          A plot that costs more than $5 can be gifted too, at the price of the plot itself.
+        </p>
+        <button
+          type="button"
+          className="claimBtn"
+          onClick={() => {
+            setGiftNotice("Pick any open plot on the map. In its panel, choose Give this plot.");
+            document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        >
+          Pick a plot to gift
+        </button>
       </section>
 
       <section className="section">

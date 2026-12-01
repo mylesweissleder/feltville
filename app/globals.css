@@ -161,6 +161,10 @@ body {
   margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--accent);
   border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px;
 }
+.castBadge {
+  margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px;
+}
 .directoryAddr { color: var(--muted); font-size: 14px; }
 .directoryMessage { font-size: 15px; margin-top: 2px; }
 .showMore {
@@ -444,6 +448,14 @@ body {
   padding: 12px 14px; background: var(--surface);
 }
 .holdNote { font-weight: 600; color: var(--accent); margin: 10px 0 0; }
+.giftToggle {
+  display: inline-block; margin-top: 12px; padding: 4px 0; background: none; border: none;
+  color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.giftScene {
+  border-radius: 14px; overflow: hidden; margin: 0 0 20px; border: 1px solid var(--line);
+}
+.giftScene svg { display: block; width: 100%; height: 110px; }
 .workshopTitle { font-weight: 700; margin: 0 0 4px; }
 .renderStatusNote { font-weight: 600; color: var(--accent); margin: 10px 0 0; }
 

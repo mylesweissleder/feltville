@@ -4,32 +4,37 @@ import { useMemo, useState } from "react";
 import { zoneById } from "../lib/village";
 import CrewShotPanel from "./CrewShot";
 
-// The world directory. Searchable by name and real hometown. Every
+// The world directory. Searchable by name and hometown. Every
 // resident's global message shows under their name and address, that
-// is the point of the sign. The first claimant from any real town is
-// that town's Founder in Feltville.
-export default function Directory({ residents, onOpenResident }) {
+// is the point of the sign. Two kinds of neighbours live here and
+// the list says which is which: real residents who joined, and the
+// founding cast, the invented neighbours who live on the map while
+// the village fills. Joined residents sort above the cast. The
+// first real claimant from any town is that town's Founder in
+// Feltville; the title is computed over real claims only (see
+// founderByResidentId in lib/village.js) and the cast never
+// carries it.
+export default function Directory({ residents, founderOfById, onOpenResident }) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(60);
 
-  const founders = useMemo(() => {
-    const seen = new Map();
-    for (const r of residents) {
-      if (!seen.has(r.hometown.toLowerCase())) seen.set(r.hometown.toLowerCase(), r.id);
-    }
-    return seen;
-  }, [residents]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return residents;
-    return residents.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
-        r.hometown.toLowerCase().includes(q) ||
-        r.country.toLowerCase().includes(q)
-    );
+    const base = q
+      ? residents.filter(
+          (r) =>
+            r.name.toLowerCase().includes(q) ||
+            r.hometown.toLowerCase().includes(q) ||
+            r.country.toLowerCase().includes(q)
+        )
+      : residents;
+    // Joined residents first, founding cast after. The sort is
+    // stable, so each group keeps its own order.
+    return [...base].sort((a, b) => (a.seed ? 1 : 0) - (b.seed ? 1 : 0));
   }, [residents, query]);
+
+  const joinedShown = filtered.filter((r) => !r.seed).length;
+  const castShown = filtered.length - joinedShown;
 
   return (
     <div className="directory">
@@ -43,12 +48,15 @@ export default function Directory({ residents, onOpenResident }) {
           placeholder="Search a name or a hometown, try Omaha"
           className="directorySearch"
         />
-        <span className="directoryCount">{filtered.length} residents</span>
+        <span className="directoryCount">
+          {filtered.length} neighbours: {joinedShown} joined, {castShown} founding cast
+        </span>
       </div>
       <ul className="directoryList">
         {filtered.slice(0, shown).map((r) => {
           const hasLinks = Array.isArray(r.links) && r.links.length > 0;
           const openable = Boolean(r.dbClaim && onOpenResident);
+          const founderOf = founderOfById ? founderOfById.get(r.id) : null;
           return (
             <li
               key={r.id}
@@ -60,7 +68,8 @@ export default function Directory({ residents, onOpenResident }) {
               <div>
                 <div className="directoryName">
                   {r.name}
-                  {founders.get(r.hometown.toLowerCase()) === r.id ? <span className="founderBadge">Founder, {r.hometown}</span> : null}
+                  {founderOf ? <span className="founderBadge">Founder, {founderOf}</span> : null}
+                  {r.seed ? <span className="castBadge">Founding cast</span> : null}
                   {hasLinks ? <span className="linksBadge">Links on their plot</span> : null}
                 </div>
                 <div className="directoryAddr">
@@ -74,7 +83,7 @@ export default function Directory({ residents, onOpenResident }) {
       </ul>
       {filtered.length > shown ? (
         <button type="button" className="showMore" onClick={() => setShown((s) => s + 60)}>
-          Show more residents
+          Show more neighbours
         </button>
       ) : null}
       <CrewShotPanel variant="directory" />

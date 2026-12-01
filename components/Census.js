@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ZONES } from "../lib/village";
+import { ZONES, normalizeHometownKey } from "../lib/village";
 
 // The Puppet Census. Public momentum is local life and local scarcity:
-// population, countries, blocks completed, and how few landmark plots
-// are left. There is deliberately no global goal denominator here.
-export default function Census({ plots, residents, residentByPlot }) {
+// blocks completed and how few landmark plots are left. There is
+// deliberately no global goal denominator here. The population is
+// always two honest numbers, never one merged count: residents who
+// joined (real people who claimed a plot) and the founding cast
+// (invented neighbours who live on the map while the village fills,
+// never counted as buyers).
+export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [] }) {
+  // Gifted plots that still wait for their person are spoken for:
+  // not open, and not residents either, until the recipient claims
+  // and becomes a resident like anyone else.
+  const gifted = useMemo(() => new Set(giftedPlotIds), [giftedPlotIds]);
   const messengers = useMemo(() => residents.filter((r) => r.globalMessage), [residents]);
   const prestige = useMemo(() => plots.filter((p) => p.prestige), [plots]);
   const [msgIdx, setMsgIdx] = useState(0);
@@ -24,11 +32,13 @@ export default function Census({ plots, residents, residentByPlot }) {
     return () => clearInterval(t);
   }, [prestige.length]);
 
-  const countries = new Set(residents.map((r) => r.country)).size;
-  const hometowns = new Set(residents.map((r) => r.hometown.toLowerCase())).size;
+  const joined = residents.filter((r) => !r.seed);
+  const cast = residents.filter((r) => r.seed);
+  const countries = new Set(joined.map((r) => r.country).filter(Boolean)).size;
+  const hometowns = new Set(joined.map((r) => normalizeHometownKey(r.hometown)).filter(Boolean)).size;
   const pa = plots.filter((p) => p.zoneId === "downtown" && p.price >= 15 && !p.prestige);
   const wf = plots.filter((p) => p.zoneId === "harbour" && p.price >= 15 && !p.prestige);
-  const openCount = (list) => list.filter((p) => !residentByPlot[p.id]).length;
+  const openCount = (list) => list.filter((p) => !residentByPlot[p.id] && !gifted.has(p.id)).length;
   const current = messengers[msgIdx % Math.max(messengers.length, 1)];
   const prestigeNow = prestige[prestigeIdx % Math.max(prestige.length, 1)];
   const prestigeResident = prestigeNow ? residentByPlot[prestigeNow.id] : null;
@@ -36,11 +46,17 @@ export default function Census({ plots, residents, residentByPlot }) {
   return (
     <div className="census">
       <div className="censusStats">
-        <div className="stat"><strong>{residents.length}</strong><span>residents</span></div>
-        <div className="stat"><strong>{countries}</strong><span>countries</span></div>
-        <div className="stat"><strong>{hometowns}</strong><span>hometowns</span></div>
-        <div className="stat"><strong>{plots.length - Object.keys(residentByPlot).length}</strong><span>plots still open</span></div>
+        <div className="stat"><strong>{joined.length}</strong><span>residents joined</span></div>
+        <div className="stat"><strong>{cast.length}</strong><span>founding cast</span></div>
+        <div className="stat"><strong>{countries}</strong><span>countries joined from</span></div>
+        <div className="stat"><strong>{hometowns}</strong><span>hometowns joined from</span></div>
+        <div className="stat"><strong>{plots.length - Object.keys(residentByPlot).length - gifted.size}</strong><span>plots still open</span></div>
       </div>
+
+      <p className="censusScarcity">
+        The founding cast are invented neighbours. They live on the map while the village fills, and they are
+        never counted as buyers. Residents joined are real people who claimed a plot.
+      </p>
 
       {current ? (
         <p className="censusMessage">
