@@ -176,7 +176,7 @@ export async function POST(request) {
         `;
       }
     }
-    return NextResponse.json({ id: renderId, status }, { status: 201 });
+    return NextResponse.json({ id: renderId, status, provider: providerConfigured ? "on" : "off" }, { status: 201 });
   } catch {
     return registerDown();
   }
