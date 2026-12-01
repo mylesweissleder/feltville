@@ -731,9 +731,10 @@ export default function FeltvilleApp() {
       {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
 
       <section id="map" className="section">
-        <h2>The village</h2>
+        <h2>The Founding District</h2>
         <p className="sectionLede">
-          One open map. Every plot can be claimed from day one. Downtown and the Harbour are filling up first. Friends
+          One growing map. This is the Founding District, the first neighborhood of the town, and every plot in it can
+          be claimed from day one. Downtown and the Harbour are filling up first. Friends
           tend to move into the Suburbs in groups. Barstow has a proud little cluster of its own. Click any open plot
           to claim it.
         </p>
@@ -1190,12 +1191,19 @@ export default function FeltvilleApp() {
       </section>
 
       <section className="section">
-        <h2>The village grows</h2>
+        <h2>One town, growing</h2>
         <p className="sectionLede">
-          When a part of the village fills up, the world grows. New land opens on the same map, with more plots. People
-          who already live here get first pick, with fair limits: one plot each, at normal prices, during a 48 hour
-          window for residents only. Half of the best new plots are held back for the public opening, so no one can grab
-          them all. Being an early resident is worth something real.
+          Feltville is planned as one town on one map, with room for 10,000 plots in all. It opens one district at a
+          time. The first district, the Founding District, is open now: the map above.
+        </p>
+        <p className="sectionLede">
+          When a district is about 80 percent full, the next one opens next to it, on the same map. People who already
+          live here get two days to pick one plot first, at the normal price. Half of the new district&apos;s best plots
+          are held back for the public opening, so no one can grab them all.
+        </p>
+        <p className="sectionLede">
+          A full street stays full. No new plots are ever drawn on a street that has filled up. Your block is yours for
+          good.
         </p>
         <p className="sectionLede">
           There are no password accounts. Your email at checkout is who you are in Feltville. When new land opens, we
@@ -1205,7 +1213,7 @@ export default function FeltvilleApp() {
 
       <footer className="siteFooter">
         <p className="footerTagline">Real people. Felt lives. Good neighbors.</p>
-        <p>Feltville. A global village of puppets. An invented place, drawn once and lived in by everyone.</p>
+        <p>Feltville. A global village of puppets. An invented place, still growing, and lived in by everyone.</p>
         <p>The first residents on this map are the founding cast. They are neighbours, not sales. The Census never counts them as paying customers.</p>
         <p>
           <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a>
