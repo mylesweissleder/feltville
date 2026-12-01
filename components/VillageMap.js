@@ -422,7 +422,7 @@ function FaceMarker({ src, ring, ringWidth = 1.4 }) {
   );
 }
 
-export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId }) {
+export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, holdByPlot = {} }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const drag = useRef(null);
   const svgRef = useRef(null);
@@ -686,6 +686,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
                 </g>
               );
             }
+            const hold = holdByPlot[plot.id];
             return (
               <g key={plot.id} onClick={() => onSelectPlot(plot)} style={{ cursor: "pointer" }}>
                 <rect
@@ -694,9 +695,9 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
                   width="20"
                   height="20"
                   rx="5"
-                  fill={isSelected ? "#b4552d" : ZONE_FILL[plot.zoneId]}
-                  fillOpacity={isSelected ? 1 : 0.5}
-                  stroke={isNear ? "#b4552d" : isSelected ? "#b4552d" : "#b3a284"}
+                  fill={isSelected ? "#b4552d" : hold ? "#b4552d" : ZONE_FILL[plot.zoneId]}
+                  fillOpacity={isSelected ? 1 : hold ? 0.22 : 0.5}
+                  stroke={isNear ? "#b4552d" : isSelected ? "#b4552d" : hold ? "#b4552d" : "#b3a284"}
                   strokeWidth={isSelected || isNear ? 2.4 : 1.1}
                   strokeDasharray={isSelected ? "" : "3.5 3"}
                 />
@@ -705,7 +706,25 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
                     ${plot.price}
                   </text>
                 ) : null}
-                <title>{`Open plot, ${plot.number} ${plot.street}, $${plot.price}`}</title>
+                {hold && streetZoom ? (
+                  <text
+                    x={plot.x}
+                    y={plot.y + 19}
+                    textAnchor="middle"
+                    fontSize="8"
+                    fontWeight="700"
+                    letterSpacing="0.6"
+                    fill="#b4552d"
+                    style={{ paintOrder: "stroke", stroke: "#fdf6dd", strokeWidth: 3 }}
+                  >
+                    HELD
+                  </text>
+                ) : null}
+                <title>
+                  {hold
+                    ? `Held for the ${hold.crew_name} crew, ${plot.number} ${plot.street}, $${plot.price}. You need their invite link to claim it.`
+                    : `Open plot, ${plot.number} ${plot.street}, $${plot.price}`}
+                </title>
               </g>
             );
           })}
@@ -786,7 +805,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
       </svg>
       <p className="mapHint">
         Drag to wander. Zoom in close to see faces, signs, and prices. Pale dashed tiles are open plots. Gold tiles are
-        Prestige homes.
+        Prestige homes. Rust tinted tiles are held for a crew, and need their invite link.
       </p>
     </div>
   );

@@ -319,6 +319,11 @@ body {
   margin-top: 14px; border: 1px dashed var(--accent); border-radius: 10px;
   padding: 12px 14px; background: var(--surface);
 }
+.holdPanel {
+  margin-top: 14px; border: 1px dashed var(--accent); border-radius: 10px;
+  padding: 12px 14px; background: var(--surface);
+}
+.holdNote { font-weight: 600; color: var(--accent); margin: 10px 0 0; }
 .workshopTitle { font-weight: 700; margin: 0 0 4px; }
 .renderStatusNote { font-weight: 600; color: var(--accent); margin: 10px 0 0; }
 

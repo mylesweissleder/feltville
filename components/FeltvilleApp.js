@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT } from "../lib/village";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCK_BY_ID, BLOCK_BY_PLOT } from "../lib/village";
 import { checkoutUrlFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
+import { holdDaysLeft } from "../lib/holds";
 import VillageMap from "./VillageMap";
 import Builder from "./Builder";
 import Directory from "./Directory";
@@ -11,6 +12,7 @@ import Census from "./Census";
 import Puppet from "./Puppet";
 import CrewShotPanel from "./CrewShot";
 import ResidentCard from "./ResidentCard";
+import HoldPanel from "./HoldPanel";
 
 const DEFAULT_DRAFT = {
   name: "",
@@ -115,6 +117,29 @@ export default function FeltvilleApp() {
   // claimId}. claimId is null for a preview puppetize from the
   // builder, and the saved claim's id for a post claim send.
   const [photoSend, setPhotoSend] = useState({ state: "idle", message: "", renderId: null, claimId: null });
+  // Block holds: the active holds from the register (public shape,
+  // never a token among them), the crew invite this visitor arrived
+  // with, and the hold tokens this browser itself holds. Tokens live
+  // in localStorage because the register never hands them back out:
+  // having the token is what makes you crew.
+  const [holds, setHolds] = useState([]);
+  const [invite, setInvite] = useState(null);
+  const [pendingBlockId, setPendingBlockId] = useState(null);
+  const [holdTokens, setHoldTokens] = useState({});
+
+  const rememberHoldToken = useCallback((blockId, token) => {
+    if (!blockId || !token) return;
+    setHoldTokens((prev) => {
+      if (prev[blockId] === token) return prev;
+      const next = { ...prev, [blockId]: token };
+      try {
+        window.localStorage.setItem("fv-hold-tokens", JSON.stringify(next));
+      } catch {
+        // A browser that will not keep it just asks again next time.
+      }
+      return next;
+    });
+  }, []);
 
   // Load saved claims from the village register and merge them over
   // the seeded cast: a DB claim wins its plot, everywhere on the site.
@@ -143,8 +168,31 @@ export default function FeltvilleApp() {
     loadClaims();
   }, [loadClaims]);
 
+  // Active block holds from the register, public shape only. Any
+  // failure leaves the village standing with no holds shown.
+  const loadHolds = useCallback(async () => {
+    try {
+      const res = await fetch("/api/holds");
+      if (!res.ok) return;
+      const data = await res.json();
+      setHolds(Array.isArray(data?.holds) ? data.holds : []);
+    } catch {
+      // No holds list is a fine village too.
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHolds();
+  }, [loadHolds]);
+
   useEffect(() => {
     setOrigin(window.location.origin);
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("fv-hold-tokens") || "{}");
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) setHoldTokens(saved);
+    } catch {
+      // No saved crew tokens in this browser yet.
+    }
     const params = new URLSearchParams(window.location.search);
     const near = params.get("near");
     if (near) {
@@ -156,7 +204,48 @@ export default function FeltvilleApp() {
     }
     const plotParam = params.get("plot");
     if (plotParam && PLOT_BY_ID[plotParam]) setPendingPlotId(plotParam);
+    // A crew invite link: /?block=<blockId>&invite=<token>, or the
+    // same token riding a plot link, /?plot=<plotId>&invite=<token>.
+    // The token is kept and sent with any claim on that block; the
+    // server checks it against the hold.
+    const inviteTok = params.get("invite");
+    const blockParam = params.get("block");
+    if (inviteTok && blockParam && BLOCK_BY_ID[blockParam]) {
+      setInvite({ blockId: blockParam, token: inviteTok });
+      setPendingBlockId(blockParam);
+    } else if (inviteTok && plotParam && PLOT_BY_ID[plotParam]) {
+      setInvite({ blockId: BLOCK_BY_PLOT[plotParam], token: inviteTok });
+    }
   }, []);
+
+  // A token that arrives in a link becomes this browser's crew key
+  // for that block, so the deed and the resident card can show the
+  // invite link again later.
+  useEffect(() => {
+    if (invite?.blockId && invite?.token) rememberHoldToken(invite.blockId, invite.token);
+  }, [invite, rememberHoldToken]);
+
+  // A block invite lands the friend on the block itself: once the
+  // register has loaded, open the first open plot there.
+  useEffect(() => {
+    if (!pendingBlockId || !claimsLoaded) return;
+    const block = BLOCK_BY_ID[pendingBlockId];
+    setPendingBlockId(null);
+    if (!block) return;
+    const firstOpen = block.plotIds.map((id) => PLOT_BY_ID[id]).find((p) => p && !residentByPlot[p.id]);
+    if (firstOpen) setPendingPlotId(firstOpen.id);
+  }, [pendingBlockId, claimsLoaded, residentByPlot]);
+
+  // Name the crew in the banner once the holds list lands.
+  useEffect(() => {
+    if (!invite?.blockId) return;
+    const block = BLOCK_BY_ID[invite.blockId];
+    const hold = holds.find((h) => h.block_id === invite.blockId);
+    if (!block || !hold) return;
+    setInviteNotice(
+      `You have an invite from the ${hold.crew_name} crew. The open plots on ${block.name} are held for their friends. Pick a held plot on that block and claim it with this invite.`
+    );
+  }, [invite, holds]);
 
   // Deep link: /?plot=<plotId> is the bio link a resident pastes into
   // their social profiles. Once the register has loaded, open the map
@@ -176,7 +265,35 @@ export default function FeltvilleApp() {
     [residents]
   );
 
+  const holdByBlock = useMemo(
+    () => Object.fromEntries(holds.map((h) => [h.block_id, h])),
+    [holds]
+  );
+  const holdByPlotId = useMemo(() => {
+    const out = {};
+    for (const h of holds) {
+      for (const pid of h.held_plot_ids || []) out[pid] = h;
+    }
+    return out;
+  }, [holds]);
+  // Real claims per block: saved register claims only. The seeded
+  // founding cast never counts toward starting a hold.
+  const blockClaimCounts = useMemo(() => {
+    const counts = {};
+    for (const r of residents) {
+      if (!r.dbClaim || r.seed) continue;
+      const b = BLOCK_BY_PLOT[r.plotId];
+      if (b) counts[b] = (counts[b] || 0) + 1;
+    }
+    return counts;
+  }, [residents]);
+  // The invite token this browser holds for a block, if any: one it
+  // saved earlier, or the one in the link it just arrived with.
+  const tokenForBlock = (blockId) =>
+    holdTokens[blockId] || (invite && invite.blockId === blockId ? invite.token : null);
+
   const selectedResident = selectedPlot ? residentByPlot[selectedPlot.id] : null;
+  const selectedHold = selectedPlot ? holdByPlotId[selectedPlot.id] || null : null;
   const total = claimTotal(selectedPlot, draft.tier);
   const checkoutUrl = selectedPlot ? checkoutUrlFor(total) || checkoutUrlFor(selectedPlot.price) : null;
 
@@ -249,6 +366,7 @@ export default function FeltvilleApp() {
           body: JSON.stringify({
             plotId: plot.id,
             email,
+            inviteToken: tokenForBlock(BLOCK_BY_PLOT[plot.id]) || undefined,
             name: resident.name,
             hometown: resident.hometown,
             country: "",
@@ -275,12 +393,14 @@ export default function FeltvilleApp() {
           loadClaims();
           return;
         }
-        if (res.status === 400) {
+        if (res.status === 400 || res.status === 403) {
           // A refused field (the published text filter, a tier rule)
-          // is shown, never silently swallowed into a preview claim.
+          // or a held plot claimed without its crew invite is shown,
+          // never silently swallowed into a preview claim.
           const data = await res.json().catch(() => null);
           setClaimBusy(false);
           setClaimNotice(data?.error || "That claim could not be saved. Check the builder and try again.");
+          loadHolds();
           return;
         }
         if (res.ok) {
@@ -302,6 +422,9 @@ export default function FeltvilleApp() {
     setResidents((rs) => [...rs, resident]);
     setClaim({ resident, plot, total, persisted, fullTier: fullTierClaim, claimId: savedClaimId });
     setSelectedPlot(null);
+    // A claim can fill a held block (which releases its hold) or be
+    // the claim that makes a block ready to hold. Refresh either way.
+    if (persisted) loadHolds();
   };
 
   // Send the uploaded photo plus the current puppet spec to the
@@ -408,6 +531,7 @@ export default function FeltvilleApp() {
           residentByPlot={residentByPlot}
           selectedPlotId={selectedPlot?.id}
           nearPlotId={nearPlotId}
+          holdByPlot={holdByPlotId}
           onSelectPlot={(p) => {
             setSelectedPlot(p);
             setClaim(null);
@@ -424,6 +548,13 @@ export default function FeltvilleApp() {
               <p className="prestigeNote">
                 A Prestige home. There is only one like it. It sits on one of the biggest plots on the map, and it comes
                 with a gold deed. When it goes, it is gone for good.
+              </p>
+            ) : null}
+            {selectedHold ? (
+              <p className="holdNote">
+                {tokenForBlock(BLOCK_BY_PLOT[selectedPlot.id])
+                  ? `You have the ${selectedHold.crew_name} crew invite for this block. You can claim this plot.`
+                  : `This plot is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
               </p>
             ) : null}
             <p>
@@ -465,6 +596,14 @@ export default function FeltvilleApp() {
             onOpenPlot={openPlot}
             emailHint={draft.email}
             onRenderChanged={loadClaims}
+            block={BLOCK_BY_ID[BLOCK_BY_PLOT[selectedPlot.id]] || null}
+            hold={holdByBlock[BLOCK_BY_PLOT[selectedPlot.id]] || null}
+            blockClaimCount={blockClaimCounts[BLOCK_BY_PLOT[selectedPlot.id]] || 0}
+            holdToken={tokenForBlock(BLOCK_BY_PLOT[selectedPlot.id])}
+            onHoldChanged={(h) => {
+              if (h?.token) rememberHoldToken(h.block_id, h.token);
+              loadHolds();
+            }}
           />
         ) : null}
 
@@ -583,6 +722,19 @@ export default function FeltvilleApp() {
               <p className="placeholderNote">When three neighbours move in next to you, you earn Founder of the Block status. Status, never cash.</p>
             </div>
           </div>
+          {claim.persisted ? (
+            <HoldPanel
+              block={BLOCK_BY_ID[BLOCK_BY_PLOT[claim.plot.id]]}
+              hold={holdByBlock[BLOCK_BY_PLOT[claim.plot.id]] || null}
+              realClaimCount={blockClaimCounts[BLOCK_BY_PLOT[claim.plot.id]] || 0}
+              emailDefault={draft.email}
+              token={tokenForBlock(BLOCK_BY_PLOT[claim.plot.id])}
+              onChanged={(h) => {
+                if (h?.token) rememberHoldToken(h.block_id, h.token);
+                loadHolds();
+              }}
+            />
+          ) : null}
           <CrewShotPanel
             variant={claimBlockComplete ? "block" : "commission"}
             blockName={claimBlockComplete ? claim.plot.block : null}

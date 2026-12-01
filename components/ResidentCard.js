@@ -3,6 +3,7 @@
 import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import Puppet from "./Puppet";
 import ProofPanel from "./ProofPanel";
+import HoldPanel from "./HoldPanel";
 
 // Render status lines, in plain village language. Queued means the
 // puppet is being made against the Feltville standard; proof_ready
@@ -28,7 +29,7 @@ const RENDER_STATUS_LINE = {
 
 const EMBED_VERB = { YouTube: "Watch on YouTube", Spotify: "Listen on Spotify", TikTok: "Watch on TikTok" };
 
-export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged }) {
+export default function ResidentCard({ resident, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged }) {
   const theme = zoneTheme(plot.zoneId);
   const zone = zoneById(plot.zoneId);
   const links = Array.isArray(resident.links) ? resident.links : [];
@@ -73,6 +74,17 @@ export default function ResidentCard({ resident, plot, neighbours = [], onOpenPl
         />
       ) : resident.dbClaim && RENDER_STATUS_LINE[resident.renderStatus] ? (
         <p className="renderStatusNote">{RENDER_STATUS_LINE[resident.renderStatus]}</p>
+      ) : null}
+
+      {resident.dbClaim && block && (hold || blockClaimCount >= 3) ? (
+        <HoldPanel
+          block={block}
+          hold={hold}
+          realClaimCount={blockClaimCount}
+          emailDefault={emailHint}
+          token={holdToken}
+          onChanged={onHoldChanged}
+        />
       ) : null}
 
       {featured ? (

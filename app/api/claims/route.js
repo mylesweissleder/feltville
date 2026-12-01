@@ -8,13 +8,16 @@
 // POST saves one claim. A plot can be claimed exactly once: the
 // claims table has a unique constraint on plot_id, and a plot already
 // held by a seeded founding cast resident is refused up front. Both
-// cases answer 409. When the database is not configured or cannot be
+// cases answer 409. A plot on a block held for a crew (see
+// app/api/holds) also needs the crew's invite token, and answers 403
+// without it. When the database is not configured or cannot be
 // reached, POST answers 503 and the front end falls back to its
 // preview only behaviour with an honest note.
 
 import { NextResponse } from "next/server";
-import { PLOT_BY_ID, RESIDENT_BY_PLOT, cleanMessage, cleanLinks, cleanEmbedUrl, publishedTextIssue, SIGN_PAINTER_COPY, MAX_LINKS, BASIC_LINK_LIMIT } from "../../../lib/village";
+import { PLOT_BY_ID, RESIDENT_BY_PLOT, BLOCK_BY_ID, BLOCK_BY_PLOT, cleanMessage, cleanLinks, cleanEmbedUrl, publishedTextIssue, SIGN_PAINTER_COPY, MAX_LINKS, BASIC_LINK_LIMIT } from "../../../lib/village";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
+import { getActiveHold, openPlotIds } from "../../../lib/holds";
 
 export const dynamic = "force-dynamic";
 
@@ -183,6 +186,23 @@ export async function POST(request) {
   try {
     await ensureSchema();
     const sql = getSql();
+
+    // Block hold gate: if this plot's block is held for a crew, only
+    // their invite link claims it. The invite carries the hold's
+    // token; the claim must present it. No token, or the wrong one,
+    // is a friendly 403 that names the crew, never a silent failure.
+    const blockId = BLOCK_BY_PLOT[plotId];
+    const activeHold = blockId ? await getActiveHold(sql, blockId) : null;
+    if (activeHold) {
+      const inviteToken = String(body?.inviteToken || "");
+      if (inviteToken !== activeHold.token) {
+        return NextResponse.json(
+          { error: `This plot is held for the ${activeHold.crew_name} crew. You need their invite link to claim it.` },
+          { status: 403 }
+        );
+      }
+    }
+
     const rows = await sql`
       INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url)
       VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
@@ -190,6 +210,19 @@ export async function POST(request) {
       RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, created_at
     `;
     const r = rows[0];
+
+    // If that claim took the last open plot on a held block, the
+    // hold's work is done: release it, so the block goes back to
+    // being a plain full block with a banner, not a held one.
+    if (activeHold && blockId) {
+      const block = BLOCK_BY_ID[blockId];
+      const claimedRows = await sql`SELECT plot_id FROM claims`;
+      const taken = new Set(Object.keys(RESIDENT_BY_PLOT));
+      for (const row of claimedRows) taken.add(row.plot_id);
+      if (block && openPlotIds(block, taken).length === 0) {
+        await sql`UPDATE holds SET released_at = now() WHERE id = ${activeHold.id} AND released_at IS NULL`;
+      }
+    }
     return NextResponse.json(
       {
         claim: {
