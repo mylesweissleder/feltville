@@ -11,7 +11,7 @@ import { zoneTheme } from "../../../lib/village";
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "A resident and their plot in Feltville";
+export const alt = "A resident and their home in Feltville";
 
 const INK = "#26221c";
 const MUTED = "#6f6455";
@@ -53,7 +53,7 @@ export default async function PlotOgImage({ params }) {
   const chip = plot.prestige
     ? plot.prestige
     : resident
-      ? `$${resident.tierPrice ?? plot.price} plot`
+      ? `$${resident.tierPrice ?? plot.price} home`
       : `Open, $${plot.price}`;
 
   return new ImageResponse(
@@ -141,7 +141,7 @@ export default async function PlotOgImage({ params }) {
             }}
           >
             <div style={{ display: "flex", fontSize: 66, fontWeight: 700, lineHeight: 1.08 }}>
-              {resident ? resident.name : "An open plot"}
+              {resident ? resident.name : "An open home"}
             </div>
             <div
               style={{

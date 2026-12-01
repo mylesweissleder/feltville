@@ -50,12 +50,12 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
         <div className="stat"><strong>{cast.length}</strong><span>founding cast</span></div>
         <div className="stat"><strong>{countries}</strong><span>countries joined from</span></div>
         <div className="stat"><strong>{hometowns}</strong><span>hometowns joined from</span></div>
-        <div className="stat"><strong>{plots.length - Object.keys(residentByPlot).length - gifted.size}</strong><span>Founding District plots still open</span></div>
+        <div className="stat"><strong>{plots.length - Object.keys(residentByPlot).length - gifted.size}</strong><span>Founding District homes still open</span></div>
       </div>
 
       <p className="censusScarcity">
         The founding cast are invented neighbours. They live on the map while the village fills, and they are
-        never counted as buyers. Residents joined are real people who claimed a plot.
+        never counted as buyers. Residents joined are real people who claimed a home.
       </p>
 
       <p className="censusScarcity">
@@ -85,7 +85,7 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
           return (
             <li key={z.id}>
               <span>{z.name}</span>
-              <span>{claimed} of {zp.length} plots lived on</span>
+              <span>{claimed} of {zp.length} homes lived on</span>
             </li>
           );
         })}

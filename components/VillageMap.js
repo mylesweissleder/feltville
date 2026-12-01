@@ -922,10 +922,10 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
                 ) : null}
                 <title>
                   {gift
-                    ? `A gift plot, ${plot.number} ${plot.street}. It was given as a gift and is waiting for its person.`
+                    ? `A gift home, ${plot.number} ${plot.street}. It was given as a gift and is waiting for its person.`
                     : hold
                       ? `Held for the ${hold.crew_name} crew, ${plot.number} ${plot.street}, $${plot.price}. You need their invite link to claim it.`
-                      : `Open plot, ${plot.number} ${plot.street}, $${plot.price}`}
+                      : `Open home, ${plot.number} ${plot.street}, $${plot.price}`}
                 </title>
               </g>
             );
@@ -1018,8 +1018,8 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
       </svg>
       <p className="mapHint">
         Drag to wander. Zoom in close to see faces, signs, and prices. A small sign is a short peek: tap it to read the
-        whole message and open the card. Pale dashed tiles are open plots. Gold tiles are Prestige homes. Rust tinted
-        tiles are held for a crew, and need their invite link. Gold tinted tiles are gift plots, waiting for their
+        whole message and open the card. Pale dashed tiles are open homes. Gold tiles are Prestige homes. Rust tinted
+        tiles are held for a crew, and need their invite link. Gold tinted tiles are gift homes, waiting for their
         person.
       </p>
     </div>

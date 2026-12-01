@@ -85,7 +85,7 @@ export async function POST(request) {
   const plotId = String(body?.plotId || "");
   const plot = PLOT_BY_ID[plotId];
   if (!plot) {
-    return NextResponse.json({ error: "That plot does not exist in Feltville." }, { status: 400 });
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
   }
 
   const email = String(body?.email || "").trim().toLowerCase();
@@ -98,7 +98,7 @@ export async function POST(request) {
 
   if (RESIDENT_BY_PLOT[plotId]) {
     return NextResponse.json(
-      { error: "That plot already has a resident." },
+      { error: "That home already has a resident." },
       { status: 409 }
     );
   }
@@ -178,8 +178,8 @@ export async function POST(request) {
     return NextResponse.json(
       {
         error: fullTier
-          ? `A plot page carries at most ${MAX_LINKS} links.`
-          : `This plot's tier includes up to ${BASIC_LINK_LIMIT} links. The $5 tier, the resident upgrade, includes up to ${MAX_LINKS}.`,
+          ? `A home page carries at most ${MAX_LINKS} links.`
+          : `This home's tier includes up to ${BASIC_LINK_LIMIT} links. The $5 tier, the resident upgrade, includes up to ${MAX_LINKS}.`,
       },
       { status: 400 }
     );
@@ -222,7 +222,7 @@ export async function POST(request) {
         }
         if (check.reason === "wrong-plot") {
           return NextResponse.json(
-            { error: "That gift link is for a different plot." },
+            { error: "That gift link is for a different home." },
             { status: 400 }
           );
         }
@@ -240,7 +240,7 @@ export async function POST(request) {
       const waiting = await getUnclaimedGiftForPlot(sql, plotId);
       if (waiting) {
         return NextResponse.json(
-          { error: "This plot was given as a gift. It is waiting for its person." },
+          { error: "This home was given as a gift. It is waiting for its person." },
           { status: 409 }
         );
       }
@@ -258,7 +258,7 @@ export async function POST(request) {
       const inviteToken = String(body?.inviteToken || "");
       if (inviteToken !== activeHold.token) {
         return NextResponse.json(
-          { error: `This plot is held for the ${activeHold.crew_name} crew. You need their invite link to claim it.` },
+          { error: `This home is held for the ${activeHold.crew_name} crew. You need their invite link to claim it.` },
           { status: 403 }
         );
       }
@@ -318,7 +318,7 @@ export async function POST(request) {
     const text = `${err?.code || ""} ${err?.message || ""}`;
     if (text.includes("23505") || text.toLowerCase().includes("duplicate key")) {
       return NextResponse.json(
-        { error: "That plot was just claimed by someone else." },
+        { error: "That home was just claimed by someone else." },
         { status: 409 }
       );
     }

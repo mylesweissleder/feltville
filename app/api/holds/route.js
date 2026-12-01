@@ -140,7 +140,7 @@ export async function POST(request) {
       }
       if (check.reason === "not-owner") {
         return NextResponse.json(
-          { error: "You need a home on this block before you can hold it for your crew. Claim a plot here first." },
+          { error: "You need a home on this block before you can hold it for your crew. Claim a home here first." },
           { status: 403 }
         );
       }

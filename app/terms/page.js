@@ -10,7 +10,7 @@
 export const metadata = {
   title: "Terms · Feltville",
   description:
-    "The rules of the village in plain words: what a plot is, how paying works, the sign painter rules, and how crew holds work.",
+    "The rules of the village in plain words: what a home is, how paying works, the sign painter rules, and how crew holds work.",
 };
 
 export default function TermsPage() {
@@ -29,12 +29,12 @@ export default function TermsPage() {
         <h1>Terms</h1>
         <p className="legalDate">Last updated November 30, 2026</p>
         <p>
-          These are the rules of the village, in plain words. By claiming a plot, you agree to them.
+          These are the rules of the village, in plain words. By claiming a home, you agree to them.
         </p>
 
-        <h2>What a plot is</h2>
+        <h2>What a home is</h2>
         <p>
-          A Feltville plot is a digital spot in an invented village. It is a picture on a shared map, and a page of
+          A Feltville home is a digital spot in an invented village. It is a picture on a shared map, and a page of
           your own. It is not real land and not real property. It has no cash value. It is not an investment, and we
           make no promise that you can resell it or get any money back from it. You are buying a place in a made up
           place, because it is fun and because your people are there.
@@ -50,16 +50,16 @@ export default function TermsPage() {
           handles the card, and Stripe&apos;s own terms cover that part.
         </p>
         <p>
-          A plot is a digital good, made for you. Once your puppet is made and your plot is claimed, we cannot unmake
-          it, so sales are final. If we fail to deliver your plot or your puppet, we refund what you paid. If a
+          A home is a digital good, made for you. Once your puppet is made and your home is claimed, we cannot unmake
+          it, so sales are final. If we fail to deliver your home or your puppet, we refund what you paid. If a
           payment goes wrong, email us and we will sort it out.
         </p>
 
         <h2>Your words and your links</h2>
         <p>
           The words, links, and media you post are yours. You keep your rights in them. By posting them in Feltville,
-          you give Feltville a licence to show them in the village: on the map, on your plot page, on your deed, and
-          on share cards. The licence lasts while your plot is live. If you ask us to delete your claim, the showing
+          you give Feltville a licence to show them in the village: on the map, on your home page, on your deed, and
+          on share cards. The licence lasts while your home is live. If you ask us to delete your claim, the showing
           stops.
         </p>
 
@@ -83,27 +83,27 @@ export default function TermsPage() {
 
         <h2>Stitches: the guestbook</h2>
         <p>
-          Every plot has a line of stitches: short notes from neighbours and guests, 140 letters at most. A stitch
-          is public. It shows on the plot with the name you signed and where you are from. Your email never shows.
+          Every home has a line of stitches: short notes from neighbours and guests, 140 letters at most. A stitch
+          is public. It shows on the home with the name you signed and where you are from. Your email never shows.
         </p>
         <p>
           The same civility rules as signs apply. The stitch kit cannot sew hate, slurs, or ads, and it never checks
-          which side a stitch takes. The resident of the plot can hide any stitch on their line, pin one to the top,
+          which side a stitch takes. The resident of the home can hide any stitch on their line, pin one to the top,
           or close their door. A closed door means no new stitches until they open it again.
         </p>
 
         <h2>Holds and crews</h2>
         <p>
-          When three real claims land on one block, a resident on that block can hold its open plots for their crew
-          for 14 days. A hold is a courtesy window, not ownership of the unclaimed plots. Held plots are not yours
+          When three real claims land on one block, a resident on that block can hold its open homes for their crew
+          for 14 days. A hold is a courtesy window, not ownership of the unclaimed homes. Held homes are not yours
           until your friends claim them, and only the crew&apos;s invite link can claim one while the hold runs. When
-          the 14 days end, or the block fills up, the hold ends, and any open plots go back on the open map for
+          the 14 days end, or the block fills up, the hold ends, and any open homes go back on the open map for
           anyone.
         </p>
 
         <h2>A young village</h2>
         <p>
-          Feltville is young. Things may change, break, or close for a while. We keep your plots and puppets for as
+          Feltville is young. Things may change, break, or close for a while. We keep your homes and puppets for as
           long as Feltville runs, and we work to keep the village up. Features may change as the village grows. If
           Feltville ever has to shut down for good, we will say so on the site first.
         </p>
@@ -111,7 +111,7 @@ export default function TermsPage() {
         <h2>The limit, in plain words</h2>
         <p>
           Feltville is a small, fun project, offered as it is. If something goes wrong, we will try to fix it, and
-          our duty to you tops out at a refund of what you paid for the plot in question. Nothing in these terms takes
+          our duty to you tops out at a refund of what you paid for the home in question. Nothing in these terms takes
           away rights the law gives you.
         </p>
 

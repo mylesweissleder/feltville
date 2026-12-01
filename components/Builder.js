@@ -136,7 +136,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
 
   const lineHint = (() => {
     const t = (draft.line || "").toLowerCase();
-    if (t.includes("beach")) return "Translation: beach look. Sunglasses, a holiday shirt, and we will point you to a Harbour plot. The beach comes from the land, not the puppet.";
+    if (t.includes("beach")) return "Translation: beach look. Sunglasses, a holiday shirt, and we will point you to a Harbour home. The beach comes from the land, not the puppet.";
     if (t.includes("spandex")) return "Translation: outfit pick. Bright felt spandex. Family friendly.";
     if (t.trim()) return "Translation: we read it as personality. It shapes your outfit and prop picks. It never changes your face.";
     return "One line about you. Example: put me on the beach, or, wearing spandex.";
@@ -160,7 +160,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                 <div>
                   <p className="previewCaption">
                     This is your photo with a warm felt look and a stitched frame, so you can feel the style. It is just
-                    a preview. Your real puppet is made from this photo once, when you claim your plot. It will look like
+                    a preview. Your real puppet is made from this photo once, when you claim your home. It will look like
                     you, in felt: your glasses, your beard, your big hair. Never a copy of your skin.
                   </p>
                   {draft.puppetized ? (
@@ -195,7 +195,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
             )}
             <p className="gateNote">
               How the preview works: one free preview per email. Your first re-roll is free too. More re-rolls come with
-              the $5 tier. You cannot download anything, and there is no share card, until you claim a plot. A puppet
+              the $5 tier. You cannot download anything, and there is no share card, until you claim a home. A puppet
               needs somewhere to live first.
             </p>
             {onSendPhoto && draft.photoUrl ? (
@@ -212,7 +212,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                   </p>
                 ) : photoSend?.state === "proof_ready" ? (
                   <p className="renderStatusNote">
-                    Your proof is ready. Find it on your plot card and approve it there, or ask for one change.
+                    Your proof is ready. Find it on your home card and approve it there, or ask for one change.
                   </p>
                 ) : (
                   <>
@@ -293,7 +293,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
             <p className="previewCaption">
               {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Your puppet looks like you the way a
               good felt portrait does: big features, clear and kind. Your final puppet is made once, when you claim
-              your plot.
+              your home.
             </p>
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
@@ -316,8 +316,8 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         </p>
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
-            <strong>Plot only</strong>
-            <span>Your puppet on your plot, name in the Directory, and up to {BASIC_LINK_LIMIT} links on your plot page. No sign.</span>
+            <strong>Home only</strong>
+            <span>Your puppet on your home, name in the Directory, and up to {BASIC_LINK_LIMIT} links on your home page. No sign.</span>
           </button>
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
             <strong>The $5 tier</strong>
@@ -352,13 +352,13 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         <h3>5. Your links</h3>
         {fullLinks ? (
           <p className="echoNote">
-            Your plot is your page. Add up to {MAX_LINKS} links and every visitor sees them: your shop, your social
+            Your home is your page. Add up to {MAX_LINKS} links and every visitor sees them: your shop, your social
             pages, your other home on the web. Star one link to make it the big button at the top of your page. If you
             paste a link and leave the label blank, we name it for you. So instagram.com becomes Instagram.
           </p>
         ) : (
           <p className="echoNote">
-            Your plot is your page. Every claimed plot can carry up to {BASIC_LINK_LIMIT} links. The full set comes
+            Your home is your page. Every claimed home can carry up to {BASIC_LINK_LIMIT} links. The full set comes
             with the $5 tier. It is a one time upgrade, never a subscription: up to {MAX_LINKS} links, one big button
             link, a media card, and a QR code on your deed. If you paste a link and leave the label blank, we name it
             for you. So instagram.com becomes Instagram.
@@ -438,7 +438,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         {fullLinks ? (
           <>
             <label className="field">
-              <span>One song or video for your plot page (optional). A YouTube, Spotify, or TikTok link, shown as a clean media card.</span>
+              <span>One song or video for your home page (optional). A YouTube, Spotify, or TikTok link, shown as a clean media card.</span>
               <input
                 value={draft.embedUrl || ""}
                 onChange={(e) => set({ embedUrl: e.target.value })}
@@ -448,12 +448,12 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
               />
             </label>
             {draft.embedUrl && !cleanEmbedUrl(draft.embedUrl) ? (
-              <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot go on your plot page.</p>
+              <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot go on your home page.</p>
             ) : null}
           </>
         ) : (
           <p className="gateNote">
-            The media card comes with the $5 tier: one YouTube, Spotify, or TikTok link, shown right on your plot page.
+            The media card comes with the $5 tier: one YouTube, Spotify, or TikTok link, shown right on your home page.
           </p>
         )}
       </section>

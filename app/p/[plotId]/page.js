@@ -137,13 +137,13 @@ export default async function PlotPage({ params }) {
                   </li>
                 ))}
               </ul>
-              <p className="plotLandingNote">Leave one of your own. Open this plot in the village and say hi.</p>
+              <p className="plotLandingNote">Leave one of your own. Open this home in the village and say hi.</p>
             </div>
           ) : null}
         </>
       ) : (
         <>
-          <h1>An open plot at {address}</h1>
+          <h1>An open home at {address}</h1>
           <p className="plotLandingSub">
             {zone?.name}, Feltville. {zone?.blurb}.
           </p>
@@ -155,7 +155,7 @@ export default async function PlotPage({ params }) {
         </>
       )}
       <a className="plotVisitBtn" href={visitHref}>
-        Visit this plot in Feltville
+        Visit this home in Feltville
       </a>
       <p className="plotLandingNote">Taking you into the village in a moment.</p>
     </main>

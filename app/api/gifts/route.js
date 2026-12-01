@@ -86,13 +86,13 @@ export async function POST(request) {
   const plotId = String(body?.plotId || "");
   const plot = PLOT_BY_ID[plotId];
   if (!plot) {
-    return NextResponse.json({ error: "That plot does not exist in Feltville." }, { status: 400 });
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
   }
 
   const giverEmail = String(body?.giverEmail || "").trim().toLowerCase();
   if (!EMAIL_RE.test(giverEmail) || giverEmail.length > 120) {
     return NextResponse.json(
-      { error: "A valid email is needed to give a plot. It is how the village knows the gift is yours." },
+      { error: "A valid email is needed to give a home. It is how the village knows the gift is yours." },
       { status: 400 }
     );
   }
@@ -128,12 +128,12 @@ export async function POST(request) {
     if (!check.ok) {
       if (check.reason === "gifted") {
         return NextResponse.json(
-          { error: "This plot was already given as a gift. It is waiting for its person." },
+          { error: "This home was already given as a gift. It is waiting for its person." },
           { status: 409 }
         );
       }
       return NextResponse.json(
-        { error: "That plot already has a resident." },
+        { error: "That home already has a resident." },
         { status: 409 }
       );
     }

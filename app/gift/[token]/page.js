@@ -35,21 +35,21 @@ async function giftFor(token) {
 
 export async function generateMetadata() {
   return {
-    title: "A gift plot in Feltville",
+    title: "A gift home in Feltville",
     description:
-      "Someone saved you a seat in Feltville, a global village of puppets. Open your gift plot, make your puppet, and move in.",
+      "Someone saved you a seat in Feltville, a global village of puppets. Open your gift home, make your puppet, and move in.",
     openGraph: {
-      title: "A gift plot in Feltville",
+      title: "A gift home in Feltville",
       description:
-        "Someone saved you a seat in Feltville, a global village of puppets. Open your gift plot, make your puppet, and move in.",
+        "Someone saved you a seat in Feltville, a global village of puppets. Open your gift home, make your puppet, and move in.",
       siteName: "Feltville",
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: "A gift plot in Feltville",
+      title: "A gift home in Feltville",
       description:
-        "Someone saved you a seat in Feltville, a global village of puppets. Open your gift plot, make your puppet, and move in.",
+        "Someone saved you a seat in Feltville, a global village of puppets. Open your gift home, make your puppet, and move in.",
     },
   };
 }
@@ -70,11 +70,11 @@ export default async function GiftPage({ params }) {
         <p className="wordmark">Feltville</p>
         <h1>This gift has moved in.</h1>
         <p className="plotLandingSub">
-          The plot at {address}, {zone?.name}, was a gift from {giverName}, and its resident has claimed it and
+          The home at {address}, {zone?.name}, was a gift from {giverName}, and its resident has claimed it and
           moved in. Come and meet them on their street.
         </p>
         <a className="plotVisitBtn" href={`/p/${plot.id}`}>
-          Visit the plot in Feltville
+          Visit the home in Feltville
         </a>
       </main>
     );
@@ -92,14 +92,14 @@ export default async function GiftPage({ params }) {
       </div>
       <h1>Someone saved you a seat in Feltville.</h1>
       <p className="plotLandingSub">
-        {giverName} gave you a plot at {address}. It is yours. No card, no catch.
+        {giverName} gave you a home at {address}. It is yours. No card, no catch.
       </p>
       <p className="plotLandingSub">
-        Feltville is a village of puppets on one shared map. Your plot is real here: your own address, your own
+        Feltville is a village of puppets on one shared map. Your home is real here: your own address, your own
         sign, your neighbours on your street.
       </p>
       <p className="plotLandingSub">
-        Your plot is in {zone?.name}. {zone?.blurb}.
+        Your home is in {zone?.name}. {zone?.blurb}.
       </p>
       <p className="plotLandingSub">
         Add your photo and we will make your puppet. Pick your message for your sign. Then come meet your street.

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import ProofPanel from "./ProofPanel";
 import HoldPanel from "./HoldPanel";
-import { SceneDressing, StitchLine } from "./PlotScene";
+import { SceneDressing, StitchLine, TentDressing } from "./PlotScene";
 import StitchesPanel, { useStitches } from "./Stitches";
 
 // Render status lines, in plain village language. Queued means the
@@ -72,6 +72,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       {/* THE SCENE: you, as a puppet, on land that is yours. */}
       <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
         <SceneDressing zoneId={plot.zoneId} />
+        {plot.prestige ? null : <TentDressing />}
         {resident.puppetImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="sceneRender" />
@@ -109,14 +110,14 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
             <p className="cardMood">Founder, {founderOf}. The first person from their town to move in.</p>
           ) : null}
           {resident.giftGiverName ? (
-            <p className="cardMood">This plot was a gift from {resident.giftGiverName}.</p>
+            <p className="cardMood">This home was a gift from {resident.giftGiverName}.</p>
           ) : null}
           {plot.prestige ? <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p> : null}
         </div>
       </div>
 
       {resident.globalMessage ? null : (
-        <p className="cardMood">No sign over this puppet. They picked the plot only tier.</p>
+        <p className="cardMood">No sign over this puppet. They picked the home only tier.</p>
       )}
 
       {resident.dbClaim && resident.renderStatus === "proof_ready" && resident.renderId ? (
@@ -198,12 +199,12 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       <div className="cardDoor">
         {shareUrl ? (
           <button type="button" className="shareBtn" onClick={sharePlot}>
-            {copied ? "Link copied" : "Share this plot"}
+            {copied ? "Link copied" : "Share this home"}
           </button>
         ) : null}
         {nextDoor ? (
           <button type="button" className="nextDoorLine" onClick={() => onOpenPlot && onOpenPlot(nextDoor)}>
-            The plot next door is open. ${nextDoor.price}.
+            The home next door is open. ${nextDoor.price}.
           </button>
         ) : null}
       </div>

@@ -43,6 +43,29 @@ export function StitchLine({ notes = [], count = 0 }) {
   );
 }
 
+// The tent: every claimed home that is not a Prestige property
+// starts as a tent on the land, pitched beside the puppet. It is
+// the scene's way of saying someone lives here. Rust canvas, a
+// cream door, dashed stitch seams, and two crossed poles at the
+// peak. Rendered right after the zone dressing so the puppet, the
+// sign, the shop sign, and the stitch line all paint over it.
+export function TentDressing() {
+  return (
+    <div className="sceneTent" aria-hidden="true">
+      <svg viewBox="0 0 120 84">
+        <ellipse cx="60" cy="79" rx="47" ry="4" fill="rgba(58, 42, 32, 0.18)" />
+        <path d="M16 78 L60 16 L104 78 Z" fill="#b4552d" />
+        <path d="M60 16 L104 78 L60 78 Z" fill="#7a3a1e" opacity="0.28" />
+        <path d="M23 71 L60 24 L97 71" stroke="#fff6e3" strokeWidth="2" strokeDasharray="5 4" fill="none" opacity="0.9" />
+        <path d="M45 78 L60 46 L75 78 Z" fill="#fff6e3" />
+        <path d="M51 78 L60 56 L69 78 Z" fill="#7a3a1e" opacity="0.85" />
+        <path d="M45 78 L60 46 L75 78" stroke="#7a3a1e" strokeWidth="1.6" strokeDasharray="4 3" fill="none" />
+        <path d="M50 18 L70 4 M70 18 L50 4" stroke="#7a5230" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      </svg>
+    </div>
+  );
+}
+
 export function SceneDressing({ zoneId }) {
   const common = {
     className: "sceneDressing",

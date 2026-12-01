@@ -96,7 +96,7 @@ export default function HomeOgImage() {
           }}
         >
           <div style={{ display: "flex", maxWidth: 860, lineHeight: 1.35 }}>
-            A global village of puppets. Become a puppet, claim your plot, live next to your people.
+            A global village of puppets. Become a puppet, claim your home, live next to your people.
           </div>
           <div style={{ display: "flex", fontWeight: 700, color: ACCENT }}>feltville.com</div>
         </div>

@@ -94,7 +94,7 @@ function PlotQr({ value }) {
   }, [value]);
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="QR code for your plot link" className="plotQr" />;
+  return <img src={src} alt="QR code for your home link" className="plotQr" />;
 }
 
 // Sign add on: the $5 tier. Plots under $5 add $4 to reach the tier,
@@ -260,7 +260,7 @@ export default function FeltvilleApp() {
       const r = RESIDENTS.find((x) => x.plotId === near);
       if (r) {
         setNearPlotId(near);
-        setInviteNotice(`You have been invited to live next to ${r.name} at ${r.address}. Their plot is ringed on the map. Pick an open plot nearby and make it yours.`);
+        setInviteNotice(`You have been invited to live next to ${r.name} at ${r.address}. Their home is ringed on the map. Pick an open home nearby and make it yours.`);
       }
     }
     const plotParam = params.get("plot");
@@ -293,7 +293,7 @@ export default function FeltvilleApp() {
           }
           setGiftArrival({ token: giftTok, plotId: g.plot_id, giverName: g.giver_name || "A friend", status: g.status });
           if (g.status === "bought") {
-            setGiftNotice(`This plot was a gift from ${g.giver_name || "a friend"}. It is yours. No card, no catch.`);
+            setGiftNotice(`This home was a gift from ${g.giver_name || "a friend"}. It is yours. No card, no catch.`);
             setPendingPlotId(g.plot_id);
           } else {
             setGiftNotice("This gift was already claimed. Its resident has moved in.");
@@ -341,7 +341,7 @@ export default function FeltvilleApp() {
     const hold = holds.find((h) => h.block_id === invite.blockId);
     if (!block || !hold) return;
     setInviteNotice(
-      `You have an invite from the ${hold.crew_name} crew. The open plots on ${block.name} are held for their friends. Pick a held plot on that block and claim it with this invite.`
+      `You have an invite from the ${hold.crew_name} crew. The open homes on ${block.name} are held for their friends. Pick a held home on that block and claim it with this invite.`
     );
   }, [invite, holds]);
 
@@ -584,7 +584,7 @@ export default function FeltvilleApp() {
           setClaimBusy(false);
           setClaimNotice(
             data?.error ||
-              "That plot was just claimed by someone else. The map is up to date now, so pick another plot and make it yours."
+              "That home was just claimed by someone else. The map is up to date now, so pick another home and make it yours."
           );
           setSelectedPlot(null);
           loadClaims();
@@ -761,11 +761,11 @@ export default function FeltvilleApp() {
         <p className="eyebrow">Feltville. A global village of puppets.</p>
         <h1>The internet lost its neighborhoods. Here&apos;s yours.</h1>
         <p className="heroSub">
-          Feltville is a village on one shared map, full of people turned into puppets. You get your own plot and your
+          Feltville is a village on one shared map, full of people turned into puppets. You get your own home and your
           own address. Your friends can live right next to you. A sign over your puppet shows your message to the world.
         </p>
-        <p className="heroSteps">Pick your geography. Build your puppet. Claim your plot.</p>
-        <p className="heroPrice">Your puppet is free. You pay for the land. Plots run from $1 at the desert edge to $25 on Park Avenue. The Castle on the Hill is $1,000.</p>
+        <p className="heroSteps">Pick your geography. Build your puppet. Claim your home.</p>
+        <p className="heroPrice">Your puppet is free. You pay for the land. Homes run from $1 at the desert edge to $25 on Park Avenue. The Castle on the Hill is $1,000.</p>
         <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
       </section>
 
@@ -782,7 +782,7 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>Your page</strong>
-            <span>Your plot is your link in bio, with better neighbours.</span>
+            <span>Your home is your link in bio, with better neighbours.</span>
           </li>
           <li>
             <strong>Stitches</strong>
@@ -802,9 +802,9 @@ export default function FeltvilleApp() {
       <section id="map" className="section">
         <h2>The Founding District</h2>
         <p className="sectionLede">
-          One growing map. This is the Founding District, the first neighborhood of the town, and every plot in it can
+          One growing map. This is the Founding District, the first neighborhood of the town, and every home in it can
           be claimed from day one. Downtown and the Harbour are filling up first. Friends
-          tend to move into the Suburbs in groups. Barstow has a proud little cluster of its own. Click any open plot
+          tend to move into the Suburbs in groups. Barstow has a proud little cluster of its own. Click any open home
           to claim it.
         </p>
         <VillageMap
@@ -834,27 +834,27 @@ export default function FeltvilleApp() {
             </h3>
             {selectedPlot.prestige ? (
               <p className="prestigeNote">
-                A Prestige home. There is only one like it. It sits on one of the biggest plots on the map, and it comes
+                A Prestige home. There is only one like it. It sits on one of the biggest homes on the map, and it comes
                 with a gold deed. When it goes, it is gone for good.
               </p>
             ) : null}
             {selectedGift && !isGiftRecipient ? (
               <>
-                <p className="holdNote">This plot was given as a gift. It is waiting for its person.</p>
+                <p className="holdNote">This home was given as a gift. It is waiting for its person.</p>
                 <p className="placeholderNote">
-                  Gift plots open from the reveal link the giver sent. If that is you, open the link from your
-                  friend and this plot is yours.
+                  Gift homes open from the reveal link the giver sent. If that is you, open the link from your
+                  friend and this home is yours.
                 </p>
               </>
             ) : isGiftRecipient ? (
               <>
-                <p className="holdNote">This plot was a gift from {giftArrival.giverName}. It costs you nothing.</p>
+                <p className="holdNote">This home was a gift from {giftArrival.giverName}. It costs you nothing.</p>
                 <p>
-                  Build your puppet in the builder below, then claim this plot. It comes with the full set: your
+                  Build your puppet in the builder below, then claim this home. It comes with the full set: your
                   sign, your page, and your puppet made from your photo.
                 </p>
                 <label className="field">
-                  <span>Your email. No password needed. It saves your claim and proves the plot is yours.</span>
+                  <span>Your email. No password needed. It saves your claim and proves the home is yours.</span>
                   <input
                     type="email"
                     value={draft.email}
@@ -864,7 +864,7 @@ export default function FeltvilleApp() {
                   />
                 </label>
                 <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
-                  {claimBusy ? "Saving your claim..." : "Claim your gift plot"}
+                  {claimBusy ? "Saving your claim..." : "Claim your gift home"}
                 </button>
                 <p className="placeholderNote">
                   By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
@@ -872,16 +872,16 @@ export default function FeltvilleApp() {
               </>
             ) : giftMode ? (
               <>
-                <p className="holdNote">Give this plot for ${selectedGiftPrice}.</p>
+                <p className="holdNote">Give this home for ${selectedGiftPrice}.</p>
                 {selectedGiftFlat ? (
                   <p>
-                    You are buying this plot as a gift. You will get a link to send. Your friend opens the link, adds
+                    You are buying this home as a gift. You will get a link to send. Your friend opens the link, adds
                     their photo, and becomes a resident. Their puppet is part of your gift. It costs them nothing.
                   </p>
                 ) : (
                   <p>
-                    This plot costs ${selectedPlot.price}, so a gift of it costs the same. The $5 gift price
-                    covers plots priced $5 and under. You will get a link to send. Your friend opens the link, adds
+                    This home costs ${selectedPlot.price}, so a gift of it costs the same. The $5 gift price
+                    covers homes priced $5 and under. You will get a link to send. Your friend opens the link, adds
                     their photo, and becomes a resident. Their puppet is part of your gift. It costs them nothing.
                   </p>
                 )}
@@ -903,7 +903,7 @@ export default function FeltvilleApp() {
                     </button>
                     <p className="placeholderNote">
                       One step left: pay the ${giftDone.price} through Stripe, the link for a ${giftDone.price}{" "}
-                      plot. Your gift is saved now, and the plot is spoken for while your friend is on their way.
+                      home. Your gift is saved now, and the home is spoken for while your friend is on their way.
                     </p>
                     {checkoutUrlFor(giftDone.price) ? (
                       <p className="placeholderNote">
@@ -941,7 +941,7 @@ export default function FeltvilleApp() {
                       {giftBusy ? "Saving your gift..." : "Save the gift and get the link"}
                     </button>
                     <button type="button" className="giftToggle" onClick={() => setGiftMode(false)}>
-                      Claim this plot for myself instead
+                      Claim this home for myself instead
                     </button>
                   </>
                 )}
@@ -951,18 +951,18 @@ export default function FeltvilleApp() {
                 {selectedHold ? (
                   <p className="holdNote">
                     {tokenForBlock(BLOCK_BY_PLOT[selectedPlot.id])
-                      ? `You have the ${selectedHold.crew_name} crew invite for this block. You can claim this plot.`
-                      : `This plot is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
+                      ? `You have the ${selectedHold.crew_name} crew invite for this block. You can claim this home.`
+                      : `This home is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
                   </p>
                 ) : null}
                 <p>
-                  Plot price ${selectedPlot.price}.{" "}
+                  Home price ${selectedPlot.price}.{" "}
                   {draft.tier === "full"
                     ? `With the $5 tier (dress up kit and your global message sign): $${total} all in.`
-                    : "Plot only tier: no sign. Switch to the $5 tier in the builder to add the dress up kit and your sign."}
+                    : "Home only tier: no sign. Switch to the $5 tier in the builder to add the dress up kit and your sign."}
                 </p>
                 <label className="field">
-                  <span>Your email. No password needed. It saves your claim and proves the plot is yours.</span>
+                  <span>Your email. No password needed. It saves your claim and proves the home is yours.</span>
                   <input
                     type="email"
                     value={draft.email}
@@ -972,7 +972,7 @@ export default function FeltvilleApp() {
                   />
                 </label>
                 <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
-                  {claimBusy ? "Saving your claim..." : "Claim this plot"}
+                  {claimBusy ? "Saving your claim..." : "Claim this home"}
                 </button>
                 <p className="placeholderNote">
                   By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
@@ -980,7 +980,7 @@ export default function FeltvilleApp() {
                 {selectedPlot.prestige && !checkoutUrl ? (
                   <p className="placeholderNote">
                     You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken and the home
-                    is not held for you. The normal plot links below do work.
+                    is not held for you. The normal home links below do work.
                   </p>
                 ) : (
                   <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
@@ -994,7 +994,7 @@ export default function FeltvilleApp() {
                     setGiftEmail((prev) => prev || draft.email || "");
                   }}
                 >
-                  Give this plot instead, ${selectedGiftPrice}
+                  Give this home instead, ${selectedGiftPrice}
                 </button>
               </>
             )}
@@ -1042,7 +1042,7 @@ export default function FeltvilleApp() {
               </p>
               {!claim.persisted ? (
                 <p className="placeholderNote">
-                  We could not save this claim, so this deed is just a preview. The plot is not held for you yet. Add
+                  We could not save this claim, so this deed is just a preview. The home is not held for you yet. Add
                   your email in the panel above and claim again to save it for real.
                 </p>
               ) : null}
@@ -1062,32 +1062,38 @@ export default function FeltvilleApp() {
                 </p>
               ) : null}
               <p>
-                Plot {claim.plot.id} · ${claim.total} · {claim.resident.hasSign ? "With dress up kit and sign" : "Plot only"}
+                Home {claim.plot.id} · ${claim.total} · {claim.resident.hasSign ? "With dress up kit and sign" : "Home only"}
               </p>
+              {claim.plot.prestige ? null : (
+                <p className="placeholderNote">
+                  Your home starts as a tent on your land, pitched beside your puppet, so the whole village can see
+                  someone lives there.
+                </p>
+              )}
               {claim.resident.globalMessage ? (
                 <p className="deedMessage">Their message to the world: &ldquo;{claim.resident.globalMessage}&rdquo;</p>
               ) : null}
               {claim.giftGiverName ? (
                 <p className="deedMessage">
-                  This plot was a gift from {claim.giftGiverName}. The best way to say thanks in Feltville is to
-                  bring the next neighbour. Plots start at $1, and a full gift plot is $5.
+                  This home was a gift from {claim.giftGiverName}. The best way to say thanks in Feltville is to
+                  bring the next neighbour. Homes start at $1, and a full gift home is $5.
                 </p>
               ) : null}
               <label className="field">
-                <span>Your plot link, put it in your bio:</span>
+                <span>Your home link, put it in your bio:</span>
                 <input readOnly value={plotLink} onFocus={(e) => e.target.select()} />
               </label>
               {claim.fullTier ? (
                 <>
                   <PlotQr value={plotLink} />
                   <p className="placeholderNote">
-                    This link and QR code open the map right on your plot. When you share the link, the preview card
-                    shows your puppet and your plot. Put it in your social profiles and let people come visit.
+                    This link and QR code open the map right on your home. When you share the link, the preview card
+                    shows your puppet and your home. Put it in your social profiles and let people come visit.
                   </p>
                 </>
               ) : (
                 <p className="placeholderNote">
-                  That link opens the map right on your plot, with your page showing. Put it in your social profiles
+                  That link opens the map right on your home, with your page showing. Put it in your social profiles
                   and let people come visit. The $5 tier adds a QR code of it here on your deed.
                 </p>
               )}
@@ -1097,14 +1103,14 @@ export default function FeltvilleApp() {
                   {photoSend.claimId === claim.claimId && (photoSend.state === "queued" || photoSend.state === "proof_ready") ? (
                     <p className="renderStatusNote">
                       {photoSend.state === "proof_ready"
-                        ? "Your proof is ready. It is on your plot card above, waiting for your approval."
+                        ? "Your proof is ready. It is on your home card above, waiting for your approval."
                         : "Puppet in the workshop. Your puppet is being made, and you approve the proof before your puppet moves in."}
                     </p>
                   ) : draft.photoData ? (
                     <>
                       <p className="placeholderNote">
                         Your puppet is made from your photo, in the Feltville style. Send the photo now and the proof
-                        comes back here, to this plot. You approve the proof before your puppet moves in.
+                        comes back here, to this home. You approve the proof before your puppet moves in.
                       </p>
                       <button
                         type="button"
@@ -1178,7 +1184,7 @@ export default function FeltvilleApp() {
         <h2>Build your puppet</h2>
         <p className="sectionLede">
           Free to build. Free to play with. You pick from simple choices, not a blank box. Your final puppet is made
-          once, when you claim your plot.
+          once, when you claim your home.
         </p>
         <Builder
           draft={draft}
@@ -1231,55 +1237,55 @@ export default function FeltvilleApp() {
         </ul>
         <p className="sectionLede">
           The $5 tier adds the full dress up kit and the sign with your message to the world. If your crew claims every
-          plot on one block, your block gets its own banner.
+          home on one block, your block gets its own banner.
         </p>
         <p className="sectionLede">
           Above all of that sits Prestige: ten named homes, each the only one of its kind, at set prices. They run from
-          The Oasis in Barstow at $100 to The Castle on the Hill at $1,000. Each one sits on one of the biggest plots on
+          The Oasis in Barstow at $100 to The Castle on the Hill at $1,000. Each one sits on one of the biggest homes on
           the map and comes with a gold deed. None of the ten is given to the founding cast. All ten are open for buyers.
         </p>
       </section>
 
       <section className="section">
-        <h2>Give a plot. Bring your person.</h2>
+        <h2>Give a home. Bring your person.</h2>
         <p className="sectionLede">Some gifts get used up. This one moves in.</p>
         <p className="sectionLede">
-          For $5, your friend gets a plot in Feltville, a puppet made from their photo, a sign with their own
-          message, and their own page. You pick the plot. They do the rest.
+          For $5, your friend gets a home in Feltville, a puppet made from their photo, a sign with their own
+          message, and their own page. You pick the home. They do the rest.
         </p>
         <p className="sectionLede">
-          A plot that costs more than $5 can be gifted too, at the price of the plot itself.
+          A home that costs more than $5 can be gifted too, at the price of the home itself.
         </p>
         <button
           type="button"
           className="claimBtn"
           onClick={() => {
-            setGiftNotice("Pick any open plot on the map. In its panel, choose Give this plot.");
+            setGiftNotice("Pick any open home on the map. In its panel, choose Give this home.");
             document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
           }}
         >
-          Pick a plot to gift
+          Pick a home to gift
         </button>
       </section>
 
       <section className="section">
         <h2>One town, growing</h2>
         <p className="sectionLede">
-          Feltville is planned as one town on one map, with room for 10,000 plots in all. It opens one district at a
+          Feltville is planned as one town on one map, with room for 10,000 homes in all. It opens one district at a
           time. The first district, the Founding District, is open now: the map above.
         </p>
         <p className="sectionLede">
           When a district is about 80 percent full, the next one opens next to it, on the same map. People who already
-          live here get two days to pick one plot first, at the normal price. Half of the new district&apos;s best plots
+          live here get two days to pick one home first, at the normal price. Half of the new district&apos;s best homes
           are held back for the public opening, so no one can grab them all.
         </p>
         <p className="sectionLede">
-          A full street stays full. No new plots are ever drawn on a street that has filled up. Your block is yours for
+          A full street stays full. No new homes are ever drawn on a street that has filled up. Your block is yours for
           good.
         </p>
         <p className="sectionLede">
           There are no password accounts. Your email at checkout is who you are in Feltville. When new land opens, we
-          email you a link that lets you claim your first pick plot.
+          email you a link that lets you claim your first pick home.
         </p>
       </section>
 

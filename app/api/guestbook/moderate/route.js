@@ -44,13 +44,13 @@ export async function POST(request) {
 
   const plotId = String(body?.plotId || "");
   if (!PLOT_BY_ID[plotId]) {
-    return NextResponse.json({ error: "That plot does not exist in Feltville." }, { status: 400 });
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
   }
 
   const email = String(body?.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 120) {
     return NextResponse.json(
-      { error: "Enter the email you claimed with, so we know this plot is yours." },
+      { error: "Enter the email you claimed with, so we know this home is yours." },
       { status: 400 }
     );
   }
@@ -73,14 +73,14 @@ export async function POST(request) {
     const gate = ownerGateCheck({ claim, email });
     if (!gate.ok) {
       return NextResponse.json(
-        { error: "Only the resident of this plot can do that. The email must match the email on their claim." },
+        { error: "Only the resident of this home can do that. The email must match the email on their claim." },
         { status: 403 }
       );
     }
 
     const note = await getNoteById(sql, noteId);
     if (!note || note.plot_id !== plotId) {
-      return NextResponse.json({ error: "That stitch is not on this plot." }, { status: 404 });
+      return NextResponse.json({ error: "That stitch is not on this home." }, { status: 404 });
     }
 
     let updated = null;

@@ -70,8 +70,8 @@ export default function HoldPanel({ block, hold, realClaimCount = 0, emailDefaul
       <div className="holdPanel">
         <p className="workshopTitle">Held for the {shownHold.crew_name} crew</p>
         <p className="placeholderNote">
-          The open plots on {block.name} are held for friends of this crew. The hold has{" "}
-          {days === 1 ? "1 day" : `${days} days`} left. Only people with the invite link can claim a held plot, at the
+          The open homes on {block.name} are held for friends of this crew. The hold has{" "}
+          {days === 1 ? "1 day" : `${days} days`} left. Only people with the invite link can claim a held home, at the
           normal price.
         </p>
         {inviteLink ? (
@@ -103,7 +103,7 @@ export default function HoldPanel({ block, hold, realClaimCount = 0, emailDefaul
       <div className="holdPanel">
         <p className="workshopTitle">Hold this block for your crew</p>
         <p className="placeholderNote">
-          {realClaimCount} homes on {block.name} are claimed by real residents. You can hold the open plots on this
+          {realClaimCount} homes on {block.name} are claimed by real residents. You can hold the open homes on this
           block for your friends. The hold lasts 14 days. Friends claim with your invite link, at the normal price.
         </p>
         <label className="field">
@@ -138,7 +138,7 @@ export default function HoldPanel({ block, hold, realClaimCount = 0, emailDefaul
     <div className="holdPanel">
       <p className="workshopTitle">Blocks can be held for a crew</p>
       <p className="placeholderNote">
-        When {MIN_BLOCK_CLAIMS} homes on {block.name} are claimed by real residents, one of you can hold the open plots
+        When {MIN_BLOCK_CLAIMS} homes on {block.name} are claimed by real residents, one of you can hold the open homes
         on the block for your friends, for 14 days. This block has {realClaimCount} so far.
       </p>
     </div>

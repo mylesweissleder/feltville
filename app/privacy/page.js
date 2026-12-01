@@ -29,7 +29,7 @@ export default function PrivacyPage() {
         <p className="legalDate">Last updated November 30, 2026</p>
         <p>
           Feltville is a small village on the web, run by a small team. This page says what we collect, why we
-          collect it, and what you can do about it. The short version: we collect only what your plot needs, your
+          collect it, and what you can do about it. The short version: we collect only what your home needs, your
           email stays private, and we never sell your data.
         </p>
 
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
         <h2>What we collect, and why</h2>
         <ul>
           <li>
-            <strong>Your email.</strong> It saves your claim, proves the plot is yours, and lets your puppet proof
+            <strong>Your email.</strong> It saves your claim, proves the home is yours, and lets your puppet proof
             find its way back to you.
           </li>
           <li>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
             sign, and your crew name if you start a block hold.
           </li>
           <li>
-            <strong>Your links.</strong> Your plot page is a link page, so the links you add, and one media link if
+            <strong>Your links.</strong> Your home page is a link page, so the links you add, and one media link if
             your tier has one, are saved with your claim.
           </li>
           <li>
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
             plus the crew name and the invite key.
           </li>
           <li>
-            <strong>Your stitches.</strong> If you leave a note on a plot, we keep the note, the name you signed
+            <strong>Your stitches.</strong> If you leave a note on a home, we keep the note, the name you signed
             with, your hometown if you gave one, and your email. The note and your name are public. Your email is
             not.
           </li>
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         <p>
           When you send a photo, we send it to OpenAI, the company whose image tool makes our puppets. The tool turns
           your photo into a felt puppet in the Feltville style. We keep your photo and the finished puppet in our
-          records. Your puppet shows on your plot, and keeping the photo lets us fix or remake a puppet if something
+          records. Your puppet shows on your home, and keeping the photo lets us fix or remake a puppet if something
           goes wrong. The people who run Feltville can see photos and puppets in the workshop, so they can help when
           a puppet does not come out right.
         </p>
@@ -81,11 +81,12 @@ export default function PrivacyPage() {
           by OpenAI&apos;s own privacy policy.
         </p>
 
+
         <h2>What is public</h2>
         <p>
-          Your plot is a public page. Anyone who visits can see your resident name, your hometown and country, the
+          Your home is a public page. Anyone who visits can see your resident name, your hometown and country, the
           message on your sign, your links and media card, and your puppet. Your crew name is public while your hold
-          runs. Stitches you leave on a plot are public too, under the name you signed with.
+          runs. Stitches you leave on a home are public too, under the name you signed with.
         </p>
         <p>
           The first residents on the map are the founding cast. They are invented neighbours with made up names and
@@ -94,7 +95,7 @@ export default function PrivacyPage() {
 
         <h2>What is never public</h2>
         <p>
-          Your email. It stays in our records and never shows on your plot, your plot page, or any public list. The
+          Your email. It stays in our records and never shows on your home, your home page, or any public list. The
           same goes for a crew&apos;s invite key: it only travels in the link the crew shares itself.
         </p>
 
@@ -109,7 +110,7 @@ export default function PrivacyPage() {
         <h2>Cookies and your browser</h2>
         <p>
           Feltville sets only what it needs to work. If you arrive with a crew invite, your browser keeps the invite
-          key on your own device, so held plots can open for you. When you pay, you pay on Stripe&apos;s pages, and
+          key on your own device, so held homes can open for you. When you pay, you pay on Stripe&apos;s pages, and
           Stripe sets its own cookies there. We do not run ad trackers.
         </p>
 
@@ -121,12 +122,12 @@ export default function PrivacyPage() {
         </p>
 
         <h2>Kids</h2>
-        <p>Feltville is for people aged 13 and older. If you are under 13, please do not claim a plot or send a photo.</p>
+        <p>Feltville is for people aged 13 and older. If you are under 13, please do not claim a home or send a photo.</p>
 
         <h2>Your choices</h2>
         <p>
           You can ask us to show you what we hold about you, fix what is wrong, or delete it all. Deleting means your
-          claim, your photo, and your puppet come down, and your plot opens up for someone else. Email{" "}
+          claim, your photo, and your puppet come down, and your home opens up for someone else. Email{" "}
           <a href="mailto:hello@feltville.com">hello@feltville.com</a> and we will take care of it.
         </p>
 

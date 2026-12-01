@@ -49,7 +49,7 @@ function unavailable() {
 export async function GET(request) {
   const plotId = new URL(request.url).searchParams.get("plotId") || "";
   if (!PLOT_BY_ID[plotId]) {
-    return NextResponse.json({ error: "That plot does not exist in Feltville." }, { status: 400 });
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
   }
   if (!dbConfigured) {
     return NextResponse.json({ notes: [], count: 0, doorOpen: true, dbConnected: false });
@@ -86,7 +86,7 @@ export async function POST(request) {
 
   const plotId = String(body?.plotId || "");
   if (!PLOT_BY_ID[plotId]) {
-    return NextResponse.json({ error: "That plot does not exist in Feltville." }, { status: 400 });
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
   }
 
   const email = String(body?.email || "").trim().toLowerCase();

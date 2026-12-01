@@ -62,7 +62,7 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
               key={r.id}
               className={openable ? "directoryItem directoryItemClickable" : "directoryItem"}
               onClick={openable ? () => onOpenResident(r) : undefined}
-              title={openable ? "Open their plot page" : undefined}
+              title={openable ? "Open their home page" : undefined}
             >
               <span className="avatarDot" style={{ background: r.felt }} aria-hidden="true" />
               <div>
@@ -70,7 +70,7 @@ export default function Directory({ residents, founderOfById, onOpenResident }) 
                   {r.name}
                   {founderOf ? <span className="founderBadge">Founder, {founderOf}</span> : null}
                   {r.seed ? <span className="castBadge">Founding cast</span> : null}
-                  {hasLinks ? <span className="linksBadge">Links on their plot</span> : null}
+                  {hasLinks ? <span className="linksBadge">Links on their home</span> : null}
                 </div>
                 <div className="directoryAddr">
                   {r.address}, {zoneById(r.zoneId)?.name} · From {r.hometown}, {r.country}
