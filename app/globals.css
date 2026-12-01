@@ -212,6 +212,24 @@ body {
   max-width: 1080px; margin: 40px auto 0; padding: 24px 28px 40px;
   border-top: 1px solid var(--line); color: var(--muted); font-size: 14.5px;
 }
+.siteFooter a { color: var(--accent); }
+
+/* Legal pages: /privacy and /terms. One quiet column, plain words. */
+.legalPage { max-width: 760px; margin: 0 auto; padding: 36px 28px 56px; }
+.legalPage h1 { font-size: 36px; line-height: 1.15; margin: 0 0 6px; }
+.legalDate { color: var(--muted); margin: 0 0 24px; }
+.legalPage h2 { font-size: 21px; margin: 30px 0 8px; }
+.legalPage p { font-size: 16.5px; margin: 0 0 10px; }
+.legalPage ul { margin: 0 0 10px; padding-left: 22px; }
+.legalPage li { font-size: 16.5px; margin-bottom: 6px; }
+.legalPage a { color: var(--accent); }
+.legalFoot {
+  margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 14.5px;
+}
+@media (max-width: 640px) {
+  .legalPage { padding: 24px 16px 44px; }
+}
 
 .claimNotice {
   max-width: 1080px;

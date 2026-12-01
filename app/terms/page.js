@@ -1,0 +1,115 @@
+// Terms: feltville.com/terms.
+//
+// Written from what the code actually does. Plots are digital
+// items on an invented map. Payments run through Stripe Payment
+// Links, so Feltville never touches a card number. Public words
+// and links pass the published text filter, and adult and gambling
+// domains are blocked in cleanLinks. A block hold is 14 days
+// (lib/holds.js HOLD_DAYS) and claims no ownership of open plots.
+
+export const metadata = {
+  title: "Terms · Feltville",
+  description:
+    "The rules of the village in plain words: what a plot is, how paying works, the sign painter rules, and how crew holds work.",
+};
+
+export default function TermsPage() {
+  return (
+    <>
+      <header className="siteHeader">
+        <a href="/" className="brandHome" aria-label="Feltville home">
+          <img className="brandLockup" src="/brand/feltville-lockup-horizontal.svg" alt="Feltville" width="144" height="40" />
+        </a>
+        <nav>
+          <a href="/">Back to the village</a>
+        </nav>
+      </header>
+
+      <main className="legalPage">
+        <h1>Terms</h1>
+        <p className="legalDate">Last updated November 30, 2026</p>
+        <p>
+          These are the rules of the village, in plain words. By claiming a plot, you agree to them.
+        </p>
+
+        <h2>What a plot is</h2>
+        <p>
+          A Feltville plot is a digital spot in an invented village. It is a picture on a shared map, and a page of
+          your own. It is not real land and not real property. It has no cash value. It is not an investment, and we
+          make no promise that you can resell it or get any money back from it. You are buying a place in a made up
+          place, because it is fun and because your people are there.
+        </p>
+        <p>
+          The village itself is invented too. Its first residents, the founding cast, are made up neighbours, and the
+          site marks them as such.
+        </p>
+
+        <h2>Paying</h2>
+        <p>
+          Prices are in US dollars. You pay through Stripe. Feltville never sees or stores your card number. Stripe
+          handles the card, and Stripe&apos;s own terms cover that part.
+        </p>
+        <p>
+          A plot is a digital good, made for you. Once your puppet is made and your plot is claimed, we cannot unmake
+          it, so sales are final. If we fail to deliver your plot or your puppet, we refund what you paid. If a
+          payment goes wrong, email us and we will sort it out.
+        </p>
+
+        <h2>Your words and your links</h2>
+        <p>
+          The words, links, and media you post are yours. You keep your rights in them. By posting them in Feltville,
+          you give Feltville a licence to show them in the village: on the map, on your plot page, on your deed, and
+          on share cards. The licence lasts while your plot is live. If you ask us to delete your claim, the showing
+          stops.
+        </p>
+
+        <h2>The sign painter rules</h2>
+        <p>Public words and links follow simple rules:</p>
+        <ul>
+          <li>No hate and no slurs.</li>
+          <li>No scams, no spam, and no lies that take money.</li>
+          <li>No adult or gambling links.</li>
+          <li>No phone numbers, emails, or web addresses painted on signs. Put web links in your links, where they belong.</li>
+        </ul>
+        <p>
+          We check public words when you save them. We can refuse a sign or a link that breaks these rules, and we
+          can take one down later if it breaks them. If your words or links keep breaking the rules, we can remove
+          your claim.
+        </p>
+
+        <h2>Holds and crews</h2>
+        <p>
+          When three real claims land on one block, a resident on that block can hold its open plots for their crew
+          for 14 days. A hold is a courtesy window, not ownership of the unclaimed plots. Held plots are not yours
+          until your friends claim them, and only the crew&apos;s invite link can claim one while the hold runs. When
+          the 14 days end, or the block fills up, the hold ends, and any open plots go back on the open map for
+          anyone.
+        </p>
+
+        <h2>A young village</h2>
+        <p>
+          Feltville is young. Things may change, break, or close for a while. We keep your plots and puppets for as
+          long as Feltville runs, and we work to keep the village up. Features may change as the village grows. If
+          Feltville ever has to shut down for good, we will say so on the site first.
+        </p>
+
+        <h2>The limit, in plain words</h2>
+        <p>
+          Feltville is a small, fun project, offered as it is. If something goes wrong, we will try to fix it, and
+          our duty to you tops out at a refund of what you paid for the plot in question. Nothing in these terms takes
+          away rights the law gives you.
+        </p>
+
+        <h2>Talk to us</h2>
+        <p>
+          Questions about these terms: <a href="mailto:hello@feltville.com">hello@feltville.com</a>. That address
+          forwards to the person who runs Feltville, and a real person reads it.
+        </p>
+
+        <p className="legalFoot">
+          See also the <a href="/privacy">Privacy Policy</a>. <a href="/">Back to the village</a>.
+        </p>
+      </main>
+    </>
+  );
+}

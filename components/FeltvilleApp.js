@@ -227,6 +227,11 @@ export default function FeltvilleApp() {
     if (invite?.blockId && invite?.token) rememberHoldToken(invite.blockId, invite.token);
   }, [invite, rememberHoldToken]);
 
+  const residentByPlot = useMemo(
+    () => Object.fromEntries(residents.map((r) => [r.plotId, r])),
+    [residents]
+  );
+
   // A block invite lands the friend on the block itself: once the
   // register has loaded, open the first open plot there.
   useEffect(() => {
@@ -261,11 +266,6 @@ export default function FeltvilleApp() {
     setNearPlotId(plot.id);
     document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
   }, [pendingPlotId, claimsLoaded]);
-
-  const residentByPlot = useMemo(
-    () => Object.fromEntries(residents.map((r) => [r.plotId, r])),
-    [residents]
-  );
 
   // Felt faces, assigned exactly as the map assigns them, so a
   // resident wears the same face on their card as on their plot.
@@ -626,6 +626,9 @@ export default function FeltvilleApp() {
             <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
               {claimBusy ? "Saving your claim..." : "Claim this plot"}
             </button>
+            <p className="placeholderNote">
+              By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+            </p>
             {selectedPlot.prestige && !checkoutUrl ? (
               <p className="placeholderNote">
                 You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken and the home
@@ -873,6 +876,9 @@ export default function FeltvilleApp() {
       <footer className="siteFooter">
         <p>Feltville. A global village of puppets. An invented place, drawn once and lived in by everyone.</p>
         <p>The first residents on this map are the founding cast. They are neighbours, not sales. The Census never counts them as paying customers.</p>
+        <p>
+          <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a>
+        </p>
       </footer>
     </main>
   );
