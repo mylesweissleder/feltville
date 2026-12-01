@@ -338,41 +338,133 @@ function placePrestigeLabels(plots) {
   return result;
 }
 
-// A resident's sign, drawn over their face at street level. The
-// board is sized to its words, and the post runs from the board
-// down to the face. Level staggers neighbouring signs so a street
-// does not become a wall of boards.
-function signTextFor(resident) {
-  const msg = resident.globalMessage || "";
-  return msg.length > 24 ? msg.slice(0, 23) + "…" : msg;
+// Signs at street level. A dense street cannot carry a full board
+// over every face, so only a few boards open at once: the selected
+// resident's, the hovered resident's, and up to AMBIENT_BOARDS
+// nearest neighbours whose boards win a clear spot. Everyone else
+// with a message gets a small stub, a short pill with a quote mark
+// and the first few words, on a three level stagger. A stub is
+// a peek: tapping it (or the face) selects the resident, which
+// opens the full board and the card. An open board wraps its words
+// over at most two lines and never cuts a word in half; the whole
+// message always lives on the resident's card.
+const AMBIENT_BOARDS = 3;
+const SIGN_CHAR_W = 6.1; // per character at font size 10
+const SIGN_MAX_W = 248;
+const STUB_CHAR_W = 4.6; // per character at font size 8.5
+
+function wrapSignLines(message, firstName) {
+  const words = String(message || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const full = words.join(" ");
+  if (full.length <= 30) return [full];
+  const maxChars = Math.floor((SIGN_MAX_W - 20) / SIGN_CHAR_W);
+  const wrap = (perLine) => {
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const next = line ? line + " " + w : w;
+      if (line && next.length > perLine) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = next;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  };
+  const longest = Math.max(...words.map((w) => w.length));
+  let lines = wrap(Math.min(maxChars, Math.max(20, Math.ceil(full.length / 2), longest)));
+  if (lines.length > 2) lines = wrap(maxChars);
+  if (lines.length > 2) {
+    // Too long even for a wide board. Keep whole words on line two
+    // and close with the resident's name, never a cut word.
+    const first = lines[0];
+    const used = first.split(" ").length;
+    let second = "";
+    for (const w of words.slice(used)) {
+      const cand = second ? second + " " + w : w;
+      if ((cand + " · " + firstName).length <= maxChars) second = cand;
+      else break;
+    }
+    lines = second ? [first, second + " · " + firstName] : [first, firstName];
+  }
+  return lines;
 }
-function signWidth(text) {
-  return Math.min(176, Math.max(46, text.length * 6.6 + 20));
+
+function boardDims(lines) {
+  const longest = Math.max(...lines.map((l) => l.length));
+  return {
+    w: Math.min(300, Math.max(46, longest * SIGN_CHAR_W + 20)),
+    h: lines.length * 13 + 11,
+  };
 }
-function Sign({ resident, level = 0, faceR = 16 }) {
-  const text = signTextFor(resident);
-  if (!text) return null;
-  const w = signWidth(text);
-  const cy = -(faceR + 30 + level * 24);
+
+function stubTextFor(message) {
+  const words = String(message || "").trim().split(/\s+/).filter(Boolean);
+  let t = "";
+  for (const w of words.slice(0, 3)) {
+    const next = t ? t + " " + w : w;
+    if (next.length > 16) break;
+    t = next;
+  }
+  return t;
+}
+function stubWidth(label) {
+  return Math.max(20, label.length * STUB_CHAR_W + 11);
+}
+
+// A full sign board: post up from the face, words wrapped over one
+// or two lines. Level staggers neighbouring boards.
+function SignBoard({ lines, w, h, level = 0, faceR = 16 }) {
+  const bottom = -(faceR + 6 + level * 52);
+  const top = bottom - h;
+  const firstBase = top + (h - (lines.length - 1) * 13) / 2 + 3.5;
   return (
     <g>
-      <rect x="-1.5" y={cy + 12} width="3" height={-faceR + 4 - (cy + 12)} fill="#7a5230" />
-      <rect x={-w / 2} y={cy - 12} width={w} height="24" rx="4" fill="#fdf6e3" stroke="#7a5230" strokeWidth="1.4" />
-      <text x="0" y={cy + 3.5} textAnchor="middle" fontSize="10" fill="#3a2a20">
-        {text}
+      <rect x="-1.5" y={bottom} width="3" height={-faceR + 2 - bottom} fill="#7a5230" />
+      <rect x={-w / 2} y={top} width={w} height={h} rx="4" fill="#fdf6e3" stroke="#7a5230" strokeWidth="1.4" />
+      <text x="0" y={firstBase} textAnchor="middle" fontSize="10" fill="#3a2a20">
+        {lines.map((line, i) => (
+          <tspan key={i} x="0" dy={i === 0 ? 0 : 13}>
+            {line}
+          </tspan>
+        ))}
       </text>
     </g>
   );
 }
 
-// Sign placement at street level: greedy, in plot order, two levels.
-// A sign whose board would hit an already placed board at both
-// levels stays down; its words still live on the resident's card,
-// the Directory, and the deed.
-function placeSigns(plots, residentByPlot) {
+// A collapsed sign stub: a small pill on a short post, quote mark
+// first, then the opening words. Tapping it selects the resident.
+function SignStub({ label, w, level = 0, faceR = 16 }) {
+  const bottom = -(faceR + 4 + level * 21);
+  const top = bottom - 15;
+  return (
+    <g>
+      <rect x="-1" y={bottom} width="2" height={-faceR + 1 - bottom} fill="#7a5230" />
+      <rect x={-w / 2} y={top} width={w} height="15" rx="7.5" fill="#fdf6e3" stroke="#7a5230" strokeWidth="1.1" />
+      <text x="0" y={top + 11} textAnchor="middle" fontSize="8.5" fill="#3a2a20">
+        {label}
+      </text>
+    </g>
+  );
+}
+
+// Sign placement at street level. Forced boards (selected, near,
+// hovered) place first and always show. Ambient boards go to the
+// nearest remaining sign holders in view, up to AMBIENT_BOARDS, and
+// only where a board fits without hitting another board or stub.
+// Stubs fill the rest, three levels, same rule. Placement prefers the
+// level that covers the fewest other faces. A sign with no clear
+// spot at either level stays down; its words still live on the
+// resident's card, the Directory, and the deed.
+function placeSigns(plots, residentByPlot, focus) {
+  const { selectedPlotId, nearPlotId, hoverPlotId, anchor, viewport } = focus;
   const placed = [];
   // At street level a prestige name sits under its marker; keep
-  // sign boards out of that spot.
+  // signs out of that spot.
   for (const plot of plots) {
     if (!plot.prestige) continue;
     const lines = splitLabel(plot.prestige);
@@ -382,21 +474,74 @@ function placeSigns(plots, residentByPlot) {
   }
   const result = {};
   const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  for (const plot of plots) {
-    const resident = residentByPlot[plot.id];
-    if (!resident || !resident.hasSign || !resident.globalMessage) continue;
-    const w = signWidth(signTextFor(resident));
-    let done = false;
-    for (const level of [0, 1]) {
-      const cy = plot.y - (16 + 30 + level * 24);
-      const box = { x: plot.x - w / 2, y: cy - 12, w, h: 24 };
-      if (placed.some((b) => overlap(box, b))) continue;
-      placed.push(box);
-      result[plot.id] = level;
-      done = true;
-      break;
+  const faceCost = (box, selfId) => {
+    let cost = 0;
+    for (const p of plots) {
+      if (p.id === selfId) continue;
+      const nx = Math.max(box.x, Math.min(p.x, box.x + box.w));
+      const ny = Math.max(box.y, Math.min(p.y, box.y + box.h));
+      if (Math.hypot(p.x - nx, p.y - ny) < 14) cost++;
     }
-    if (!done) result[plot.id] = -1;
+    return cost;
+  };
+  const pickLevel = (plot, makeBox, forced, levels = [0, 1]) => {
+    let best = null;
+    for (const level of levels) {
+      const box = makeBox(level);
+      const cand = { level, box, hard: placed.some((b) => overlap(box, b)), cost: faceCost(box, plot.id) };
+      if (!best || (best.hard && !cand.hard) || (best.hard === cand.hard && cand.cost < best.cost)) best = cand;
+    }
+    if (best.hard && !forced) return null;
+    placed.push(best.box);
+    return best.level;
+  };
+  const boardBox = (plot, w, h, level) => {
+    const bottom = plot.y - 16 - 6 - level * 52;
+    return { x: plot.x - w / 2, y: bottom - h, w, h };
+  };
+  const stubBox = (plot, w, level) => {
+    const bottom = plot.y - 16 - 4 - level * 21;
+    return { x: plot.x - w / 2, y: bottom - 15, w, h: 15 };
+  };
+  const signHolders = plots.filter((plot) => {
+    const r = residentByPlot[plot.id];
+    return r && r.hasSign && r.globalMessage;
+  });
+  const placeBoard = (plot, forced) => {
+    const resident = residentByPlot[plot.id];
+    const lines = wrapSignLines(resident.globalMessage, (resident.name || "").split(" ")[0] || "Resident");
+    const { w, h } = boardDims(lines);
+    const level = pickLevel(plot, (lv) => boardBox(plot, w, h, lv), forced);
+    if (level === null) return false;
+    result[plot.id] = { kind: "board", level, lines, w, h };
+    return true;
+  };
+
+  const forcedIds = [...new Set([selectedPlotId, nearPlotId, hoverPlotId].filter(Boolean))];
+  for (const id of forcedIds) {
+    const plot = plots.find((p) => p.id === id);
+    if (plot && residentByPlot[id]?.hasSign && residentByPlot[id]?.globalMessage) placeBoard(plot, true);
+  }
+
+  const inView = (p) => p.x >= viewport.x0 && p.x <= viewport.x1 && p.y >= viewport.y0 && p.y <= viewport.y1;
+  const ambient = signHolders
+    .filter((p) => !result[p.id] && !forcedIds.includes(p.id) && inView(p))
+    .sort((a, b) => Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y));
+  let boards = 0;
+  for (const plot of ambient) {
+    if (boards >= AMBIENT_BOARDS) break;
+    if (placeBoard(plot, false)) boards++;
+  }
+
+  for (const plot of signHolders) {
+    if (result[plot.id]) continue;
+    const stubText = stubTextFor(residentByPlot[plot.id].globalMessage);
+    const label = stubText ? "“ " + stubText : "“";
+    const w = stubWidth(label);
+    // Stubs get a third, higher level: they are small, and a tall
+    // post beats no sign at all on a crowded street.
+    const level = pickLevel(plot, (lv) => stubBox(plot, w, lv), false, [0, 1, 2]);
+    if (level !== null) result[plot.id] = { kind: "stub", level, label, w };
   }
   return result;
 }
@@ -424,11 +569,32 @@ function FaceMarker({ src, ring, ringWidth = 1.4 }) {
 
 export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, holdByPlot = {} }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
+  const [hoverPlotId, setHoverPlotId] = useState(null);
   const drag = useRef(null);
   const svgRef = useRef(null);
 
   const terrain = useMemo(() => buildTerrain(plots), [plots]);
-  const signLevels = useMemo(() => placeSigns(plots, residentByPlot), [plots, residentByPlot]);
+  // Sign placement keys off the selected plot when there is one,
+  // else the view centre, quantised so small pans do not reshuffle
+  // which boards are open.
+  const selectedPlotObj = plots.find((p) => p.id === selectedPlotId) || null;
+  const anchorX = selectedPlotObj ? selectedPlotObj.x : Math.round(((600 - view.x) / view.k) / 80) * 80;
+  const anchorY = selectedPlotObj ? selectedPlotObj.y : Math.round(((400 - view.y) / view.k) / 80) * 80;
+  const vpX0 = Math.floor(((0 - view.x) / view.k - 160) / 80) * 80;
+  const vpY0 = Math.floor(((0 - view.y) / view.k - 160) / 80) * 80;
+  const vpX1 = Math.ceil(((1200 - view.x) / view.k + 160) / 80) * 80;
+  const vpY1 = Math.ceil(((800 - view.y) / view.k + 160) / 80) * 80;
+  const signPlace = useMemo(
+    () =>
+      placeSigns(plots, residentByPlot, {
+        selectedPlotId,
+        nearPlotId,
+        hoverPlotId,
+        anchor: { x: anchorX, y: anchorY },
+        viewport: { x0: vpX0, y0: vpY0, x1: vpX1, y1: vpY1 },
+      }),
+    [plots, residentByPlot, selectedPlotId, nearPlotId, hoverPlotId, anchorX, anchorY, vpX0, vpY0, vpX1, vpY1]
+  );
   const prestigeLabels = useMemo(() => placePrestigeLabels(plots), [plots]);
   const faceByResident = useMemo(() => {
     const plotById = Object.fromEntries(plots.map((p) => [p.id, p]));
@@ -736,8 +902,15 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
             const isSelected = plot.id === selectedPlotId;
             const isNear = plot.id === nearPlotId;
             const src = resident.puppetImageUrl || FACES[faceByResident[resident.id] ?? 0];
+            const sign = showSigns && resident.hasSign ? signPlace[plot.id] : null;
             return (
-              <g key={plot.id} onClick={() => onSelectPlot(plot)} style={{ cursor: "pointer" }}>
+              <g
+                key={plot.id}
+                onClick={() => onSelectPlot(plot)}
+                onMouseEnter={() => setHoverPlotId(plot.id)}
+                onMouseLeave={() => setHoverPlotId((h) => (h === plot.id ? null : h))}
+                style={{ cursor: "pointer" }}
+              >
                 {isNear || isSelected ? (
                   <circle cx={plot.x} cy={plot.y} r={faceR + 5} fill="none" stroke="#b4552d" strokeWidth="2.6" />
                 ) : null}
@@ -748,9 +921,13 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
                     ringWidth={plot.prestige ? 2 : 1.4}
                   />
                 </g>
-                {showSigns && resident.hasSign && (signLevels[plot.id] >= 0 || isSelected || isNear) ? (
+                {sign ? (
                   <g transform={`translate(${plot.x} ${plot.y})`}>
-                    <Sign resident={resident} faceR={faceR} level={signLevels[plot.id] >= 0 ? signLevels[plot.id] : 1} />
+                    {sign.kind === "board" ? (
+                      <SignBoard lines={sign.lines} w={sign.w} h={sign.h} level={sign.level} faceR={faceR} />
+                    ) : (
+                      <SignStub label={sign.label} w={sign.w} level={sign.level} faceR={faceR} />
+                    )}
                   </g>
                 ) : null}
                 <title>{`${resident.name}, ${plot.number} ${plot.street}`}</title>
@@ -804,8 +981,9 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
         </g>
       </svg>
       <p className="mapHint">
-        Drag to wander. Zoom in close to see faces, signs, and prices. Pale dashed tiles are open plots. Gold tiles are
-        Prestige homes. Rust tinted tiles are held for a crew, and need their invite link.
+        Drag to wander. Zoom in close to see faces, signs, and prices. A small sign is a short peek: tap it to read the
+        whole message and open the card. Pale dashed tiles are open plots. Gold tiles are Prestige homes. Rust tinted
+        tiles are held for a crew, and need their invite link.
       </p>
     </div>
   );
