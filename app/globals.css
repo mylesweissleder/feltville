@@ -1,0 +1,176 @@
+:root {
+  --bg: #faf6ef;
+  --surface: #fffdf6;
+  --ink: #26221c;
+  --muted: #6f6455;
+  --line: #ddd2bd;
+  --accent: #b4552d;
+  --accent-ink: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "DM Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.siteHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+.wordmark { font-size: 22px; font-weight: 700; letter-spacing: 0.2px; }
+.siteHeader nav { display: flex; gap: 18px; }
+.siteHeader nav a { color: var(--ink); text-decoration: none; font-size: 15px; }
+.siteHeader nav a:hover { color: var(--accent); }
+
+.hero { padding: 56px 28px 8px; max-width: 880px; margin: 0 auto; text-align: left; }
+.eyebrow { color: var(--accent); font-weight: 600; margin: 0 0 10px; }
+.hero h1 { font-size: 44px; line-height: 1.12; margin: 0 0 16px; font-weight: 700; }
+.heroSub { font-size: 19px; color: var(--ink); margin: 0 0 12px; }
+.heroSteps { font-weight: 600; margin: 0 0 6px; }
+.heroPrice { color: var(--muted); margin: 0; }
+
+.inviteBanner {
+  max-width: 880px;
+  margin: 20px auto 0;
+  padding: 12px 16px;
+  background: #f6e8dc;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+
+.section { max-width: 1080px; margin: 0 auto; padding: 40px 28px 8px; }
+.section h2 { font-size: 28px; margin: 0 0 8px; }
+.sectionLede { color: var(--muted); max-width: 720px; margin: 0 0 18px; }
+
+.mapWrap { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.mapToolbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+}
+.zoneChips, .zoomBtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 5px 12px; font-size: 13.5px; cursor: pointer;
+  transition: background 150ms, color 150ms;
+}
+.chip:hover { border-color: var(--accent); }
+.chipActive { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.zoomBtns button {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
+  padding: 5px 12px; cursor: pointer; font-size: 14px;
+}
+.villageSvg { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; }
+.mapHint { padding: 10px 14px; color: var(--muted); font-size: 14px; margin: 0; border-top: 1px solid var(--line); }
+
+.claimPanel {
+  margin-top: 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); padding: 18px 20px;
+}
+.claimPanel h3 { margin: 0 0 6px; }
+.claimBtn {
+  background: var(--accent); color: var(--accent-ink); border: none; border-radius: 8px;
+  padding: 10px 18px; font-size: 15.5px; font-weight: 600; cursor: pointer;
+}
+.claimBtn:hover { opacity: 0.92; }
+.placeholderNote { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; }
+.residentSign { font-size: 18px; font-weight: 600; }
+
+.deedWrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 760px) { .deedWrap { grid-template-columns: 1fr; } }
+.deed, .shareCard {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 18px 20px;
+}
+.deed { border-style: dashed; }
+.deedEyebrow { color: var(--accent); font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+.deed h3 { margin: 0 0 6px; }
+.deedMessage { font-weight: 600; }
+.shareSvg { width: 150px; height: auto; display: block; margin: 0 auto; }
+
+.builder { display: grid; gap: 18px; }
+.builderStep { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 18px 20px; }
+.builderStep h3 { margin: 0 0 12px; }
+.messageStep { border-color: var(--accent); }
+.messageHeadline { font-size: 24px; }
+.field { display: block; margin: 10px 0; }
+.field span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+.field input {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 15.5px; background: #fff; color: var(--ink);
+}
+.charCount { font-size: 12.5px !important; }
+.echoNote { color: var(--muted); font-size: 14.5px; }
+.chipRow { margin: 10px 0; }
+.chipLabel { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 5px; }
+.chipSet { display: flex; gap: 6px; flex-wrap: wrap; }
+.previewBox { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.previewSvg { width: 150px; height: auto; }
+.previewCaption { color: var(--muted); max-width: 480px; margin: 0; font-size: 14.5px; }
+.tierCards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+@media (max-width: 640px) { .tierCards { grid-template-columns: 1fr; } }
+.tierCard {
+  text-align: left; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  padding: 14px 16px; cursor: pointer; display: grid; gap: 4px; font-size: 15px;
+}
+.tierCard span { color: var(--muted); font-size: 14px; }
+.tierActive { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.censusStats { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 14px; }
+.stat strong { display: block; font-size: 30px; }
+.stat span { color: var(--muted); font-size: 14px; }
+.censusMessage { font-size: 18px; font-weight: 600; }
+.censusFrom { font-weight: 400; color: var(--muted); font-size: 15px; }
+.censusZones { list-style: none; padding: 0; margin: 0 0 12px; }
+.censusZones li {
+  display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid var(--line);
+}
+.censusScarcity { color: var(--muted); }
+
+.directoryHead { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.directorySearch {
+  flex: 1; min-width: 240px; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 15.5px; background: #fff;
+}
+.directoryCount { color: var(--muted); }
+.directoryList { list-style: none; padding: 0; margin: 0; }
+.directoryItem {
+  display: flex; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); align-items: flex-start;
+}
+.avatarDot { width: 18px; height: 18px; border-radius: 50%; margin-top: 4px; flex: none; border: 1px solid var(--line); }
+.directoryName { font-weight: 600; }
+.founderBadge {
+  margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px;
+}
+.directoryAddr { color: var(--muted); font-size: 14px; }
+.directoryMessage { font-size: 15px; margin-top: 2px; }
+.showMore {
+  margin-top: 14px; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 8px; padding: 9px 16px; cursor: pointer; font-size: 15px;
+}
+
+.priceList { list-style: none; padding: 0; margin: 0 0 14px; }
+.priceList li {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 8px 2px; border-bottom: 1px solid var(--line);
+}
+
+.siteFooter {
+  max-width: 1080px; margin: 40px auto 0; padding: 24px 28px 40px;
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 14.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
