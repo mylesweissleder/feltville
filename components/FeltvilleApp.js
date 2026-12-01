@@ -8,10 +8,19 @@ import Builder from "./Builder";
 import Directory from "./Directory";
 import Census from "./Census";
 import Puppet from "./Puppet";
+import CrewShotPanel from "./CrewShot";
 
 const DEFAULT_DRAFT = {
   name: "",
   hometown: "",
+  email: "",
+  usePhoto: true,
+  photoUrl: "",
+  photoName: "",
+  puppetized: false,
+  previewEmail: "",
+  previewsUsed: 0,
+  rerollsUsed: 0,
   felt: "#c96f4a",
   hair: "curls",
   hairColor: "#3a2a20",
@@ -88,6 +97,9 @@ export default function FeltvilleApp() {
   };
 
   const inviteLink = claim ? `${origin}/?near=${claim.plot.id}` : "";
+  const claimBlockComplete = claim?.plot?.block
+    ? PLOTS.filter((p) => p.block === claim.plot.block).every((p) => residentByPlot[p.id])
+    : false;
 
   return (
     <main>
@@ -109,7 +121,7 @@ export default function FeltvilleApp() {
           address, with your people living next to you, and a sign over your puppet carrying your message to the world.
         </p>
         <p className="heroSteps">Pick your geography. Build your puppet. Claim your plot.</p>
-        <p className="heroPrice">The puppet is free. The land is what you pay for, from $1 at the desert edge to $25 on Park Avenue.</p>
+        <p className="heroPrice">The puppet is free. The land is what you pay for, from $1 at the desert edge to $25 on Park Avenue, and one Castle on the Hill at $1,000.</p>
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
@@ -134,8 +146,15 @@ export default function FeltvilleApp() {
         {selectedPlot && !selectedResident ? (
           <div className="claimPanel">
             <h3>
+              {selectedPlot.prestige ? `${selectedPlot.prestige}, ` : ""}
               {selectedPlot.number} {selectedPlot.street}, {zoneById(selectedPlot.zoneId)?.name}
             </h3>
+            {selectedPlot.prestige ? (
+              <p className="prestigeNote">
+                A Prestige property: one of one, the largest kind of plot on the map, with the landmark vignette and a gold
+                deed. When it goes, it goes forever.
+              </p>
+            ) : null}
             <p>
               Plot price ${selectedPlot.price}.{" "}
               {draft.tier === "full"
@@ -145,7 +164,14 @@ export default function FeltvilleApp() {
             <button type="button" className="claimBtn" onClick={doClaim}>
               Claim this plot, preview
             </button>
-            <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
+            {selectedPlot.prestige && !checkoutUrl ? (
+              <p className="placeholderNote">
+                Prestige checkout links are not live yet, so a claim here is a preview only: no payment is taken and the
+                property is not reserved. The standard plot links below are live.
+              </p>
+            ) : (
+              <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
+            )}
             {checkoutUrl ? <p className="placeholderNote">Checkout: {checkoutUrl}</p> : null}
           </div>
         ) : null}
@@ -155,6 +181,9 @@ export default function FeltvilleApp() {
             <h3>
               {selectedResident.name} lives here, {selectedPlot.number} {selectedPlot.street}
             </h3>
+            {selectedPlot.prestige ? (
+              <p className="prestigeNote">{selectedPlot.prestige}. One of one, and it has its resident.</p>
+            ) : null}
             <p>
               From {selectedResident.hometown}
               {selectedResident.country ? `, ${selectedResident.country}` : ""}. Prop: {selectedResident.prop}. Wearing a{" "}
@@ -169,13 +198,24 @@ export default function FeltvilleApp() {
         ) : null}
 
         {claim ? (
+          <>
           <div className="deedWrap">
-            <div className="deed">
-              <p className="deedEyebrow">Feltville deed, preview claim, no payment taken</p>
+            <div className={claim.plot.prestige ? "deed deedGold" : "deed"}>
+              <p className="deedEyebrow">
+                {claim.plot.prestige
+                  ? `Feltville gold deed, ${claim.plot.prestige}, preview claim, no payment taken`
+                  : "Feltville deed, preview claim, no payment taken"}
+              </p>
               <h3>{claim.resident.name}</h3>
               <p>
                 From {claim.resident.hometown}. Now living at {claim.resident.address}, {zoneById(claim.plot.zoneId)?.name}.
               </p>
+              {claim.plot.prestige ? (
+                <p className="prestigeNote">
+                  {claim.plot.prestige}: one of one in all of Feltville, claimed at ${claim.plot.price} with the landmark
+                  vignette included.
+                </p>
+              ) : null}
               <p>
                 Plot {claim.plot.id} · ${claim.total} · {claim.resident.hasSign ? "With dress up kit and sign" : "Plot only"}
               </p>
@@ -208,6 +248,11 @@ export default function FeltvilleApp() {
               <p className="placeholderNote">When three neighbours move in next to you, you earn Founder of the Block status. Status, never cash.</p>
             </div>
           </div>
+          <CrewShotPanel
+            variant={claimBlockComplete ? "block" : "commission"}
+            blockName={claimBlockComplete ? claim.plot.block : null}
+          />
+          </>
         ) : null}
       </section>
 
@@ -251,6 +296,11 @@ export default function FeltvilleApp() {
         <p className="sectionLede">
           The $5 tier adds the full dress up kit and the sign with your global message. A crew that claims every plot on one
           block gets the block banner. Gift a plot for $5 and the recipient gets the reveal link and builds their own puppet.
+        </p>
+        <p className="sectionLede">
+          Above every tier sits Prestige: ten one of one named properties at fixed prices, from The Oasis in Barstow at $100
+          to The Castle on the Hill at $1,000. Each includes the largest plots on the map, a landmark vignette, and a gold
+          deed. None of the ten is ever seeded, all ten open for buyers.
         </p>
       </section>
 

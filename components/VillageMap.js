@@ -127,16 +127,56 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
             const resident = residentByPlot[plot.id];
             const isSelected = plot.id === selectedPlotId;
             const isNear = plot.id === nearPlotId;
+            // Prestige plots carry their name at every zoom, widest
+            // included, ringed or stroked in gold.
+            const prestigeLabel = plot.prestige ? (
+              <text
+                x={plot.x}
+                y={plot.y + 30}
+                textAnchor="middle"
+                fontSize="11.5"
+                fontWeight="700"
+                fill="#7a5b12"
+                style={{ paintOrder: "stroke", stroke: "#fdf6dd", strokeWidth: 3.5 }}
+              >
+                {plot.prestige}
+              </text>
+            ) : null;
             if (resident) {
               return (
                 <g key={plot.id} onClick={() => onSelectPlot(plot)} style={{ cursor: "pointer" }}>
                   {isNear ? <circle cx={plot.x} cy={plot.y} r="30" fill="none" stroke="#b4552d" strokeWidth="3" /> : null}
+                  {plot.prestige ? (
+                    <circle cx={plot.x} cy={plot.y - 8} r={lod === "full" ? 20 : 12} fill="none" stroke="#c9a227" strokeWidth="2.6" />
+                  ) : null}
                   {lod === "full" ? (
                     <Puppet resident={resident} x={plot.x} y={plot.y} s={0.62} showSign={showSigns} />
                   ) : (
-                    <circle cx={plot.x} cy={plot.y - 8} r="7" fill={resident.felt} stroke="#fff8ea" strokeWidth="1.6" />
+                    <circle cx={plot.x} cy={plot.y - 8} r={plot.prestige ? 9.5 : 7} fill={resident.felt} stroke={plot.prestige ? "#c9a227" : "#fff8ea"} strokeWidth={plot.prestige ? 2.2 : 1.6} />
                   )}
+                  {prestigeLabel}
                   <title>{`${resident.name}, ${plot.number} ${plot.street}`}</title>
+                </g>
+              );
+            }
+            if (plot.prestige) {
+              return (
+                <g key={plot.id} onClick={() => onSelectPlot(plot)} style={{ cursor: "pointer" }}>
+                  <rect
+                    x={plot.x - 16}
+                    y={plot.y - 16}
+                    width="32"
+                    height="32"
+                    rx="7"
+                    fill={isSelected ? "#c9a227" : "#f7e7bd"}
+                    stroke={isNear ? "#b4552d" : "#c9a227"}
+                    strokeWidth={isSelected || isNear ? 3 : 2.4}
+                  />
+                  <text x={plot.x} y={plot.y + 4.5} textAnchor="middle" fontSize="11.5" fontWeight="700" fill={isSelected ? "#fff" : "#7a5b12"}>
+                    ${plot.price}
+                  </text>
+                  {prestigeLabel}
+                  <title>{`${plot.prestige}, one of one, ${plot.number} ${plot.street}, $${plot.price}`}</title>
                 </g>
               );
             }

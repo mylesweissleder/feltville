@@ -166,6 +166,40 @@ body {
   padding: 8px 2px; border-bottom: 1px solid var(--line);
 }
 
+.deedGold {
+  border: 1.5px solid #c9a227; border-style: solid; background: #fdf6dd;
+  box-shadow: 0 0 0 1px #c9a227;
+}
+.prestigeNote { color: #7a5b12; font-weight: 600; }
+
+.photoPreview {
+  width: 150px; height: 150px; object-fit: cover; border-radius: 12px;
+  border: 2px dashed var(--accent);
+  filter: sepia(0.35) saturate(1.25) contrast(1.02);
+}
+.gateNote { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; max-width: 560px; }
+.textBtn {
+  background: none; border: none; color: var(--accent); font-weight: 600;
+  font-size: 14.5px; cursor: pointer; padding: 6px 0; margin-top: 8px;
+}
+.textBtn:hover { text-decoration: underline; }
+.rerollBtn {
+  margin-top: 10px; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14.5px; font-weight: 600;
+}
+.rerollBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+.claimBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.censusPrestige { font-size: 16.5px; font-weight: 600; color: #7a5b12; }
+
+.crewPanel {
+  margin-top: 16px; border: 1px solid var(--line); border-left: 4px solid #c9a227;
+  border-radius: 12px; background: var(--surface); padding: 16px 20px;
+}
+.crewPanel h3 { margin: 0 0 6px; }
+.crewPanel p { margin: 0 0 6px; max-width: 720px; }
+.crewNote { color: var(--muted); font-size: 13.5px; margin: 0; }
+
 .siteFooter {
   max-width: 1080px; margin: 40px auto 0; padding: 24px 28px 40px;
   border-top: 1px solid var(--line); color: var(--muted); font-size: 14.5px;

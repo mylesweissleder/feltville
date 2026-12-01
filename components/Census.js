@@ -8,7 +8,9 @@ import { ZONES } from "../lib/village";
 // are left. There is deliberately no global goal denominator here.
 export default function Census({ plots, residents, residentByPlot }) {
   const messengers = useMemo(() => residents.filter((r) => r.globalMessage), [residents]);
+  const prestige = useMemo(() => plots.filter((p) => p.prestige), [plots]);
   const [msgIdx, setMsgIdx] = useState(0);
+  const [prestigeIdx, setPrestigeIdx] = useState(0);
 
   useEffect(() => {
     if (messengers.length < 2) return;
@@ -16,12 +18,20 @@ export default function Census({ plots, residents, residentByPlot }) {
     return () => clearInterval(t);
   }, [messengers.length]);
 
+  useEffect(() => {
+    if (prestige.length < 2) return;
+    const t = setInterval(() => setPrestigeIdx((i) => (i + 1) % prestige.length), 5000);
+    return () => clearInterval(t);
+  }, [prestige.length]);
+
   const countries = new Set(residents.map((r) => r.country)).size;
   const hometowns = new Set(residents.map((r) => r.hometown.toLowerCase())).size;
-  const pa = plots.filter((p) => p.zoneId === "downtown" && p.price >= 15);
-  const wf = plots.filter((p) => p.zoneId === "harbour" && p.price >= 15);
+  const pa = plots.filter((p) => p.zoneId === "downtown" && p.price >= 15 && !p.prestige);
+  const wf = plots.filter((p) => p.zoneId === "harbour" && p.price >= 15 && !p.prestige);
   const openCount = (list) => list.filter((p) => !residentByPlot[p.id]).length;
   const current = messengers[msgIdx % Math.max(messengers.length, 1)];
+  const prestigeNow = prestige[prestigeIdx % Math.max(prestige.length, 1)];
+  const prestigeResident = prestigeNow ? residentByPlot[prestigeNow.id] : null;
 
   return (
     <div className="census">
@@ -35,6 +45,15 @@ export default function Census({ plots, residents, residentByPlot }) {
       {current ? (
         <p className="censusMessage">
           Messages to the world: &ldquo;{current.globalMessage}&rdquo; <span className="censusFrom">, {current.name}, {current.address}</span>
+        </p>
+      ) : null}
+
+      {prestigeNow ? (
+        <p className="censusPrestige">
+          Prestige watch:{" "}
+          {prestigeResident
+            ? `${prestigeNow.prestige} is home to ${prestigeResident.name}. One of one, gone for good.`
+            : `${prestigeNow.prestige}: still available, $${prestigeNow.price}. One of one, and when it goes, it goes forever.`}
         </p>
       ) : null}
 
