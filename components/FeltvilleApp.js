@@ -360,15 +360,20 @@ export default function FeltvilleApp() {
   };
 
   const inviteLink = claim ? `${origin}/?near=${claim.plot.id}` : "";
-  const plotLink = claim ? `${origin}/?plot=${claim.plot.id}` : "";
+  // The plot link is the shareable /p/<plotId> route: it carries the
+  // resident's own OG card into every share, and lands humans in the
+  // village on this plot. The deed shows it and the QR encodes it.
+  const plotLink = claim ? `${origin}/p/${claim.plot.id}` : "";
   const claimBlockComplete = claim?.plot?.block
     ? PLOTS.filter((p) => p.block === claim.plot.block).every((p) => residentByPlot[p.id])
     : false;
 
   return (
-    <main>
+    <main id="top">
       <header className="siteHeader">
-        <span className="wordmark">Feltville</span>
+        <a href="#top" className="brandHome" aria-label="Feltville home">
+          <img className="brandLockup" src="/brand/feltville-lockup-horizontal.svg" alt="Feltville" width="144" height="40" />
+        </a>
         <nav>
           <a href="#map">Map</a>
           <a href="#build">Build your puppet</a>
@@ -505,8 +510,9 @@ export default function FeltvilleApp() {
                 <>
                   <PlotQr value={plotLink} />
                   <p className="placeholderNote">
-                    That link and its QR code open the map right on your plot, with your page showing. Stick it in your
-                    social profiles and let people come visit.
+                    That link and its QR code open the map right on your plot, with your page showing. Anywhere you
+                    share it, the preview card shows your puppet and your plot. Stick it in your social profiles and
+                    let people come visit.
                   </p>
                 </>
               ) : (
