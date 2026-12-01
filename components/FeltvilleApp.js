@@ -723,6 +723,7 @@ export default function FeltvilleApp() {
         </p>
         <p className="heroSteps">Pick your geography. Build your puppet. Claim your plot.</p>
         <p className="heroPrice">Your puppet is free. You pay for the land. Plots run from $1 at the desert edge to $25 on Park Avenue. The Castle on the Hill is $1,000.</p>
+        <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
@@ -1203,6 +1204,7 @@ export default function FeltvilleApp() {
       </section>
 
       <footer className="siteFooter">
+        <p className="footerTagline">Real people. Felt lives. Good neighbors.</p>
         <p>Feltville. A global village of puppets. An invented place, drawn once and lived in by everyone.</p>
         <p>The first residents on this map are the founding cast. They are neighbours, not sales. The Census never counts them as paying customers.</p>
         <p>

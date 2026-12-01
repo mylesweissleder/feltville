@@ -145,7 +145,8 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
   return (
     <div className="builder">
       <section className="builderStep">
-        <h3>1. Upload your photo, we puppetize you</h3>
+        <h3>1. Get Felt Up!</h3>
+        <p className="gateNote">Start with your photo. We puppetize you.</p>
         {draft.usePhoto ? (
           <>
             <label className="field">
@@ -182,7 +183,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                         />
                       </label>
                       <button type="button" className="claimBtn" onClick={doPuppetize} disabled={!canPuppetize}>
-                        Puppetize my preview
+                        Get Felt Up!
                       </button>
                       {!emailKey ? <p className="gateNote">Add your email to use your one free preview.</p> : null}
                     </>

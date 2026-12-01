@@ -217,6 +217,8 @@ body {
   border-top: 1px solid var(--line); color: var(--muted); font-size: 14.5px;
 }
 .siteFooter a { color: var(--accent); }
+.footerTagline { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+.heroCta { display: inline-block; margin-top: 18px; text-decoration: none; }
 
 /* Legal pages: /privacy and /terms. One quiet column, plain words. */
 .legalPage { max-width: 760px; margin: 0 auto; padding: 36px 28px 56px; }
