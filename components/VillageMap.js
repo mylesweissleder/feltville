@@ -750,6 +750,9 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
           <clipPath id="faceClip">
             <circle r="10.2" />
           </clipPath>
+          <clipPath id="ambientClip">
+            <rect x="0" y="0" width="1200" height="800" />
+          </clipPath>
           <clipPath id="farmsClip">
             <path d={blobPath(ZONE_BLOBS.farms)} />
           </clipPath>
@@ -977,7 +980,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
               click, sits under titles, tiles, and faces, animates
               transform and opacity only, and CSS hides it whole
               for reduced motion. */}
-          <g className="ambientLayer" pointerEvents="none" aria-hidden="true">
+          <g className="ambientLayer" clipPath="url(#ambientClip)" pointerEvents="none" aria-hidden="true">
             {lighthouse ? (
               <g transform={`translate(${lighthouse.x} ${lighthouse.y})`}>
                 <g opacity="0.5">

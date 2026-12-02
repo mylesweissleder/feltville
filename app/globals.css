@@ -10,6 +10,14 @@
 
 * { box-sizing: border-box; }
 
+html, body {
+  /* Safety net only: the targeted clips live on the map svg and its
+     ambient layer. clip (not hidden) creates no scroll container, so
+     the sticky header keeps working, and no sideways play can reach
+     the page even if some future decoration strays past the edge. */
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -20,6 +28,7 @@ body {
 
 .siteHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   padding: 16px 28px;
@@ -33,9 +42,9 @@ body {
 .brandHome { display: inline-flex; align-items: center; flex: none; }
 .brandLockup { height: 40px; width: auto; display: block; }
 @media (max-width: 640px) {
-  .siteHeader { padding: 12px 16px; }
+  .siteHeader { padding: 12px 16px; row-gap: 8px; }
   .brandLockup { height: 31px; }
-  .siteHeader nav { gap: 12px; }
+  .siteHeader nav { gap: 12px; flex-wrap: wrap; }
   .siteHeader nav a { font-size: 14px; }
 }
 .siteHeader nav { display: flex; gap: 18px; }
@@ -79,7 +88,7 @@ body {
   border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
   padding: 5px 12px; cursor: pointer; font-size: 14px;
 }
-.villageSvg { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; }
+.villageSvg { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; overflow: hidden; }
 .mapHint { padding: 10px 14px; color: var(--muted); font-size: 14px; margin: 0; border-top: 1px solid var(--line); }
 
 /* Ambient life on the village map (Map Iteration 1). Every loop
