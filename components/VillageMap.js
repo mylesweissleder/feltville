@@ -546,6 +546,31 @@ function placeSigns(plots, residentByPlot, focus) {
   return result;
 }
 
+// One felt boat: rust hull, cream sail, the shape the harbour
+// dressing has always used. The ambient layer sets it drifting.
+function FeltBoat({ scale = 1 }) {
+  return (
+    <g transform={`scale(${scale})`}>
+      <path d="M -9 0 L 9 0 L 6 5 L -6 5 Z" fill="#b4552d" />
+      <line x1="0" y1="0" x2="0" y2="-13" stroke="#7a5230" strokeWidth="1.4" />
+      <path d="M 0 -13 L 8 -1 L 0 -1 Z" fill="#fffdf4" stroke="#d8c9a3" strokeWidth="0.6" />
+    </g>
+  );
+}
+
+// One soft cloud: overlapping cream ellipses, no blur filter, so it
+// costs nothing to move. The ambient layer drifts it on CSS.
+function CloudPuff() {
+  return (
+    <g fill="#fffdf6">
+      <ellipse cx="0" cy="0" rx="48" ry="14" />
+      <ellipse cx="36" cy="4" rx="36" ry="11" />
+      <ellipse cx="-38" cy="5" rx="32" ry="10" />
+      <ellipse cx="4" cy="-9" rx="30" ry="11" />
+    </g>
+  );
+}
+
 // One felt face marker: the resident's real puppet face, round
 // cropped, with a thin ring. Drawn at unit size and scaled, so the
 // same clip works at every zoom.
@@ -600,6 +625,21 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     const plotById = Object.fromEntries(plots.map((p) => [p.id, p]));
     const residents = plots.map((p) => residentByPlot[p.id]).filter(Boolean);
     return assignFaces(residents, plotById);
+  }, [plots, residentByPlot]);
+
+  // Ambient life anchors. The lighthouse beam turns around the
+  // Lighthouse Point plot itself, so it follows the data. Smoke
+  // rises over a handful of claimed homes: every sixth resident,
+  // capped at five chimneys, steady across renders.
+  const lighthouse = plots.find((p) => p.prestige === "Lighthouse Point") || null;
+  const smokeSpots = useMemo(() => {
+    const claimed = plots.filter((p) => residentByPlot[p.id]);
+    const spots = [];
+    for (let i = 2; i < claimed.length && spots.length < 5; i += 6) {
+      const p = claimed[i];
+      spots.push({ id: p.id, x: p.x - 7, y: p.y - 12 });
+    }
+    return spots;
   }, [plots, residentByPlot]);
 
   const zoomAt = (factor, cx = 600, cy = 400) => {
@@ -690,6 +730,10 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
             <stop offset="0.55" stopColor="#a5cbd8" />
             <stop offset="1" stopColor="#8fbecf" />
           </linearGradient>
+          <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#ffe9a8" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#ffe9a8" stopOpacity="0" />
+          </linearGradient>
           <linearGradient id="barstowFade" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#f3ecd9" />
             <stop offset="0.3" stopColor="#eed9b8" />
@@ -779,7 +823,8 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
           ) : null}
           <path d={BOARDWALK} fill="none" stroke="#dcbc8d" strokeWidth="5" strokeLinecap="round" opacity="0.95" />
 
-          {/* Set dressing: forest mass, trees, scrub, lanterns, boats. */}
+          {/* Set dressing: forest mass, trees, scrub, lanterns.
+              The boats live in the ambient layer below. */}
           <path d={terrain.pinesA} fill="#7fae6d" opacity="0.8" />
           <path d={terrain.pinesB} fill="#59854f" opacity="0.75" />
           <path d={terrain.farmTrees} fill="#8ab573" opacity="0.85" />
@@ -792,19 +837,109 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
               <circle cx={l.x} cy={l.y} r="2.8" fill="#f7c948" stroke="#d9932c" strokeWidth="0.8" />
             </g>
           ))}
-          {[
-            { x: 1004, y: 774, s: 0.9 },
-            { x: 1124, y: 772, s: 0.7 },
-          ].map((b, i) => (
-            <g key={i} transform={`translate(${b.x} ${b.y}) scale(${b.s})`}>
-              <path d="M -9 0 L 9 0 L 6 5 L -6 5 Z" fill="#b4552d" />
-              <line x1="0" y1="0" x2="0" y2="-13" stroke="#7a5230" strokeWidth="1.4" />
-              <path d="M 0 -13 L 8 -1 L 0 -1 Z" fill="#fffdf4" stroke="#d8c9a3" strokeWidth="0.6" />
-            </g>
-          ))}
-
           {/* Printed map finish: a soft vignette over the land. */}
           <rect x="0" y="0" width="1200" height="800" fill="url(#vignette)" pointerEvents="none" />
+
+          {/* Ambient life, Map Iteration 1: the village breathes a
+              little. A slow lighthouse beam, boats drifting the bay,
+              chimney smoke over a few claimed homes, soft cloud
+              drifting over the land, and a flock that crosses now
+              and then. Pure decoration: the layer never takes a
+              click, sits under titles, tiles, and faces, animates
+              transform and opacity only, and CSS hides it whole
+              for reduced motion. */}
+          <g className="ambientLayer" pointerEvents="none" aria-hidden="true">
+            {lighthouse ? (
+              <g transform={`translate(${lighthouse.x} ${lighthouse.y})`}>
+                <g opacity="0.5">
+                  <animateTransform
+                    attributeName="transform"
+                    type="rotate"
+                    from="0"
+                    to="360"
+                    dur="64s"
+                    repeatCount="indefinite"
+                  />
+                  <path d="M 0 0 L 215 -42 L 215 42 Z" fill="url(#beamGrad)" />
+                </g>
+              </g>
+            ) : null}
+
+            <g transform="translate(880 778)">
+              <g className="boatDriftA">
+                <g className="boatBob">
+                  <FeltBoat scale={0.9} />
+                </g>
+              </g>
+            </g>
+            <g transform="translate(1152 786)">
+              <g className="boatDriftB">
+                <g className="boatBob">
+                  <FeltBoat scale={0.62} />
+                </g>
+              </g>
+            </g>
+            <g transform="translate(808 784)">
+              <g className="boatDriftC">
+                <g className="boatBob">
+                  <FeltBoat scale={0.5} />
+                </g>
+              </g>
+            </g>
+
+            {smokeSpots.map((s) => (
+              <g key={s.id} transform={`translate(${s.x} ${s.y})`}>
+                {[0, 1, 2].map((i) => (
+                  <circle
+                    key={i}
+                    className="smokePuff"
+                    r={4.6 - i * 0.5}
+                    fill="#fffaf0"
+                    style={{ animationDelay: `${(i * 2.2).toFixed(1)}s` }}
+                  />
+                ))}
+              </g>
+            ))}
+
+            <g transform="translate(300 74)" opacity="0.32">
+              <g className="cloudDriftA">
+                <CloudPuff />
+              </g>
+            </g>
+            <g transform="translate(880 150)" opacity="0.24">
+              <g className="cloudDriftB">
+                <CloudPuff />
+              </g>
+            </g>
+            <g transform="translate(520 330)" opacity="0.18">
+              <g className="cloudDriftC">
+                <CloudPuff />
+              </g>
+            </g>
+
+            <g className="birdFlock">
+              <g className="birdBob">
+                {[
+                  [0, 0],
+                  [30, 12],
+                  [58, 4],
+                  [24, -14],
+                  [54, -12],
+                ].map(([bx, by], i) => (
+                  <path
+                    key={i}
+                    transform={`translate(${bx} ${by})`}
+                    d="M -6 0 Q -3 -3.5 0 0 Q 3 -3.5 6 0"
+                    fill="none"
+                    stroke="#6b5b3e"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    opacity="0.6"
+                  />
+                ))}
+              </g>
+            </g>
+          </g>
 
           {/* Zone titles in clear space, each on a soft pill. */}
           {ZONES.map((z) => {

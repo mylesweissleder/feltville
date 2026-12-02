@@ -82,6 +82,41 @@ body {
 .villageSvg { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; }
 .mapHint { padding: 10px 14px; color: var(--muted); font-size: 14px; margin: 0; border-top: 1px solid var(--line); }
 
+/* Ambient life on the village map (Map Iteration 1). Every loop
+   animates transform or opacity only, at walking pace, so the map
+   stays cheap to render. The lighthouse beam turns on SMIL in the
+   component; everything here is CSS. Reduced motion hides the
+   whole layer, SMIL included, further down this file. */
+.boatDriftA { animation: boatDriftA 96s ease-in-out infinite; }
+.boatDriftB { animation: boatDriftB 124s ease-in-out infinite; }
+.boatDriftC { animation: boatDriftC 62s ease-in-out infinite; }
+.boatBob { animation: boatBob 5.5s ease-in-out infinite; }
+@keyframes boatDriftA { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(235px); } }
+@keyframes boatDriftB { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-175px); } }
+@keyframes boatDriftC { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(48px); } }
+@keyframes boatBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+.smokePuff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: smokeRise 6.5s ease-out infinite; }
+@keyframes smokeRise {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  16% { opacity: 0.5; }
+  60% { opacity: 0.32; }
+  100% { transform: translate(6px, -32px) scale(1.6); opacity: 0; }
+}
+.cloudDriftA { animation: cloudDrift 150s ease-in-out infinite alternate; }
+.cloudDriftB { animation: cloudDrift 185s ease-in-out infinite alternate-reverse; }
+.cloudDriftC { animation: cloudDrift 130s ease-in-out infinite alternate; }
+@keyframes cloudDrift { from { transform: translateX(-46px); } to { transform: translateX(64px); } }
+.birdFlock { opacity: 0; animation: birdCross 95s linear infinite; }
+.birdBob { animation: boatBob 3.2s ease-in-out infinite; }
+@keyframes birdCross {
+  0% { transform: translate(-140px, 118px); opacity: 0; }
+  3% { opacity: 0.65; }
+  17% { opacity: 0.65; }
+  21% { transform: translate(1330px, 66px); opacity: 0; }
+  21.01% { transform: translate(-140px, 118px); opacity: 0; }
+  100% { transform: translate(-140px, 118px); opacity: 0; }
+}
+
 .claimPanel {
   margin-top: 16px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); padding: 18px 20px;
@@ -674,4 +709,5 @@ input.fieldWarn {
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .ambientLayer { display: none; }
 }
