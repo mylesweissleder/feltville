@@ -1,0 +1,503 @@
+// The homestead backdrop: what stands behind a puppet in its home
+// scene, drawn from what is already true about the plot. Every
+// layer derives from the zone alone (never from the person), so a
+// Harbour home reads coastal and a Farms home reads fields whether
+// the resident is founding cast or a claim that landed today.
+//
+// Pure SVG groups in the scene's 400x140 space, no hooks and no
+// imports beyond React, so the same groups serve the resident card
+// scene (components/PlotScene.js) and the per plot OG share image
+// (app/p/[plotId]/opengraph-image.js), where the band is laid
+// behind the puppet at card scale.
+//
+// Layers, back to front:
+//   BackdropLayers  the zone's distant and middle ground
+//   FenceLine       the fence the yard wears, one style per zone
+//   LinePosts       two clothesline poles at the Stitches string's
+//                   anchor points (11% and 89% of the scene width),
+//                   so the guestbook line reads as strung between
+//                   them where a home has stitches
+//   StreetEdge      the street the home fronts: paved with a
+//                   stitched centre line, a boardwalk at the
+//                   Harbour, a dirt track in the country zones
+
+export function SceneFeltDefs() {
+  return (
+    <defs>
+      {/* Felt grain filters, the map's recipe (feltGrainDark and
+          feltGrainLight in VillageMap.js) under scene local ids, so
+          the scene and the map never fight over one definition. */}
+      <filter id="sceneFeltDark" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" stitchTiles="stitch" />
+        <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0" />
+        <feComposite operator="in" in2="SourceAlpha" />
+      </filter>
+      <filter id="sceneFeltLight" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="29" stitchTiles="stitch" />
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 0" />
+        <feComposite operator="in" in2="SourceAlpha" />
+      </filter>
+    </defs>
+  );
+}
+
+const range = (from, to, step) => {
+  const out = [];
+  for (let x = from; x <= to; x += step) out.push(x);
+  return out;
+};
+
+export function BackdropLayers({ zoneId }) {
+  switch (zoneId) {
+    case "harbour":
+      return (
+        <g>
+          <circle cx="352" cy="26" r="24" fill="#f4cf6a" opacity="0.25" />
+          <circle cx="352" cy="26" r="15" fill="#f4cf6a" opacity="0.85" />
+          {/* The far shore of the bay, low across the left. */}
+          <path d="M0 86 Q 70 60 150 80 L 214 94 V116 H0 Z" fill="#8fb0ba" opacity="0.45" />
+          {/* Gulls, two pen strokes each. */}
+          <g stroke="#2e2620" strokeWidth="1.6" fill="none" opacity="0.45" strokeLinecap="round">
+            <path d="M104 30 Q 109 25 114 30 Q 119 25 124 30" />
+            <path d="M168 20 Q 172 16 176 20 Q 180 16 184 20" />
+          </g>
+          {/* The water, two wave bands down to the boardwalk. */}
+          <path d="M0 100 Q 25 92 50 100 T 100 100 T 150 100 T 200 100 T 250 100 T 300 100 T 350 100 T 400 100 V128 H0 Z" fill="#7fb3c8" opacity="0.75" />
+          <path d="M0 114 Q 25 107 50 114 T 100 114 T 150 114 T 200 114 T 250 114 T 300 114 T 350 114 T 400 114 V128 H0 Z" fill="#5b8e99" opacity="0.8" />
+          {/* Two small sailboats riding the bay. */}
+          <g opacity="0.9">
+            <path d="M246 108 L254 96 L254 108 Z" fill="#fff6e3" />
+            <path d="M242 110 H258 L255 114 H245 Z" fill="#b4552d" />
+            <path d="M306 112 L312 103 L312 112 Z" fill="#fff6e3" />
+            <path d="M303 114 H315 L313 117 H305 Z" fill="#7a5230" />
+          </g>
+          {/* The lighthouse, standing on this shore. */}
+          <rect x="30" y="58" width="10" height="42" fill="#fdf6e3" />
+          <rect x="28" y="52" width="14" height="8" fill="#b4552d" />
+          <rect x="28" y="70" width="14" height="8" fill="#b4552d" />
+          <path d="M22 102 Q 35 96 48 102 L 50 106 H20 Z" fill="#9db8bf" opacity="0.8" />
+        </g>
+      );
+    case "barstow":
+      return (
+        <g>
+          <circle cx="46" cy="28" r="26" fill="#f4a950" opacity="0.22" />
+          <circle cx="46" cy="28" r="17" fill="#f4a950" opacity="0.9" />
+          {/* Mesas on the horizon, flat tops in soft rust. */}
+          <path d="M196 108 L206 76 H286 L296 108 Z" fill="#c98a5a" opacity="0.5" />
+          <path d="M282 108 L290 84 H362 L370 108 Z" fill="#bd7a4c" opacity="0.42" />
+          <path d="M138 108 L144 90 H196 L202 108 Z" fill="#c98a5a" opacity="0.35" />
+          {/* Dunes, two swells. */}
+          <path d="M0 112 Q 90 96 200 108 T 400 104 V128 H0 Z" fill="#dfb877" opacity="0.8" />
+          <path d="M0 122 Q 110 110 230 120 T 400 118 V130 H0 Z" fill="#d3a860" opacity="0.5" />
+          {/* Cacti, rocks, and a tumbleweed. */}
+          <path d="M268 92 v24 M268 100 l-9 -8 M268 104 l9 -9" stroke="#4f7d5a" strokeWidth="5" strokeLinecap="round" fill="none" />
+          <path d="M330 100 v18 M330 106 l-7 -6 M330 109 l7 -7" stroke="#4f7d5a" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <ellipse cx="92" cy="120" rx="9" ry="4" fill="#a98a68" opacity="0.8" />
+          <ellipse cx="152" cy="124" rx="6" ry="3" fill="#a98a68" opacity="0.7" />
+          <g stroke="#b98d54" strokeWidth="1.4" fill="none" opacity="0.75">
+            <circle cx="120" cy="106" r="7" />
+            <path d="M114 102 Q 120 106 126 102 M114 110 Q 120 106 126 110" />
+          </g>
+        </g>
+      );
+    case "forest":
+      return (
+        <g>
+          {/* Two treelines behind, soft with distance. */}
+          <g fill="#4f7d5a" opacity="0.22">
+            {range(6, 386, 24).map((x, i) => (
+              <path key={x} d={`M${x} 112 L${x + 10} ${76 + (i % 3) * 5} L${x + 20} 112 Z`} />
+            ))}
+          </g>
+          <g fill="#4f7d5a" opacity="0.32">
+            {range(-4, 380, 34).map((x, i) => (
+              <path key={x} d={`M${x} 114 L${x + 13} ${70 + (i % 2) * 6} L${x + 26} 114 Z`} />
+            ))}
+          </g>
+          {/* The near pines at the edges of the clearing. */}
+          <g fill="#4f7d5a">
+            <path d="M18 108 L38 52 L58 108 Z" />
+            <path d="M52 112 L68 66 L84 112 Z" opacity="0.75" />
+            <path d="M318 112 L338 58 L358 112 Z" />
+            <path d="M352 110 L368 68 L384 110 Z" opacity="0.75" />
+          </g>
+          <g fill="#6b4a2a">
+            <rect x="34" y="106" width="7" height="12" />
+            <rect x="334" y="110" width="7" height="12" />
+          </g>
+          {/* Bushes and one small mushroom by the path. */}
+          <ellipse cx="118" cy="114" rx="15" ry="7" fill="#5d8a64" opacity="0.8" />
+          <ellipse cx="282" cy="116" rx="12" ry="6" fill="#5d8a64" opacity="0.75" />
+          <g>
+            <rect x="71" y="118" width="3" height="5" fill="#fdf6e3" />
+            <path d="M66 119 Q 72.5 112 79 119 Z" fill="#b4552d" />
+          </g>
+        </g>
+      );
+    case "lantern":
+      return (
+        <g>
+          {/* Shopfronts across the back of the market street. */}
+          <g opacity="0.4">
+            <rect x="0" y="58" width="70" height="52" fill="#b98a5e" />
+            <rect x="64" y="48" width="56" height="62" fill="#a87a52" />
+            <rect x="116" y="62" width="64" height="48" fill="#b98a5e" />
+            <rect x="176" y="52" width="52" height="58" fill="#a87a52" />
+            <rect x="224" y="60" width="68" height="50" fill="#b98a5e" />
+            <rect x="288" y="50" width="58" height="60" fill="#a87a52" />
+            <rect x="342" y="58" width="58" height="52" fill="#b98a5e" />
+          </g>
+          <g fill="#f7d774" opacity="0.5">
+            <rect x="14" y="70" width="7" height="9" />
+            <rect x="82" y="62" width="7" height="9" />
+            <rect x="136" y="74" width="7" height="9" />
+            <rect x="192" y="66" width="7" height="9" />
+            <rect x="246" y="72" width="7" height="9" />
+            <rect x="308" y="64" width="7" height="9" />
+            <rect x="362" y="70" width="7" height="9" />
+          </g>
+          {/* Striped awnings over three shop doors. */}
+          <g opacity="0.9">
+            {[
+              [38, 96],
+              [168, 96],
+              [298, 96],
+            ].map(([x, y]) => (
+              <g key={x}>
+                <path d={`M${x} ${y} H${x + 62} L${x + 56} ${y + 10} H${x + 6} Z`} fill="#b4552d" />
+                <path d={`M${x + 12} ${y} H${x + 22} L${x + 19} ${y + 10} H${x + 15} Z`} fill="#fff6e3" />
+                <path d={`M${x + 34} ${y} H${x + 44} L${x + 38} ${y + 10} H${x + 34} Z`} fill="#fff6e3" />
+              </g>
+            ))}
+          </g>
+          {/* The lantern string the lane is named for. */}
+          <path d="M0 14 Q 200 44 400 12" stroke="#7a5230" strokeWidth="2" fill="none" opacity="0.6" />
+          <g fill="#f7d774" opacity="0.65">
+            <circle cx="52" cy="24" r="11" />
+            <circle cx="196" cy="36" r="11" />
+            <circle cx="344" cy="24" r="11" />
+          </g>
+          <g fill="#e8a33d">
+            <circle cx="52" cy="24" r="6" />
+            <circle cx="118" cy="32" r="6" />
+            <circle cx="196" cy="36" r="6" />
+            <circle cx="276" cy="32" r="6" />
+            <circle cx="344" cy="24" r="6" />
+          </g>
+        </g>
+      );
+    case "farms":
+      return (
+        <g>
+          {/* Rolling field bands in the distance. */}
+          <path d="M0 74 Q 130 54 260 68 T 400 64 V104 H0 Z" fill="#a9bc7a" opacity="0.5" />
+          <path d="M0 90 Q 150 76 280 86 T 400 84 V108 H0 Z" fill="#c2b280" opacity="0.45" />
+          {/* A windmill, small and far. */}
+          <g stroke="#8a7a5c" strokeWidth="2" opacity="0.8" strokeLinecap="round">
+            <path d="M44 98 L52 60 L60 98" fill="none" />
+            <path d="M52 56 L52 44 M52 56 L63 48 M52 56 L41 48 M52 56 L60 65 M52 56 L44 65" />
+          </g>
+          <circle cx="52" cy="56" r="2.6" fill="#8a7a5c" />
+          {/* The crop rows, running to the track. */}
+          <g stroke="#b7a86a" strokeWidth="3" opacity="0.8">
+            <path d="M0 104 H400" />
+            <path d="M0 112 H400" />
+            <path d="M0 120 H400" />
+          </g>
+          {/* Hay bales in the near field. */}
+          <g fill="#d9b45c" stroke="#b98d54" strokeWidth="1.4">
+            <circle cx="118" cy="112" r="8" />
+            <circle cx="150" cy="117" r="6" />
+          </g>
+          <circle cx="118" cy="112" r="3.6" fill="none" stroke="#b98d54" strokeWidth="1.2" />
+          {/* The barn, and its silo. */}
+          <rect x="372" y="54" width="14" height="42" fill="#cfc4ae" />
+          <path d="M372 54 A 7 6 0 0 1 386 54 Z" fill="#b4552d" opacity="0.85" />
+          <rect x="322" y="66" width="42" height="30" fill="#b4552d" />
+          <path d="M318 68 L343 50 L368 68 Z" fill="#7a3a1e" />
+          <rect x="338" y="80" width="11" height="16" fill="#fdf6e3" />
+        </g>
+      );
+    case "downtown":
+      return (
+        <g>
+          {/* The far skyline, a full width of soft towers. */}
+          <g fill="#b3a58c" opacity="0.35">
+            <rect x="0" y="38" width="34" height="74" />
+            <rect x="38" y="24" width="26" height="88" />
+            <rect x="96" y="44" width="30" height="68" />
+            <rect x="150" y="30" width="24" height="82" />
+            <rect x="206" y="48" width="32" height="64" />
+            <rect x="262" y="26" width="26" height="86" />
+            <rect x="316" y="42" width="30" height="70" />
+            <rect x="372" y="34" width="28" height="78" />
+          </g>
+          {/* The near buildings at the edges of the plaza. */}
+          <g fill="#c9b48c" opacity="0.85">
+            <rect x="6" y="52" width="30" height="60" />
+            <rect x="42" y="34" width="24" height="78" />
+            <rect x="88" y="64" width="22" height="48" />
+            <rect x="292" y="58" width="24" height="54" />
+            <rect x="330" y="44" width="28" height="68" />
+            <rect x="362" y="62" width="30" height="50" />
+          </g>
+          <g fill="#fdf6e3" opacity="0.9">
+            <rect x="12" y="60" width="6" height="8" />
+            <rect x="24" y="60" width="6" height="8" />
+            <rect x="48" y="44" width="6" height="8" />
+            <rect x="48" y="60" width="6" height="8" />
+            <rect x="94" y="72" width="6" height="8" />
+            <rect x="298" y="66" width="6" height="8" />
+            <rect x="338" y="54" width="6" height="8" />
+            <rect x="368" y="70" width="6" height="8" />
+          </g>
+          {/* Plaza lamps. */}
+          <g>
+            <rect x="149" y="84" width="3" height="28" fill="#4a4238" />
+            <circle cx="150.5" cy="81" r="8" fill="#f7d774" opacity="0.35" />
+            <circle cx="150.5" cy="81" r="4" fill="#f7d774" />
+            <rect x="249" y="84" width="3" height="28" fill="#4a4238" />
+            <circle cx="250.5" cy="81" r="8" fill="#f7d774" opacity="0.35" />
+            <circle cx="250.5" cy="81" r="4" fill="#f7d774" />
+          </g>
+        </g>
+      );
+    case "overlook":
+      return (
+        <g>
+          {/* Ridge behind ridge, and the dusk sun. */}
+          <path d="M0 48 Q 120 26 240 42 T 400 38 V112 H0 Z" fill="#c9bccd" opacity="0.4" />
+          <path d="M0 66 Q 110 40 220 58 T 400 52 V116 H0 Z" fill="#b7a8c4" opacity="0.55" />
+          <circle cx="356" cy="26" r="13" fill="#f2b8c6" opacity="0.85" />
+          <path d="M0 96 Q 130 74 260 90 T 400 86 V122 H0 Z" fill="#9a87ad" opacity="0.5" />
+          {/* The village below, tiny roofs in the valley. */}
+          <g fill="#8a76a0" opacity="0.6">
+            <rect x="284" y="102" width="12" height="8" />
+            <path d="M282 103 L290 96 L298 103 Z" />
+            <rect x="314" y="106" width="10" height="7" />
+            <path d="M312 107 L319 101 L326 107 Z" />
+          </g>
+          {/* A path winding up through the yard to the gate. */}
+          <path d="M206 128 Q 196 116 208 104" stroke="#e8dcc0" strokeWidth="7" fill="none" opacity="0.75" strokeLinecap="round" />
+          {/* Grass tufts. */}
+          <g stroke="#7d9a6a" strokeWidth="1.8" strokeLinecap="round" opacity="0.85">
+            <path d="M58 120 l-3 -7 M60 120 l0 -8 M62 120 l3 -7" />
+            <path d="M138 123 l-3 -7 M140 123 l0 -8 M142 123 l3 -7" />
+            <path d="M348 121 l-3 -7 M350 121 l0 -8 M352 121 l3 -7" />
+          </g>
+        </g>
+      );
+    default: // suburbs
+      return (
+        <g>
+          <circle cx="200" cy="24" r="19" fill="#f4cf6a" opacity="0.25" />
+          <circle cx="200" cy="24" r="12" fill="#f4cf6a" opacity="0.8" />
+          {/* The street behind, a soft row of rooftops. */}
+          <g fill="#aebba0" opacity="0.45">
+            {[
+              [56, 84],
+              [128, 80],
+              [204, 85],
+              [272, 81],
+              [332, 84],
+            ].map(([x, y]) => (
+              <g key={x}>
+                <rect x={x} y={y} width="36" height="24" />
+                <path d={`M${x - 3} ${y + 1} L${x + 18} ${y - 12} L${x + 39} ${y + 1} Z`} />
+              </g>
+            ))}
+          </g>
+          {/* One big tree in the back yard. */}
+          <rect x="94" y="82" width="6" height="30" fill="#7a5230" />
+          <g fill="#6d9a5f" opacity="0.85">
+            <circle cx="84" cy="72" r="16" />
+            <circle cx="104" cy="62" r="19" />
+            <circle cx="120" cy="76" r="14" />
+          </g>
+          {/* The neighbours' houses at the edges. */}
+          <g>
+            <rect x="18" y="78" width="40" height="28" fill="#fdf6e3" />
+            <path d="M14 80 L38 62 L62 80 Z" fill="#b4552d" />
+            <rect x="33" y="90" width="10" height="16" fill="#7a5230" />
+          </g>
+          <g>
+            <rect x="338" y="82" width="36" height="24" fill="#fdf6e3" />
+            <path d="M334 84 L356 68 L378 84 Z" fill="#7a5230" />
+            <rect x="351" y="92" width="9" height="14" fill="#b4552d" />
+          </g>
+          {/* A mailbox by the fence. */}
+          <g>
+            <rect x="302" y="108" width="3.5" height="12" fill="#7a5230" />
+            <rect x="296" y="100" width="16" height="9" rx="3" fill="#b4552d" />
+            <rect x="309" y="95" width="3" height="6" fill="#c9a227" />
+          </g>
+        </g>
+      );
+  }
+}
+
+// The fence each zone wears, drawn across the yard at the same
+// height in every scene, in front of the backdrop and behind the
+// puppet, the tent, and the signs (all HTML overlays above it).
+export function FenceLine({ zoneId }) {
+  switch (zoneId) {
+    case "harbour":
+      // Posts and a sagging rope, the harbour way.
+      return (
+        <g>
+          {range(10, 370, 60).map((x) => (
+            <rect key={x} x={x} y="104" width="5" height="17" fill="#7a5230" />
+          ))}
+          <path d="M12 109 Q 42 117 72 109 T 132 109 T 192 109 T 252 109 T 312 109 T 372 109" stroke="#e8dcc0" strokeWidth="2.5" fill="none" opacity="0.9" />
+          <path d="M12 116 Q 42 122 72 116 T 132 116 T 192 116 T 252 116 T 312 116 T 372 116" stroke="#e8dcc0" strokeWidth="2" fill="none" opacity="0.65" />
+        </g>
+      );
+    case "barstow":
+      // Sparse posts and two wires.
+      return (
+        <g>
+          {range(8, 392, 64).map((x) => (
+            <rect key={x} x={x} y="100" width="4" height="19" fill="#6f5133" />
+          ))}
+          <g stroke="#54432e" strokeWidth="1.1" opacity="0.75">
+            <path d="M0 105 H400" />
+            <path d="M0 112 H400" />
+          </g>
+        </g>
+      );
+    case "downtown":
+      // A slim iron railing for the plaza.
+      return (
+        <g fill="#3f382f">
+          <rect x="0" y="102" width="400" height="2.6" />
+          {range(4, 396, 10).map((x) => (
+            <rect key={x} x={x} y="102" width="1.6" height="15" opacity="0.85" />
+          ))}
+          {range(2, 352, 50).map((x) => (
+            <rect key={x} x={x} y="100" width="3.4" height="19" />
+          ))}
+        </g>
+      );
+    case "overlook":
+      // A low stone wall, with a gap where the path comes through.
+      return (
+        <g>
+          <rect x="0" y="107" width="194" height="12" fill="#a99bb8" opacity="0.9" />
+          <rect x="214" y="107" width="186" height="12" fill="#a99bb8" opacity="0.9" />
+          <rect x="0" y="104" width="194" height="4" fill="#bfb2cc" />
+          <rect x="214" y="104" width="186" height="4" fill="#bfb2cc" />
+          <g stroke="#8f81a3" strokeWidth="1" opacity="0.5">
+            {range(24, 180, 26).map((x) => (
+              <path key={x} d={`M${x} 108 v10`} />
+            ))}
+            {range(238, 380, 26).map((x) => (
+              <path key={x} d={`M${x} 108 v10`} />
+            ))}
+          </g>
+        </g>
+      );
+    case "lantern":
+      // A low market rail.
+      return (
+        <g>
+          {range(6, 366, 40).map((x) => (
+            <rect key={x} x={x} y="103" width="4.5" height="16" fill="#7a5230" />
+          ))}
+          <rect x="0" y="106" width="400" height="3.5" fill="#a9743f" />
+          <rect x="0" y="113" width="400" height="3" fill="#a9743f" opacity="0.8" />
+        </g>
+      );
+    case "farms":
+    case "forest": {
+      // Split rail, lighter wood in the Farms, darker in Pinewood.
+      const post = zoneId === "farms" ? "#7d5f39" : "#6f5133";
+      const rail = zoneId === "farms" ? "#9a7a4e" : "#8a6a44";
+      return (
+        <g>
+          <rect x="0" y="104" width="400" height="4.5" fill={rail} />
+          <rect x="0" y="112" width="400" height="4.5" fill={rail} />
+          {range(4, 380, 46).map((x) => (
+            <rect key={x} x={x} y="99" width="6" height="22" fill={post} />
+          ))}
+        </g>
+      );
+    }
+    default: // suburbs: white pickets
+      return (
+        <g>
+          <rect x="0" y="106" width="400" height="3" fill="#f3ead6" />
+          <rect x="0" y="114" width="400" height="3" fill="#f3ead6" />
+          {range(6, 390, 14).map((x) => (
+            <path key={x} d={`M${x} 119 V103 L${x + 2.5} 100 L${x + 5} 103 V119 Z`} fill="#fdf6e3" stroke="#ddd0b4" strokeWidth="0.6" />
+          ))}
+        </g>
+      );
+  }
+}
+
+// Two clothesline poles at the Stitches string's anchor points.
+// The string itself is an HTML overlay pinned at 11% and 89% of
+// the scene width and about 6% from its top, which in this 400x140
+// space is x 44 and x 356, tops at y 8. The poles run from there
+// down to the fence, so a home with stitches reads as a line strung
+// in its own yard.
+export function LinePosts() {
+  return (
+    <g fill="#7a5230" opacity="0.85">
+      {[44, 354].map((x) => (
+        <g key={x}>
+          <rect x={x - 2} y="8" width="4" height="98" />
+          <rect x={x - 9} y="6" width="18" height="3.6" />
+          <circle cx={x} cy="11" r="2.4" fill="#5d3d22" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+// The street edge at the bottom of the scene: the home fronts it,
+// the puppet and the tent stand just behind it. Paved streets get a
+// sidewalk and a stitched centre line, the Harbour gets its
+// boardwalk, and the country zones get a dirt track.
+export function StreetEdge({ zoneId }) {
+  if (zoneId === "harbour") {
+    return (
+      <g>
+        <rect x="0" y="125" width="400" height="15" fill="#b98d5f" />
+        <rect x="0" y="125" width="400" height="2.4" fill="#8a6238" />
+        {range(14, 392, 16).map((x) => (
+          <path key={x} d={`M${x} 127 v13`} stroke="#8a6238" strokeWidth="1.4" opacity="0.7" />
+        ))}
+        <path d="M0 131 H400 M0 137 H400" stroke="#8a6238" strokeWidth="1" opacity="0.45" />
+      </g>
+    );
+  }
+  if (zoneId === "farms" || zoneId === "forest" || zoneId === "barstow") {
+    const fill = zoneId === "farms" ? "#c9ad72" : zoneId === "forest" ? "#c2ab7e" : "#cfa96e";
+    const rut = zoneId === "barstow" ? "#b98d54" : "#a98f5f";
+    return (
+      <g>
+        <rect x="0" y="126" width="400" height="14" fill={fill} />
+        <path d="M0 131 H400 M0 137 H400" stroke={rut} strokeWidth="2.2" opacity="0.5" />
+        <g fill={rut} opacity="0.55">
+          <circle cx="60" cy="134" r="1.3" />
+          <circle cx="168" cy="129" r="1.1" />
+          <circle cx="252" cy="135" r="1.4" />
+          <circle cx="338" cy="130" r="1.1" />
+        </g>
+      </g>
+    );
+  }
+  return (
+    <g>
+      <rect x="0" y="125" width="400" height="1.8" fill="#d8cbae" />
+      <rect x="0" y="126" width="400" height="7" fill="#ece1c8" />
+      {range(48, 360, 50).map((x) => (
+        <path key={x} d={`M${x} 126.5 v6`} stroke="#cbbfa4" strokeWidth="1" opacity="0.8" />
+      ))}
+      <rect x="0" y="133" width="400" height="7" fill="#77685c" />
+      <path d="M0 136.5 H400" stroke="#fff6e3" strokeWidth="1.6" strokeDasharray="12 9" opacity="0.75" />
+    </g>
+  );
+}
