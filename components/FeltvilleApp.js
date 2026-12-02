@@ -644,6 +644,7 @@ export default function FeltvilleApp() {
     let savedClaimId = null;
     let savedGiveaway = false;
     let savedHandle = null;
+    let savedPaymentStatus = null;
 
     if (emailOk) {
       setClaimBusy(true);
@@ -720,6 +721,9 @@ export default function FeltvilleApp() {
             savedHandle = data.claim.handle;
             resident.handle = savedHandle;
           }
+          if (data?.claim?.payment_status) {
+            savedPaymentStatus = data.claim.payment_status;
+          }
           if (typeof data?.claim?.tier_price === "number") {
             resident.tierPrice = data.claim.tier_price;
           }
@@ -740,6 +744,7 @@ export default function FeltvilleApp() {
       fullTier: isGiftClaim ? true : levelFull,
       claimId: savedClaimId,
       handle: savedHandle,
+      paymentStatus: savedPaymentStatus,
       giftGiverName: isGiftClaim ? giftArrival.giverName : null,
       giveaway: savedGiveaway || (isGiveawayClaim && !persisted),
     });
@@ -1339,9 +1344,13 @@ export default function FeltvilleApp() {
                     ? claim.plot.prestige
                       ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. No payment taken`
                       : "Feltville deed. Your claim is saved. No payment taken"
-                    : claim.plot.prestige
-                      ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. It is yours once the payment lands`
-                      : "Feltville deed. Your claim is saved. It is yours once the payment lands"
+                    : claim.paymentStatus === "paid"
+                      ? claim.plot.prestige
+                        ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved`
+                        : "Feltville deed. Your claim is saved"
+                      : claim.plot.prestige
+                        ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. It is yours once the payment lands`
+                        : "Feltville deed. Your claim is saved. It is yours once the payment lands"
                   : claim.plot.prestige
                     ? `Feltville gold deed for ${claim.plot.prestige}. Preview claim. No payment taken`
                     : "Feltville deed. Preview claim. No payment taken"}
@@ -1352,7 +1361,10 @@ export default function FeltvilleApp() {
                   your email in the builder, then pick this home on the map and claim it again to save it.
                 </p>
               ) : null}
-              {claim.persisted && !claim.giveaway && !claim.giftGiverName && deedPayStep ? (
+              {claim.persisted && !claim.giveaway && !claim.giftGiverName && claim.paymentStatus === "paid" ? (
+                <p className="deedMessage">Paid. This home is yours.</p>
+              ) : null}
+              {claim.persisted && !claim.giveaway && !claim.giftGiverName && claim.paymentStatus !== "paid" && deedPayStep ? (
                 <>
                   <p className="placeholderNote">
                     Still to pay: paying is its own step, at Stripe. The home is yours once the payment lands.

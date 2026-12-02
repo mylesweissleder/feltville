@@ -26,6 +26,7 @@ import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, giveawayClaimDecision, giveaway
 import { listHandles, getHandleForEmail, HANDLE_LEVEL_PRICE } from "../../../lib/handles";
 import { welcomeKindForClaim } from "../../../lib/mailTemplates";
 import { queueWelcomeMail } from "../../../lib/mail";
+import { paymentStatusForClaim, reconcilePayments } from "../../../lib/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function GET() {
     const rows = await sql`
       SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message,
              c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
-             c.gift_giver_name, c.giveaway,
+             c.gift_giver_name, c.giveaway, c.payment_status,
              c.render_status, c.puppet_image_url,
              (SELECT r.id FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS render_id,
              (SELECT COALESCE(r.result_url, r.result_data) FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS proof_url
@@ -73,6 +74,7 @@ export async function GET() {
       status: r.status,
       gift_giver_name: r.gift_giver_name || null,
       giveaway: Boolean(r.giveaway),
+      payment_status: r.payment_status || "awaiting",
       render_status: r.render_status || "none",
       puppet_image_url: r.puppet_image_url || null,
       render_id: r.render_id || null,
@@ -332,12 +334,12 @@ export async function POST(request) {
     // stored tier_price is the home's own price (set above from
     // giveawayLevelForPlot), truthful beside the giveaway marker.
     const insertGiveaway = (count) => sql`
-      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot)
+      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status)
       SELECT ${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
              ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
-             NULL, true, ${nextGiveawaySlot(count)}
+             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}
       WHERE (SELECT COUNT(*) FROM claims WHERE giveaway) < ${GIVEAWAY_TOTAL}
-      RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, created_at
+      RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
     `;
 
     let rows;
@@ -376,11 +378,12 @@ export async function POST(request) {
       }
     } else {
       rows = await sql`
-        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name)
+        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status)
         VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
                 ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
-                ${gift ? gift.giver_name || null : null})
-        RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, created_at
+                ${gift ? gift.giver_name || null : null},
+                ${paymentStatusForClaim({ gift: Boolean(gift) })})
+        RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
       `;
     }
     const r = rows[0];
@@ -391,6 +394,27 @@ export async function POST(request) {
     // at the resident's plot page instead.
     if (gift) {
       await markGiftClaimed(sql, gift.id, r.id);
+    }
+
+    // Payment reconciliation, from the claim side. The panel's
+    // own order is pay at Stripe first, then claim here, so a
+    // fresh paid path claim may be the home an earlier payment
+    // is already waiting for: run the same sweep the webhook
+    // runs (lib/payments.js) and read this claim's state back,
+    // so the deed below can say paid when it already is. A
+    // sweep failure never touches the claim it rode on: the
+    // claim stays awaiting, and the webhook or the next claim
+    // runs the sweep again.
+    let paymentStatus = r.payment_status || "awaiting";
+    if (paymentStatus === "awaiting") {
+      try {
+        await reconcilePayments(sql);
+        const after = await sql`SELECT payment_status FROM claims WHERE id = ${r.id}`;
+        if (after.length) paymentStatus = after[0].payment_status;
+      } catch {
+        // Left awaiting, honestly: reconciliation is a sweep,
+        // not a gate on moving in.
+      }
     }
 
     // If that claim took the last open plot on a held block, the
@@ -441,6 +465,7 @@ export async function POST(request) {
           status: r.status,
           gift_giver_name: r.gift_giver_name || null,
           giveaway: Boolean(r.giveaway),
+          payment_status: paymentStatus,
           render_status: r.render_status || "none",
           created_at: r.created_at,
         },
