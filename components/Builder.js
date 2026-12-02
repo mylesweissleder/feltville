@@ -159,14 +159,14 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
                 <img src={draft.photoUrl} alt="Your photo with a felt treatment, preview only" className="photoPreview" />
                 <div>
                   <p className="previewCaption">
-                    This is your photo with a warm felt look and a stitched frame, so you can feel the style. It is just
-                    a preview. Your real puppet is made from this photo once, when you claim your home. It will look like
-                    you, in felt: your glasses, your beard, your big hair. Never a copy of your skin.
+                    Your photo in felt, just a preview. Your real puppet is made from this photo once, when you claim
+                    your home. It looks like you, in felt: your glasses, your beard, your big hair. Never a copy of
+                    your skin.
                   </p>
                   {draft.puppetized ? (
                     <p className="gateNote">
-                      Preview made for {draft.previewEmail}. Your finished puppet is made once, when you claim. The
-                      choices in step 3 dress it.
+                      Preview made for {draft.previewEmail}. Your finished puppet comes with your claim. Step 3
+                      dresses it.
                     </p>
                   ) : previewSpentHere ? (
                     <p className="gateNote">This email has used its free preview. Your full puppet comes with your claim.</p>
@@ -194,17 +194,16 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
               <p className="echoNote">Your puppet starts as you. Upload a photo and we do the puppetizing.</p>
             )}
             <p className="gateNote">
-              How the preview works: one free preview per email. Your first re-roll is free too. More re-rolls come with
-              the $5 tier. You cannot download anything, and there is no share card, until you claim a home. A puppet
-              needs somewhere to live first.
+              One free preview per email, and one free second try. More tries come with Make yourself at home.
+              Nothing to download, and no share card, until you claim a home. A puppet needs somewhere to live first.
             </p>
             {onSendPhoto && draft.photoUrl ? (
               <div className="workshopBox">
                 <p className="workshopTitle">The puppet workshop</p>
                 <p className="gateNote">
-                  Send your photo in and we make your puppet in the Feltville style: real felt, a stitched seam, and the
-                  things that make you you. Your glasses. Your beard. Your hair. Then the proof comes back to you.
-                  Nothing moves in with your name on it until you say it feels like you.
+                  Send your photo in. We make your puppet in felt, with the things that make you you: your glasses,
+                  your beard, your hair. The proof comes back to you, and nothing moves in until you say it feels
+                  like you.
                 </p>
                 {photoSend?.state === "queued" ? (
                   <p className="renderStatusNote">
@@ -241,8 +240,8 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         ) : (
           <>
             <p className="echoNote">
-              Building from parts instead. No photo? No problem. The choices in step 3 become your face, your hair, your
-              outfit, and your prop. You can switch back any time.
+              No photo? Build from parts. Step 3 becomes your face, your hair, your outfit, and your prop. Switch
+              back any time.
             </p>
             <button type="button" className="textBtn" onClick={() => set({ usePhoto: true })}>
               Use a photo instead
@@ -291,17 +290,16 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
           </svg>
           <div>
             <p className="previewCaption">
-              {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Your puppet looks like you the way a
-              good felt portrait does: big features, clear and kind. Your final puppet is made once, when you claim
-              your home.
+              {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Big features, clear and kind,
+              like a good felt portrait. Your final puppet is made once, when you claim your home.
             </p>
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
-                ? `Re-roll my puppet${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free re-roll left)`}`
-                : "More re-rolls come with the $5 tier"}
+                ? `Try my puppet again${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free try left)`}`
+                : "More tries come with Make yourself at home"}
             </button>
             {canReroll && draft.tier !== "full" ? (
-              <p className="gateNote">You get one free re-roll. After that, re-rolls come with the $5 tier and the dress up kit.</p>
+              <p className="gateNote">One free try. After that, more tries come with Make yourself at home and its dress up kit.</p>
             ) : null}
           </div>
         </div>
@@ -310,18 +308,17 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
       <section className="builderStep messageStep">
         <h3 className="messageHeadline">4. What&apos;s your global message?</h3>
         <p>
-          The sign over your puppet is half of who you are in Feltville. It shows over your puppet on the map when you
-          zoom in close. It prints on your deed and your share card. It sits under your name in the Directory, for the
-          whole world to read.
+          Your sign is half of who you are here. It hangs over your puppet on the map, prints on your deed and
+          share card, and sits under your name in the Directory.
         </p>
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
-            <strong>Home only</strong>
-            <span>Your puppet on your home, name in the Directory, and up to {BASIC_LINK_LIMIT} links on your home page. No sign.</span>
+            <strong>Just the home</strong>
+            <span>Your puppet on your home, your name in the Directory, and {BASIC_LINK_LIMIT} links on your door. No sign.</span>
           </button>
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
-            <strong>The $5 tier</strong>
-            <span>Everything, plus the full dress up kit, extra re-rolls, your sign with your global message, up to {MAX_LINKS} links with one featured, a media card, and a QR code on your deed.</span>
+            <strong>Make yourself at home</strong>
+            <span>Everything, plus your sign, the dress up kit, more tries at your puppet, {MAX_LINKS} links on your door with one big button, a song or video card, and a QR code on your deed.</span>
           </button>
         </div>
         {draft.tier === "full" ? (
@@ -344,7 +341,7 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
             </span>
           </label>
         ) : (
-          <p className="echoNote">Pick the $5 tier and the sign is yours to write on.</p>
+          <p className="echoNote">Pick Make yourself at home and the sign is yours to write on.</p>
         )}
       </section>
 
@@ -352,16 +349,16 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         <h3>5. Your links</h3>
         {fullLinks ? (
           <p className="echoNote">
-            Your home is your page. Add up to {MAX_LINKS} links and every visitor sees them: your shop, your social
-            pages, your other home on the web. Star one link to make it the big button at the top of your page. If you
-            paste a link and leave the label blank, we name it for you. So instagram.com becomes Instagram.
+            Your home is your page. Add up to {MAX_LINKS} links: your shop, your social pages, your other home on
+            the web. Star one to make it the big button up top. Leave a label blank and we name it for you.
+            instagram.com becomes Instagram.
           </p>
         ) : (
           <p className="echoNote">
-            Your home is your page. Every claimed home can carry up to {BASIC_LINK_LIMIT} links. The full set comes
-            with the $5 tier. It is a one time upgrade, never a subscription: up to {MAX_LINKS} links, one big button
-            link, a media card, and a QR code on your deed. If you paste a link and leave the label blank, we name it
-            for you. So instagram.com becomes Instagram.
+            Your home is your page, with {BASIC_LINK_LIMIT} links on your door. Make yourself at home carries the
+            full set: {MAX_LINKS} links, one big button, a song or video card, and a QR code on your deed. One
+            payment, never a subscription. Leave a label blank and we name it for you. instagram.com becomes
+            Instagram.
           </p>
         )}
         {(draft.links || []).map((link, i) => (
@@ -432,13 +429,13 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
           <p className="gateNote">
             {fullLinks
               ? `That is the full set of ${MAX_LINKS}. A short page beats a long one.`
-              : `That is the basic set of ${BASIC_LINK_LIMIT}. The $5 tier carries up to ${MAX_LINKS}.`}
+              : `That is your ${BASIC_LINK_LIMIT} links. Make yourself at home carries ${MAX_LINKS}.`}
           </p>
         )}
         {fullLinks ? (
           <>
             <label className="field">
-              <span>One song or video for your home page (optional). A YouTube, Spotify, or TikTok link, shown as a clean media card.</span>
+              <span>One song or video for your home page (optional): a YouTube, Spotify, or TikTok link.</span>
               <input
                 value={draft.embedUrl || ""}
                 onChange={(e) => set({ embedUrl: e.target.value })}
@@ -453,7 +450,8 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
           </>
         ) : (
           <p className="gateNote">
-            The media card comes with the $5 tier: one YouTube, Spotify, or TikTok link, shown right on your home page.
+            The song or video card comes with Make yourself at home: one YouTube, Spotify, or TikTok link, right on
+            your home page.
           </p>
         )}
       </section>

@@ -107,8 +107,8 @@ export async function POST(request) {
         {
           error:
             limit === FULL_REROLL_LIMIT
-              ? "That was the last change on this tier. The workshop will make this proof the one."
-              : "The basic tier includes one change. The $5 tier, the resident upgrade, includes three.",
+              ? "That was the last try on this home. The workshop will make this proof the one."
+              : "A home on its own includes one try. Make yourself at home includes three.",
           rerolls: render.rerolls,
           rerollLimit: limit,
         },

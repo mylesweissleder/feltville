@@ -55,7 +55,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your links.</strong> Your home page is a link page, so the links you add, and one media link if
-            your tier has one, are saved with your claim.
+            your home comes with one, are saved with your claim.
           </li>
           <li>
             <strong>Hold details.</strong> If you hold a block for your crew, we keep your email as the hold lead,

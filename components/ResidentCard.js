@@ -117,7 +117,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       </div>
 
       {resident.globalMessage ? null : (
-        <p className="cardMood">No sign over this puppet. They picked the home only tier.</p>
+        <p className="cardMood">No sign over this puppet. They picked a home on its own.</p>
       )}
 
       {resident.dbClaim && resident.renderStatus === "proof_ready" && resident.renderId ? (

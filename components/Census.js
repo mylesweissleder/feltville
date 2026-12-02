@@ -54,13 +54,12 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
       </div>
 
       <p className="censusScarcity">
-        The founding cast are invented neighbours. They live on the map while the village fills, and they are
-        never counted as buyers. Residents joined are real people who claimed a home.
+        Founding cast: invented neighbours, never counted as buyers. Residents joined: real people who claimed a
+        home.
       </p>
 
       <p className="censusScarcity">
-        Counts are by district, so you can always see what is open and where. Land that has not opened yet is not
-        counted.
+        Counts are by district. Land that has not opened yet is not counted.
       </p>
 
       {current ? (
@@ -92,8 +91,8 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
       </ul>
 
       <p className="censusScarcity">
-        Founding District: Park Avenue tier still open: {openCount(pa)} of {pa.length}. Waterfront tier still open: {openCount(wf)} of {wf.length}.
-        Clover Court is fully claimed, banner up. When a block fills, the whole village hears about it.
+        Founding District: Park Avenue homes still open: {openCount(pa)} of {pa.length}. Waterfront homes still open: {openCount(wf)} of {wf.length}.
+        Clover Court is fully claimed, banner up.
       </p>
     </div>
   );

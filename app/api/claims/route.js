@@ -179,21 +179,21 @@ export async function POST(request) {
       {
         error: fullTier
           ? `A home page carries at most ${MAX_LINKS} links.`
-          : `This home's tier includes up to ${BASIC_LINK_LIMIT} links. The $5 tier, the resident upgrade, includes up to ${MAX_LINKS}.`,
+          : `This home carries up to ${BASIC_LINK_LIMIT} links. Make yourself at home carries up to ${MAX_LINKS}.`,
       },
       { status: 400 }
     );
   }
   if (!fullTier && rawLinks.some((l) => l && typeof l === "object" && l.featured)) {
     return NextResponse.json(
-      { error: "A featured link comes with the $5 tier, the resident upgrade." },
+      { error: "A big button link comes with Make yourself at home." },
       { status: 400 }
     );
   }
   const embedUrl = cleanEmbedUrl(body?.embedUrl);
   if (!fullTier && embedUrl) {
     return NextResponse.json(
-      { error: "The media card comes with the $5 tier, the resident upgrade." },
+      { error: "The song or video card comes with Make yourself at home." },
       { status: 400 }
     );
   }
