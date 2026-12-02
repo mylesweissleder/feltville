@@ -7,6 +7,7 @@ import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
 import { SceneDressing, StitchLine, TentDressing } from "./PlotScene";
 import StitchesPanel, { useStitches } from "./Stitches";
+import { useWaves, WavesBar, OwnerNewsLine } from "./Waves";
 
 // Render status lines, in plain village language. Queued means the
 // puppet is being made against the Feltville standard; proof_ready
@@ -33,6 +34,8 @@ const RENDER_STATUS_LINE = {
 //   THEIR LINKS the rest of their links as clean rows, plus the
 //               optional video or song card (a linked media card,
 //               no iframed players in v1).
+//   WAVES       the wordless hello above the stitches: one tap,
+//               a count, and the latest wavers by their @names.
 //   STITCHES    the guestbook as a line of felt patches across the
 //               scene, and the patch cards with the sign form below
 //               it. Leave a stitch: say hi like a neighbour.
@@ -56,6 +59,7 @@ function linkHost(url) {
 export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, onDressUpSaved, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null }) {
   const [copied, setCopied] = useState(false);
   const stitches = useStitches(plot.id);
+  const waves = useWaves(plot.id);
   const theme = zoneTheme(plot.zoneId);
   const zone = zoneById(plot.zoneId);
   const links = Array.isArray(resident.links) ? resident.links : [];
@@ -137,6 +141,11 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
         <p className="renderStatusNote">{RENDER_STATUS_LINE[resident.renderStatus]}</p>
       ) : null}
 
+      {/* THE OWNER'S NEWS: what landed on this home since the
+          owner's last visit, counted by the register. Quiet
+          when there is nothing new. */}
+      {isOwner && resident.dbClaim ? <OwnerNewsLine plot={plot} /> : null}
+
       {/* SETTLING IN: the owner's room. The sign, the links, the
           dress up, and the name on the door live here now, behind
           the claim email, not in the builder. */}
@@ -169,6 +178,11 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
           ))}
         </div>
       ) : null}
+
+      {/* WAVES: the wordless hello. One tap, no form; a
+          resident in this browser waves with their claim
+          email, so the wave can carry their @name. */}
+      <WavesBar plot={plot} waves={waves} email={myResident ? emailHint : ""} />
 
       {/* STITCHES: the guestbook, hanging on the plot. */}
       <StitchesPanel
