@@ -113,6 +113,9 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
               @{resident.handle} · feltville.com/{resident.handle}
             </p>
           ) : null}
+          {!isOwner ? (
+            <p className="cardMood">This is their home page. Wave, leave a stitch, or meet the neighbours.</p>
+          ) : null}
           <p className="cardMood">{theme.mood}. Prop: {resident.prop}. Wearing a {resident.outfit}.</p>
           {resident.seed ? (
             <p className="cardMood">Founding cast. An invented neighbour, here while the village fills.</p>

@@ -256,6 +256,7 @@ export default function StitchesPanel({
     <div className="stitchesPanel">
       <p className="workshopTitle">Stitches</p>
       <p className="placeholderNote">Leave a stitch. Say hi like a neighbour, not a comment.</p>
+      <p className="placeholderNote">A stitch is a short note a visitor sews onto a home page.</p>
 
       {isOwner ? (
         <div className="stitchOwnerBar">
@@ -333,6 +334,7 @@ export default function StitchesPanel({
               />
             </label>
           )}
+          <p className="placeholderNote">Stitches are short notes visitors leave on a home.</p>
           <label className="field">
             <span>Your stitch. One short line, like a note on a fence.</span>
             <textarea

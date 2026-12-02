@@ -1019,6 +1019,7 @@ export default function FeltvilleApp() {
           <li>
             <strong>Stitches</strong>
             <span>Leave a stitch. Say hi like a neighbour, not a comment.</span>
+            <span>Stitches are short notes visitors leave on a home.</span>
           </li>
           <li>
             <strong>Crew Shot</strong>
@@ -1438,6 +1439,7 @@ export default function FeltvilleApp() {
                 <span>Your home link, put it in your bio:</span>
                 <input readOnly value={plotLink} onFocus={(e) => e.target.select()} />
               </label>
+              <p className="placeholderNote">Your home page: your links, your sign, your neighbours. It never moves.</p>
               {claim.fullTier ? (
                 <>
                   <PlotQr value={plotLink} />
@@ -1619,6 +1621,12 @@ export default function FeltvilleApp() {
           homes on the map, with all of that in the price.
         </p>
         <p className="sectionLede">Pay once. No rent. No subscriptions.</p>
+        <h3 className="sectionSubhead">Every home is a page that gets visits.</h3>
+        <p className="sectionLede">
+          Your puppet, your sign, and your links live there, at your own Feltville address, like feltville.com/you.
+          Neighbours can wave, leave a stitch, and wander next door. Put it in your bio: it never moves, and it
+          never charges rent.
+        </p>
         <p className="sectionLede">
           If your crew claims every home on one block, the Census names your block as fully claimed.
         </p>

@@ -117,9 +117,9 @@ function collect(mail) {
   includes("the welcome greets the resident", mail.text, "Hi Maya Chen,");
   includes("the welcome names the address", mail.text, plotAddress);
   includes(
-    "the permanent link is stated plainly",
+    "the home page value comes before the permanent link",
     mail.text,
-    "Your home page is your permanent link. It never moves. Put it in your bio:"
+    "Your home page holds your puppet, your sign, and your links, and neighbours can wave and leave a stitch when they visit. It is also your permanent link. It never moves. Put it in your bio:"
   );
   includes("the handle link is the one shared", mail.text, "https://feltville.com/maya");
   excludes("the plot path stays out when a handle exists", mail.text, `/p/${plot.id}`);
@@ -227,6 +227,7 @@ function collect(mail) {
   eq("the alert goes to the owner", mail.to, "maya@example.com");
   eq("the alert subject is plain", mail.subject, "Someone left a stitch on your door");
   includes("the author is named as the village shows them", mail.text, "@sam left a stitch on your door");
+  includes("the alert says what a stitch is", mail.text, "A stitch is a short note a visitor sews onto your home page.");
   includes("the alert names the home", mail.text, plotAddress);
   includes("the stitch itself is quoted", mail.text, '"Love the new sign. Welcome to the street."');
   includes("the call to action is plain words", mail.text, "See your stitch: https://feltville.com/maya");
