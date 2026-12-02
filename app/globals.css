@@ -543,6 +543,7 @@ body {
 }
 .streetReportHead { margin: 0 0 12px; font-size: 16.5px; }
 .streetRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.giveawayFaces { margin: 0 0 16px; }
 .streetFace {
   width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none;
   display: inline-flex; align-items: center; justify-content: center;

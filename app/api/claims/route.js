@@ -10,15 +10,19 @@
 // held by a seeded founding cast resident is refused up front. Both
 // cases answer 409. A plot on a block held for a crew (see
 // app/api/holds) also needs the crew's invite token, and answers 403
-// without it. When the database is not configured or cannot be
-// reached, POST answers 503 and the front end falls back to its
-// preview only behaviour with an honest note.
+// without it. A claim that asks for the founding giveaway (see
+// lib/giveaway.js) is checked against the register's real giveaway
+// count at claim time and written through a guarded insert, so the
+// first 100 are free and the 101st is not. When the database is not
+// configured or cannot be reached, POST answers 503 and the front
+// end falls back to its preview only behaviour with an honest note.
 
 import { NextResponse } from "next/server";
 import { PLOT_BY_ID, RESIDENT_BY_PLOT, BLOCK_BY_ID, BLOCK_BY_PLOT, cleanMessage, cleanLinks, cleanEmbedUrl, publishedTextIssue, SIGN_PAINTER_COPY, MAX_LINKS, BASIC_LINK_LIMIT } from "../../../lib/village";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { getActiveHold, openPlotIds } from "../../../lib/holds";
 import { GIFT_PRICE, giftClaimCheck, giftTierPrice, getGiftByToken, getUnclaimedGiftForPlot, markGiftClaimed } from "../../../lib/gifts";
+import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, giveawayClaimDecision, giveawayLevelForPlot, nextGiveawaySlot, publicGiveawayState } from "../../../lib/giveaway";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +43,7 @@ export async function GET() {
     const rows = await sql`
       SELECT c.id, c.plot_id, c.resident_name, c.hometown, c.country, c.message,
              c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
-             c.gift_giver_name,
+             c.gift_giver_name, c.giveaway,
              c.render_status, c.puppet_image_url,
              (SELECT r.id FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS render_id,
              (SELECT COALESCE(r.result_url, r.result_data) FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS proof_url
@@ -59,6 +63,7 @@ export async function GET() {
       puppet: r.puppet || null,
       status: r.status,
       gift_giver_name: r.gift_giver_name || null,
+      giveaway: Boolean(r.giveaway),
       render_status: r.render_status || "none",
       puppet_image_url: r.puppet_image_url || null,
       render_id: r.render_id || null,
@@ -155,8 +160,27 @@ export async function POST(request) {
   // always a full tier claim.
   const giftToken = String(body?.giftToken || "");
   const giftClaim = giftToken.length > 0;
-  const fullTier = plot.price >= 5 || upgraded || giftClaim;
-  let tierPrice = giftClaim ? GIFT_PRICE : upgraded ? plot.price + 4 : plot.price;
+  // A giveaway claim asks to be one of the first 100 free founding
+  // homes (lib/giveaway.js). Whether it becomes one is decided
+  // against the register's real count inside the write below;
+  // this flag only shapes the tier and link checks, so the claim
+  // is validated as what it will become. Its level follows the
+  // home, never an upgrade: nothing is paid, so nothing can be
+  // bought on top. The sign is the one exception, and it needs no
+  // shaping here: the painter's rules below already let a written
+  // message through at any level, and a giveaway claim keeps its
+  // message whatever the home's price. A gift claim is never a
+  // giveaway claim: the gift has its own way in, paid by its giver.
+  const giveawayRequested = body?.giveaway === true && !giftClaim;
+  const giveawayLevel = giveawayRequested ? giveawayLevelForPlot(plot) : null;
+  const fullTier = giveawayLevel ? giveawayLevel.fullTier : plot.price >= 5 || upgraded || giftClaim;
+  let tierPrice = giftClaim
+    ? GIFT_PRICE
+    : giveawayLevel
+      ? giveawayLevel.tierPrice
+      : upgraded
+        ? plot.price + 4
+        : plot.price;
 
   // Link features are bundled into the tiers, never sold separately:
   // basic claims get up to BASIC_LINK_LIMIT plain links; the $5 tier
@@ -264,13 +288,92 @@ export async function POST(request) {
       }
     }
 
-    const rows = await sql`
-      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name)
-      VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
-              ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
-              ${gift ? gift.giver_name || null : null})
-      RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, created_at
+    // Founding giveaway gate, checked here at claim time against
+    // the register's real count: the seeded cast lives in code and
+    // never reaches this table, so the count is real claims only.
+    // Before December 7 in Los Angeles, or once the 100 are
+    // claimed, a claim that asks for the giveaway gets a plain no
+    // and nothing is written; the normal paid path is what
+    // applies. A giveaway claim does not pass the hold gate above
+    // for free: a held home still needs its crew invite.
+    let giveawayCount = null;
+    if (giveawayRequested) {
+      giveawayCount = await countGiveawayClaimsSql(sql);
+      const decision = giveawayClaimDecision({ now: new Date(), claimedCount: giveawayCount });
+      if (!decision.ok) {
+        return NextResponse.json(
+          {
+            error:
+              decision.reason === "before"
+                ? "The founding giveaway has not opened yet. Doors open December 7."
+                : "All 100 founding homes are claimed. This home keeps its normal price.",
+            giveaway: publicGiveawayState({ now: new Date(), claimedCount: giveawayCount }),
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    // The guarded giveaway insert. The WHERE rechecks the count
+    // as the row is written, and the claim takes the next slot
+    // number under the partial unique index on giveaway_slot, so
+    // two claims racing for the last home cannot both land: one
+    // takes the slot, the other is counted again and reaches for
+    // the next one, and at the cap there is no next one. The
+    // stored tier_price is the home's own price (set above from
+    // giveawayLevelForPlot), truthful beside the giveaway marker.
+    const insertGiveaway = (count) => sql`
+      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot)
+      SELECT ${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
+             ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
+             NULL, true, ${nextGiveawaySlot(count)}
+      WHERE (SELECT COUNT(*) FROM claims WHERE giveaway) < ${GIVEAWAY_TOTAL}
+      RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, created_at
     `;
+
+    let rows;
+    if (giveawayRequested) {
+      rows = null;
+      let count = giveawayCount;
+      for (let attempt = 0; attempt < 3 && !rows; attempt++) {
+        try {
+          const got = await insertGiveaway(count);
+          if (!got.length) break; // The count guard closed at write time.
+          rows = got;
+        } catch (err) {
+          const text = `${err?.code || ""} ${err?.message || ""} ${err?.detail || ""}`;
+          if (!text.includes("giveaway_slot")) throw err;
+          // A racer took the slot we reached for. Count again and
+          // reach for the next one; at the cap there is none.
+          count = await countGiveawayClaimsSql(sql);
+          if (count >= GIVEAWAY_TOTAL) break;
+        }
+      }
+      if (!rows) {
+        const count = await countGiveawayClaimsSql(sql);
+        if (count >= GIVEAWAY_TOTAL) {
+          return NextResponse.json(
+            {
+              error: "All 100 founding homes are claimed. This home keeps its normal price.",
+              giveaway: publicGiveawayState({ now: new Date(), claimedCount: count }),
+            },
+            { status: 409 }
+          );
+        }
+        return NextResponse.json(
+          { error: "That was a close race for a founding home. Try claiming again." },
+          { status: 409 }
+        );
+      }
+    } else {
+      rows = await sql`
+        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name)
+        VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
+                ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
+                ${gift ? gift.giver_name || null : null})
+        RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, created_at
+      `;
+    }
     const r = rows[0];
 
     // A gift claim completes its gift in the same request: the gift
@@ -308,6 +411,7 @@ export async function POST(request) {
           puppet: r.puppet || null,
           status: r.status,
           gift_giver_name: r.gift_giver_name || null,
+          giveaway: Boolean(r.giveaway),
           render_status: r.render_status || "none",
           created_at: r.created_at,
         },

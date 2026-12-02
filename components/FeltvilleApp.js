@@ -73,6 +73,7 @@ function claimToResident(c) {
     links: Array.isArray(c.links) ? c.links : [],
     embedUrl: c.embed_url || "",
     giftGiverName: c.gift_giver_name || "",
+    giveaway: Boolean(c.giveaway),
     createdAt: c.created_at || null,
     seed: false,
     dbClaim: true,
@@ -154,6 +155,11 @@ export default function FeltvilleApp() {
   const [giftError, setGiftError] = useState("");
   const [giftDone, setGiftDone] = useState(null);
   const [giftCopied, setGiftCopied] = useState(false);
+  // The founding giveaway's public state (phase, claimed, total)
+  // from /api/giveaway. The server computes it from the Los
+  // Angeles date and the real register count; the client only
+  // reads it. Null until it loads: no section, normal claim panel.
+  const [giveaway, setGiveaway] = useState(null);
 
   const rememberMyPlot = useCallback((plotId) => {
     if (!plotId) return;
@@ -243,6 +249,26 @@ export default function FeltvilleApp() {
   useEffect(() => {
     loadGifts();
   }, [loadGifts]);
+
+  // The founding giveaway's public state. Any failure leaves the
+  // village standing with no giveaway shown: the section hides and
+  // the claim panel keeps its normal paid shape.
+  const loadGiveaway = useCallback(async () => {
+    try {
+      const res = await fetch("/api/giveaway");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && typeof data.claimed === "number" && typeof data.phase === "string") {
+        setGiveaway({ phase: data.phase, claimed: data.claimed, total: data.total || 100 });
+      }
+    } catch {
+      // No giveaway state is a fine village too.
+    }
+  }, []);
+
+  useEffect(() => {
+    loadGiveaway();
+  }, [loadGiveaway]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -498,6 +524,13 @@ export default function FeltvilleApp() {
   }, [selectedPlot, selectedResident, residents]);
   const total = claimTotal(selectedPlot, draft.tier);
   const checkoutUrl = selectedPlot ? checkoutUrlFor(total) || checkoutUrlFor(selectedPlot.price) : null;
+  // The founding giveaway, as the claim panel reads it: open
+  // means a claim here is a free founding home with no payment
+  // step (the server enforces the cap against the real count);
+  // full means the 100 are gone, the panel says so once, and the
+  // home sells at its normal price.
+  const giveawayOpen = Boolean(giveaway && giveaway.phase === "open");
+  const giveawayFull = Boolean(giveaway && giveaway.phase === "full");
   // What a gift of the selected plot costs: the flat $5 gift price
   // at $5 and under, the plot's own price above that.
   const selectedGiftPrice = selectedPlot ? giftPriceForPlot(selectedPlot) : 5;
@@ -544,6 +577,16 @@ export default function FeltvilleApp() {
     // plots at $5 and up carry the full set in their price, cheaper
     // plots reach it through the $5 tier choice in the builder.
     const fullTierClaim = plot.price >= 5 || draft.tier === "full";
+    // A founding giveaway claim: while the giveaway is open, a
+    // claim from this panel asks to be one of the first 100 free
+    // homes. The server enforces the cap against the real register
+    // count; this flag only asks. The level mirrors the server's
+    // giveaway rule: the sign is included at any price, and the
+    // rest follows the home's own level, not the builder's paid
+    // upgrade choice, because nothing is paid.
+    const isGiveawayClaim = Boolean(!isGiftClaim && giveaway && giveaway.phase === "open");
+    const levelFull = isGiveawayClaim ? plot.price >= 5 : fullTierClaim;
+    const writtenMessage = cleanMessage(draft.globalMessage) || null;
     const resident = {
       id: `resident-you-${plot.id}`,
       name: draft.name.trim() || "A New Neighbour",
@@ -558,10 +601,10 @@ export default function FeltvilleApp() {
       outfit: draft.outfit,
       prop: draft.prop,
       pose: draft.pose,
-      hasSign: draft.tier === "full",
-      globalMessage: draft.tier === "full" ? cleanMessage(draft.globalMessage) || null : null,
-      links: cleanLinks(draft.links, fullTierClaim ? MAX_LINKS : BASIC_LINK_LIMIT, fullTierClaim),
-      embedUrl: fullTierClaim ? cleanEmbedUrl(draft.embedUrl) || "" : "",
+      hasSign: isGiveawayClaim ? Boolean(writtenMessage) : draft.tier === "full",
+      globalMessage: isGiveawayClaim ? writtenMessage : draft.tier === "full" ? writtenMessage : null,
+      links: cleanLinks(draft.links, levelFull ? MAX_LINKS : BASIC_LINK_LIMIT, levelFull),
+      embedUrl: levelFull ? cleanEmbedUrl(draft.embedUrl) || "" : "",
       seed: false,
       dbClaim: false,
     };
@@ -570,6 +613,7 @@ export default function FeltvilleApp() {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     let persisted = false;
     let savedClaimId = null;
+    let savedGiveaway = false;
 
     if (emailOk) {
       setClaimBusy(true);
@@ -582,11 +626,12 @@ export default function FeltvilleApp() {
             email,
             inviteToken: tokenForBlock(BLOCK_BY_PLOT[plot.id]) || undefined,
             giftToken: isGiftClaim ? giftArrival.token : undefined,
+            giveaway: isGiveawayClaim || undefined,
             name: resident.name,
             hometown: resident.hometown,
             country: "",
             message: resident.globalMessage || "",
-            price: isGiftClaim ? giftPriceForPlot(plot) : total,
+            price: isGiftClaim ? giftPriceForPlot(plot) : isGiveawayClaim ? plot.price : total,
             puppet: {
               felt: resident.felt,
               hair: resident.hair,
@@ -612,6 +657,9 @@ export default function FeltvilleApp() {
           setSelectedPlot(null);
           loadClaims();
           loadGifts();
+          // A giveaway refusal can mean the 100th home just went:
+          // refresh the count so the section and panel agree.
+          if (isGiveawayClaim) loadGiveaway();
           return;
         }
         if (res.status === 400 || res.status === 403) {
@@ -634,6 +682,10 @@ export default function FeltvilleApp() {
             savedClaimId = data.claim.id;
             resident.claimId = savedClaimId;
           }
+          if (data?.claim?.giveaway) {
+            savedGiveaway = true;
+            resident.giveaway = true;
+          }
         }
       } catch {
         // Register unreachable: preview fallback below.
@@ -646,16 +698,19 @@ export default function FeltvilleApp() {
     setClaim({
       resident,
       plot,
-      total: isGiftClaim ? giftPriceForPlot(plot) : total,
+      total: isGiftClaim ? giftPriceForPlot(plot) : isGiveawayClaim ? 0 : total,
       persisted,
-      fullTier: isGiftClaim ? true : fullTierClaim,
+      fullTier: isGiftClaim ? true : levelFull,
       claimId: savedClaimId,
       giftGiverName: isGiftClaim ? giftArrival.giverName : null,
+      giveaway: savedGiveaway || (isGiveawayClaim && !persisted),
     });
     setSelectedPlot(null);
     // A claim can fill a held block (which releases its hold) or be
     // the claim that makes a block ready to hold. Refresh either way.
     if (persisted) loadHolds();
+    // A saved giveaway claim moves the public count.
+    if (persisted && savedGiveaway) loadGiveaway();
     // A saved gift claim completes the gift: the banner and the map
     // should stop treating the plot as a waiting gift.
     if (isGiftClaim && persisted) {
@@ -795,6 +850,51 @@ export default function FeltvilleApp() {
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
       {giftNotice ? <p className="inviteBanner">{giftNotice}</p> : null}
       {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
+
+      {giveaway ? (
+        <section className="section giveawaySection">
+          <h2>{giveaway.phase === "open" ? "The founding giveaway is open" : "The founding giveaway"}</h2>
+          <div className="streetRow giveawayFaces" aria-hidden="true">
+            {residents.slice(0, 12).map((r) => (
+              <span key={r.id} className="streetFace" style={{ background: r.felt }} title={r.name}>
+                {imgForResident(r) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imgForResident(r)} alt="" />
+                ) : (
+                  r.name.charAt(0)
+                )}
+              </span>
+            ))}
+          </div>
+          {giveaway.phase === "before" ? (
+            <>
+              <p className="sectionLede">
+                <strong>The first 100 homes are free. Doors open December 7.</strong>
+              </p>
+              <p className="sectionLede">Pick your spot. It stays yours for good, and your sign comes with it.</p>
+              <a href="#map" className="claimBtn">See the map</a>
+            </>
+          ) : giveaway.phase === "open" ? (
+            <>
+              <p className="streetReportHead">
+                <strong>
+                  {giveaway.claimed} of {giveaway.total} founding homes claimed.
+                </strong>
+              </p>
+              <p className="sectionLede">The rest are free while they last. Pick your spot. Your sign comes with it.</p>
+              <a href="#map" className="claimBtn">Pick your free home</a>
+            </>
+          ) : (
+            <>
+              <p className="sectionLede">
+                <strong>All 100 founding homes are claimed.</strong>
+              </p>
+              <p className="sectionLede">The village is still growing. Homes from $1, and every one is for good.</p>
+              <a href="#map" className="claimBtn">See the map</a>
+            </>
+          )}
+        </section>
+      ) : null}
 
       <section className="section">
         <h2>Why would you do this?</h2>
@@ -1046,12 +1146,26 @@ export default function FeltvilleApp() {
                       : `This home is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
                   </p>
                 ) : null}
-                <p>
-                  Home price ${selectedPlot.price}.{" "}
-                  {draft.tier === "full"
-                    ? `Make yourself at home (your sign and the dress up kit): $${total} all in.`
-                    : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
-                </p>
+                {giveawayFull ? (
+                  <p className="holdNote">All 100 founding homes are claimed. This home is its normal price now.</p>
+                ) : null}
+                {giveawayOpen ? (
+                  <>
+                    <p className="holdNote">This home is free in the founding giveaway.</p>
+                    <p>
+                      Its price is ${selectedPlot.price}. You pay nothing, and there is no payment step. Your
+                      sign comes with it, free. {giveaway.claimed} of {giveaway.total} founding homes are
+                      claimed.
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    Home price ${selectedPlot.price}.{" "}
+                    {draft.tier === "full"
+                      ? `Make yourself at home (your sign and the dress up kit): $${total} all in.`
+                      : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
+                  </p>
+                )}
                 <label className="field">
                   <span>Your email. No password needed. It saves your claim and proves the home is yours.</span>
                   <input
@@ -1063,13 +1177,13 @@ export default function FeltvilleApp() {
                   />
                 </label>
                 <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
-                  {claimBusy ? "Saving your claim..." : "Claim this home"}
+                  {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
                 </button>
-                <p className="placeholderNote">Pay once. No rent. No subscriptions.</p>
+                {giveawayOpen ? null : <p className="placeholderNote">Pay once. No rent. No subscriptions.</p>}
                 <p className="placeholderNote">
                   By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
                 </p>
-                {selectedPlot.prestige && !checkoutUrl ? (
+                {giveawayOpen ? null : selectedPlot.prestige && !checkoutUrl ? (
                   <p className="placeholderNote">
                     You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken. The
                     normal home links below do work.
@@ -1077,7 +1191,7 @@ export default function FeltvilleApp() {
                 ) : (
                   <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
                 )}
-                {checkoutUrl ? <p className="placeholderNote">Checkout: {checkoutUrl}</p> : null}
+                {giveawayOpen || !checkoutUrl ? null : <p className="placeholderNote">Checkout: {checkoutUrl}</p>}
                 <button
                   type="button"
                   className="giftToggle"
@@ -1154,8 +1268,18 @@ export default function FeltvilleApp() {
                 </p>
               ) : null}
               <p>
-                Home {claim.plot.id} · ${claim.total} · {claim.resident.hasSign ? "With your sign and dress up kit" : "Home only"}
+                Home {claim.plot.id} · {claim.giveaway ? "Founding giveaway, free" : `$${claim.total}`} ·{" "}
+                {claim.giveaway
+                  ? claim.resident.hasSign
+                    ? "With your sign"
+                    : "Home only"
+                  : claim.resident.hasSign
+                    ? "With your sign and dress up kit"
+                    : "Home only"}
               </p>
+              {claim.giveaway ? (
+                <p className="deedMessage">A founding giveaway home. It cost nothing, and it is yours for good.</p>
+              ) : null}
               {claim.plot.prestige ? null : (
                 <p className="placeholderNote">
                   Your home starts as a tent on your land, pitched beside your puppet, so the whole village can see
@@ -1281,7 +1405,12 @@ export default function FeltvilleApp() {
         <Builder
           draft={draft}
           onChange={setDraft}
-          linkTierFull={draft.tier === "full" || (selectedPlot?.price ?? 0) >= 5}
+          linkTierFull={
+            giveawayOpen && selectedPlot
+              ? selectedPlot.price >= 5
+              : draft.tier === "full" || (selectedPlot?.price ?? 0) >= 5
+          }
+          signFree={giveawayOpen}
           onSendPhoto={() => sendToWorkshop(null)}
           photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
         />

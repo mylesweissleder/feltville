@@ -77,7 +77,7 @@ function capturePhotoData(file, done) {
   }
 }
 
-export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, photoSend }) {
+export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, photoSend, signFree }) {
   const set = (patch) => onChange({ ...draft, ...patch });
   // Link features ride the tiers: the full set (MAX_LINKS links, one
   // featured, the media card) comes with the $5 tier, which the parent
@@ -94,10 +94,14 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
   const hometownIssue = publishedTextIssue(draft.hometown);
   const lineIssue = publishedTextIssue(draft.line);
   const labelIssue = (draft.links || []).some((l) => publishedTextIssue(l.label || ""));
+  // In the founding giveaway the sign is free on every home, so
+  // it shows on the preview and in the field below whatever level
+  // was picked. The parent passes signFree while the giveaway is
+  // open; the server applies the same rule to giveaway claims.
   const previewResident = {
     felt: draft.felt,
     hairColor: draft.hairColor,
-    globalMessage: draft.tier === "full" ? draft.globalMessage : "",
+    globalMessage: draft.tier === "full" || signFree ? draft.globalMessage : "",
   };
 
   const emailKey = (draft.email || "").trim().toLowerCase();
@@ -314,14 +318,20 @@ export default function Builder({ draft, onChange, linkTierFull, onSendPhoto, ph
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
             <strong>Just the home</strong>
-            <span>Your puppet on your home, your name in the Directory, and {BASIC_LINK_LIMIT} links on your door. No sign.</span>
+            <span>
+              Your puppet on your home, your name in the Directory, and {BASIC_LINK_LIMIT} links on your door.{" "}
+              {signFree ? "In the founding giveaway, your sign is free too." : "No sign."}
+            </span>
           </button>
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
             <strong>Make yourself at home</strong>
             <span>Everything, plus your sign, the dress up kit, more tries at your puppet, {MAX_LINKS} links on your door with one big button, a song or video card, and a QR code on your deed.</span>
           </button>
         </div>
-        {draft.tier === "full" ? (
+        {signFree ? (
+          <p className="echoNote">Founding giveaway: your sign is free on every home, whatever its price. Write it here.</p>
+        ) : null}
+        {draft.tier === "full" || signFree ? (
           <label className="field">
             <span>Your message to the world (about 90 characters)</span>
             <input
