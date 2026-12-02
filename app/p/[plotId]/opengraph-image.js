@@ -6,12 +6,15 @@
 // bottom runs the same homestead backdrop the home scene draws
 // (components/ZoneBackdrop.js): the zone's landscape, its fence,
 // and its street, so the traveling picture says "my place" before
-// a word is read.
+// a word is read. On the yard stands the home's dwelling, the
+// tent or the zone's house, by the same settled in rule the home
+// scene reads (lib/dwelling.js).
 
 import { ImageResponse } from "next/og";
 import { getPlotShare, firstName } from "../../../lib/plotResident";
 import { zoneTheme } from "../../../lib/village";
-import { BACKDROP_SVGS } from "../../../lib/backdropData";
+import { BACKDROP_SVGS, TENT_SVG, HOUSE_SVGS } from "../../../lib/backdropData";
+import { dwellingKind } from "../../../lib/dwelling";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
@@ -63,6 +66,25 @@ export default async function PlotOgImage({ params }) {
   const backdropSvg = BACKDROP_SVGS[plot.zoneId] || BACKDROP_SVGS.suburbs;
   const backdropSrc =
     "data:image/svg+xml;base64," + Buffer.from(backdropSvg).toString("base64");
+  // The dwelling the home wears (lib/dwelling.js, the same rule
+  // the resident card scene reads): a settled in resident's house
+  // in the zone's style, the tent for a home not yet settled, and
+  // nothing for an open home or a Prestige property, whose
+  // vignette travels inside its puppet's own picture. The SVGs
+  // are the scene art flattened (lib/backdropData.js); both boxes
+  // rest their ground 18px above the box's bottom edge, so one
+  // bottom offset puts either dwelling on the yard at the fence
+  // line of the backdrop band.
+  const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
+  const dwellingSvg =
+    dwelling === "house" ? HOUSE_SVGS[plot.zoneId] : dwelling === "tent" ? TENT_SVG : null;
+  const dwellingSrc = dwellingSvg
+    ? "data:image/svg+xml;base64," + Buffer.from(dwellingSvg).toString("base64")
+    : null;
+  const dwellingBox =
+    dwelling === "house"
+      ? { width: 440, height: 330, left: 672 }
+      : { width: 360, height: 252, left: 708 };
   const chip = plot.prestige
     ? plot.prestige
     : resident
@@ -94,6 +116,20 @@ export default async function PlotOgImage({ params }) {
           style={{ position: "absolute", left: 0, bottom: 0 }}
           alt=""
         />
+
+        {/* The dwelling, standing on the yard at the right of the
+            band, the way it stands beside the puppet in the home
+            scene. The words and the footer strip paint over it. */}
+        {dwellingSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={dwellingSrc}
+            width={dwellingBox.width}
+            height={dwellingBox.height}
+            style={{ position: "absolute", left: dwellingBox.left, bottom: 72 }}
+            alt=""
+          />
+        ) : null}
 
         <div
           style={{

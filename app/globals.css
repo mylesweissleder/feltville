@@ -409,11 +409,18 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   width: 100px; pointer-events: none;
 }
 .sceneTent svg { display: block; width: 100%; height: auto; }
+.sceneHouse {
+  position: absolute; left: 50%; bottom: 5px;
+  transform: translateX(-58%);
+  width: 134px; pointer-events: none;
+}
+.sceneHouse svg { display: block; width: 100%; height: auto; }
 @media (max-width: 560px) {
   .sceneSign { max-width: 52%; font-size: 15px; }
   .sceneFaceRing { width: 118px; height: 118px; }
   .sceneRender { height: 158px; }
   .sceneTent { width: 76px; left: 49%; transform: translateX(-50%); }
+  .sceneHouse { width: 108px; left: 49%; transform: translateX(-50%); }
 }
 .cardAddress { margin: 0 0 4px; font-weight: 600; }
 .cardMood { color: var(--muted); margin: 0; font-size: 14.5px; }

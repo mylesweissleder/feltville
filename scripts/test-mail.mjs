@@ -678,6 +678,32 @@ function collect(mail) {
   }
 }
 
+// ---- The HTML shell: every letter wears the same stitched
+// card. Structure only: the words are pinned by the sections
+// above, and the text twin never carries markup at all.
+{
+  check("the suite built letters to dress", letters.length >= 8);
+  for (const mail of letters) {
+    includes(`the html wears the card (${mail.subject})`, mail.html, "border: 2px dashed #B4552D");
+    includes(`the html sits on the cream page (${mail.subject})`, mail.html, "background-color: #FAF6EF");
+    includes(`the html header names the village (${mail.subject})`, mail.html, ">Feltville</td>");
+    includes(
+      `the html footer carries the tagline (${mail.subject})`,
+      mail.html,
+      "Real people. Felt lives. Good neighbors."
+    );
+    excludes(`the text twin stays plain (${mail.subject})`, mail.text, "<table");
+    excludes(`the text twin stays plain (${mail.subject})`, mail.text, "Real people. Felt lives.");
+  }
+  const welcome = letters.find((m) => m.subject === "Welcome home");
+  includes("the first button is filled rust", welcome.html, 'bgcolor="#B4552D"');
+  const digest = letters.find((m) => m.subject === "Your village this week");
+  if (digest) {
+    includes("a later button is a stitched outline", digest.html, "border: 2px dashed #B4552D; background-color: #FFFDF6");
+    includes("the stop line is a small quiet link", digest.html, "font-size: 13px; color: #6F6455");
+  }
+}
+
 // ---- The scan: no em dash, in any subject, body, or HTML
 // twin, in any letter this suite built. The locked hero and
 // pitch stay out of the subjects too.

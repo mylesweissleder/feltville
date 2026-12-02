@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCKS, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId, prestigeStatus, publishedTextIssue, SIGN_PAINTER_COPY } from "../lib/village";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCKS, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId, prestigeStatus, publishedTextIssue, SIGN_PAINTER_COPY } from "../lib/village";
 import { checkoutUrlFor, payStepFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import { holdDaysLeft } from "../lib/holds";
 import { giftPriceForPlot } from "../lib/gifts";
+import { renderIdFromParam } from "../lib/proofView";
 import VillageMap from "./VillageMap";
 import Builder from "./Builder";
 import Directory from "./Directory";
@@ -388,11 +389,8 @@ export default function FeltvilleApp() {
     // is the recipient's key. Its public state (giver name, plot,
     // still waiting or already claimed) comes from the register;
     // the token itself is kept and sent with the recipient's claim.
-    const renderParam = params.get("render");
-    if (renderParam) {
-      const rid = Number(renderParam);
-      if (Number.isInteger(rid) && rid > 0) setRecoverRenderId(rid);
-    }
+    const rid = renderIdFromParam(params.get("render"));
+    if (rid) setRecoverRenderId(rid);
     const giftTok = params.get("gift");
     if (giftTok) {
       fetch(`/api/gifts?token=${encodeURIComponent(giftTok)}`)
@@ -974,22 +972,21 @@ export default function FeltvilleApp() {
         </a>
         <nav>
           <a href="#map">Map</a>
-          <a href="#build">Build your puppet</a>
+          <a href="#build">Build</a>
           <a href="#census">Census</a>
           <a href="#directory">Directory</a>
         </nav>
       </header>
 
       <section className="hero">
-        <p className="eyebrow">Feltville. A global village of puppets.</p>
+        <p className="eyebrow">Feltville</p>
         <h1>The internet lost its neighborhoods. Here&apos;s yours.</h1>
         <p className="heroSub">
           Feltville is a global village of puppets. Upload your photo, become a puppet, claim your home, and live
           next to your people.
         </p>
-        <p className="heroPrice">Your puppet is free. You pay for the land. Homes from $1 at the desert edge to $25 on Park Avenue. Plus ten one of one Prestige homes at $100 to $1,000.</p>
+        <p className="heroPrice">Your puppet is free. You pay for the land, from $1.</p>
         <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
-        <p className="heroMicro">Free to become a puppet. Homes from $1.</p>
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
@@ -1016,7 +1013,7 @@ export default function FeltvilleApp() {
               <p className="sectionLede">
                 <strong>The first 100 homes are free. Doors open December 7.</strong>
               </p>
-              <p className="sectionLede">Pick your spot. It stays yours for good, and your sign comes with it.</p>
+              <p className="sectionLede">Pick your spot. Your sign comes with it.</p>
               <a href="#map" className="claimBtn">See the map</a>
             </>
           ) : giveaway.phase === "open" ? (
@@ -1045,8 +1042,7 @@ export default function FeltvilleApp() {
         <h2>Build your puppet</h2>
         <p className="feltCute">Felt cute. Might move in.</p>
         <p className="sectionLede">
-          Free to build. Start with a photo, see yourself in felt, then pick a home. Your sign and your links
-          wait inside it, once it is yours.
+          Free to build. Start with a photo, see yourself in felt, then pick a home.
         </p>
         <Builder
           draft={draft}
@@ -1067,17 +1063,16 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>You pick your neighbors.</strong>
-            <span>Claim the home next to your best friend, or gift it to them: $5 for most homes.</span>
+            <span>Claim the home next to your best friend.</span>
           </li>
           <li>
             <strong>You get to say your piece.</strong>
-            <span>Your sign speaks to the whole village, and neighbors stitch notes on your fence.</span>
+            <span>Your sign speaks to the whole village.</span>
           </li>
           <li>
             <strong>Early counts.</strong>
             <span>
-              The first person from any hometown is that town&apos;s Founder here. When new land opens, residents
-              pick first. That is the plan.
+              The first person from any hometown is that town&apos;s Founder here.
             </span>
           </li>
         </ul>
@@ -1102,7 +1097,7 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>Crew Shot</strong>
-            <span>Get your people in one picture. $10, once, made from your finished puppets.</span>
+            <span>Get your people in one picture. $10, once.</span>
           </li>
           <li>
             <strong>Prestige</strong>
@@ -1149,8 +1144,8 @@ export default function FeltvilleApp() {
         ) : null}
         <ul className="streetRules">
           <li>A full street stays full.</li>
-          <li>Each street is a block. A block is the homes on one street.</li>
-          <li>Three neighbors can hold the rest of their block for their crew, 14 days, with one invite link.</li>
+          <li>Each street is a block: the homes on one street.</li>
+          <li>Three neighbors can hold the rest of their block for their crew, for 14 days.</li>
         </ul>
         <p className="streetClose">You are not buying a page. You are picking your neighbors.</p>
       </section>
@@ -1158,7 +1153,7 @@ export default function FeltvilleApp() {
       <section id="map" className="section">
         <h2>The Founding District</h2>
         <p className="sectionLede">
-          One growing map. Every home here can be claimed from day one. Click any open home to claim it.
+          Click any open home to claim it.
         </p>
         <VillageMap
           plots={PLOTS}
@@ -1330,9 +1325,9 @@ export default function FeltvilleApp() {
                   <p>
                     Home price ${selectedPlot.price}.{" "}
                     {draft.tier === "full"
-                      ? `Make yourself at home (your sign and the dress up kit): $${total} all in.`
+                      ? `Make yourself at home: $${total} all in. Your sign, the dress up kit, six links with one as a shop sign, a song or video card, a QR code on your deed, three remakes if the proof is not right, and your name on the door.`
                       : selectedPlot.price >= 5
-                        ? "This home carries the full set in its price: your sign and the dress up kit come with it."
+                        ? "This home carries the full set in its price: your sign, the dress up kit, six links with one as a shop sign, a song or video card, a QR code on your deed, three remakes if the proof is not right, and your name on the door."
                         : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
                   </p>
                 )}
@@ -1503,7 +1498,8 @@ export default function FeltvilleApp() {
               {claim.plot.prestige ? null : (
                 <p className="placeholderNote">
                   Your home starts as a tent on your land, pitched beside your puppet, so the whole village can see
-                  someone lives there.
+                  someone lives there. Settle in, with a sign, a link, or a few words about you, and a house goes
+                  up in the tent's place.
                 </p>
               )}
               {claim.resident.globalMessage ? (
@@ -1680,7 +1676,7 @@ export default function FeltvilleApp() {
 
       <section id="directory" className="section">
         <h2>The Directory</h2>
-        <p className="sectionLede">Every neighbor, their hometown, their address, their sign. Founding cast are invented neighbors, here while the village fills.</p>
+        <p className="sectionLede">Every neighbor, their hometown, their address, their sign.</p>
         <Directory
           residents={residents}
           founderOfById={founderOfById}
@@ -1695,54 +1691,32 @@ export default function FeltvilleApp() {
       <section className="section">
         <h2>Prices follow the land</h2>
         <ul className="priceList">
-          {ZONES.map((z) => {
-            const prices = PLOTS.filter((p) => p.zoneId === z.id).map((p) => p.price);
-            const lo = Math.min(...prices);
-            const hi = Math.max(...prices);
-            return (
-              <li key={z.id}>
-                <span>
-                  <strong>{z.name}</strong> · {z.blurb}
-                </span>
-                <span>{lo === hi ? `$${lo}` : `$${lo} to $${hi}`}</span>
-              </li>
-            );
-          })}
+          <li>
+            <span>
+              <strong>A little place of your own</strong> · Your puppet, your address, three links on your door.
+            </span>
+            <span>$1 to $3</span>
+          </li>
+          <li>
+            <span>
+              <strong>Make yourself at home</strong> · Your sign, the dress up kit, six links, your name on the
+              door. On a home under $5, add $4.
+            </span>
+            <span>$5</span>
+          </li>
+          <li>
+            <span>
+              <strong>The best addresses in town</strong> · The biggest homes on the map, the full set in the
+              price.
+            </span>
+            <span>$10 to $1,000</span>
+          </li>
         </ul>
-        <p className="sectionLede">
-          <strong>A little place of your own</strong>, $1 to $3: your puppet, your address, three links on your
-          door.
-        </p>
-        <p className="sectionLede">
-          <strong>Make yourself at home</strong>, $5: your sign with your message to the world, and the dress up
-          kit. Six links on your door, and one of them hangs as a shop sign in your scene. A song or video card.
-          A QR code on your deed. If a photo puppet proof is not right, we make it again, up to three times. Plus
-          your name on the door: a short link that is yours, like feltville.com/you. On a home under $5, add $4
-          to reach this level. On a $5 home and up, it is in the price.
-        </p>
-        <p className="sectionLede">
-          <strong>The best addresses in town</strong>, $10 to $25, and Prestige at $100 to $1,000: the biggest
-          homes on the map, with all of that in the price.
-        </p>
-        <p className="sectionLede">Pay once. No rent. Your home is yours for good.</p>
-        <h3 className="sectionSubhead">Every home is a page that gets visits.</h3>
-        <p className="sectionLede">
-          Your puppet, your sign, and your links live there, at your own Feltville address. Say yours is
-          feltville.com/maggie. Neighbors can wave, leave a stitch, and wander next door. Put it in your bio: it
-          never moves, and it never charges rent.
-        </p>
-        <p className="sectionLede">
-          If your crew claims every home on one block, the Census names your block as fully claimed.
-        </p>
-        <p className="sectionLede">
-          Prestige: ten named homes, one of one. They run from The Oasis in Barstow at $100 to The Castle on
-          the Hill at $1,000. Each comes with a gold deed. None goes to the founding cast. All ten are open.
-        </p>
         <div className="patronBlock">
           <h3>Founding Patrons</h3>
           <p>
-            None of the ten is ever reissued. Each Founding Patron gets their name in the village registry, their
-            name on the town map, and the gold seal on their deed page.
+            None of the ten is ever reissued. Patrons get their name in the village registry, on the town map,
+            and the gold seal on their deed page.
           </p>
           <ul className="patronList">
             {prestigeRows.map(({ name, price, plot, resident }) => (
@@ -1770,10 +1744,8 @@ export default function FeltvilleApp() {
       <section className="section">
         <h2>The Feltville Society</h2>
         <p className="sectionLede">
-          A club for neighbors who want a little more magic. Members get the Gazette, the village paper, every
-          month. They get seasonal changes to their home, four times a year. They get extra wardrobe for their
-          puppet. They get first pick of new land when a district opens. And they get a vote when new districts
-          get their names.
+          Members get the Gazette every month, seasonal changes to their home, extra wardrobe, first pick of
+          new land, and a vote on new district names.
         </p>
         <p className="sectionLede">The founding rate will be $5 a month.</p>
         <p className="sectionLede">
@@ -1787,11 +1759,11 @@ export default function FeltvilleApp() {
         <h2>Give a home. Bring your person.</h2>
         <p className="sectionLede">Some gifts get used up. This one moves in.</p>
         <p className="sectionLede">
-          For $5, your friend gets a home, a puppet from their photo, a sign with their own message, and their own
-          page. You pick the home. They do the rest.
+          For $5, your friend gets a home, a puppet from their photo, and their own sign. You pick the home.
+          They do the rest.
         </p>
         <p className="sectionLede">
-          A dearer home can be gifted too, at the price of the home itself.
+          Pricier homes gift at their own price.
         </p>
         <button
           type="button"
@@ -1808,23 +1780,17 @@ export default function FeltvilleApp() {
       <section className="section">
         <h2>One town, growing</h2>
         <p className="sectionLede">
-          One town, one map, with room for 10,000 homes in all. Districts open one at a time. The Founding District
-          is open now: the map above.
+          One town, one map, with room for 10,000 homes in all. The Founding District is open now.
         </p>
         <p className="sectionLede">
-          When a district is about 80 percent full, the next one opens beside it. The plan for new land:
-          residents get two days to pick one home first, at the normal price. We email a link when a district
-          opens.
-          Half of the new district&apos;s best homes wait for the public opening.
+          When a district runs about 80 percent full, the next opens beside it: residents get two days to pick
+          one home first, at the normal price, and half of the best homes wait for the public opening.
         </p>
-        <p className="sectionLede">A full street stays full, for good.</p>
-        <p className="sectionLede">No passwords. Your email is who you are here.</p>
       </section>
 
       <footer className="siteFooter">
         <p className="footerTagline">Real people. Felt lives. Good neighbors.</p>
-        <p>Feltville. A global village of puppets. An invented place, still growing, and lived in by everyone.</p>
-        <p>The founding cast are neighbors, not sales, and never counted as customers.</p>
+        <p>Feltville. An invented place, still growing.</p>
         <p>
           <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a>
         </p>

@@ -5,7 +5,7 @@
 // open plot scene in the claim panel.
 
 import { patchColorFor } from "../lib/guestbook";
-import { SceneFeltDefs, BackdropLayers, FenceLine, StreetEdge, LinePosts } from "./ZoneBackdrop";
+import { SceneFeltDefs, BackdropLayers, FenceLine, StreetEdge, LinePosts, TentArt, HouseArt } from "./ZoneBackdrop";
 
 // The stitch line: the guestbook made visible in the scene. A
 // string sags across the top of the plot, and the latest stitches
@@ -53,36 +53,29 @@ export function StitchLine({ notes = [], count = 0 }) {
 // dashed thread seams along the edges, the door, the base, and the
 // center ridge, a small mustard repair patch stitched onto one
 // face, and two crossed poles at the peak. Same silhouette, size,
-// and spot as always. Rendered right after the zone dressing so
-// the puppet, the sign, the shop sign, and the stitch line all
-// paint over it.
+// and spot as always. The drawing itself lives with the other
+// scene art in components/ZoneBackdrop.js (TentArt), so the OG
+// image's flattened twin is the same tent. Rendered right after
+// the zone dressing so the puppet, the sign, the shop sign, and
+// the stitch line all paint over it.
 export function TentDressing() {
-  const silhouette = "M16 78 L60 16 L104 78 Z";
   return (
     <div className="sceneTent" aria-hidden="true">
-      <svg viewBox="0 0 120 84">
-        <SceneFeltDefs />
-        <ellipse cx="60" cy="79" rx="47" ry="4" fill="rgba(58, 42, 32, 0.18)" />
-        <path d={silhouette} fill="#b4552d" />
-        <path d="M60 16 L104 78 L60 78 Z" fill="#7a3a1e" opacity="0.28" />
-        <path d="M60 16 L16 78 L60 78 Z" fill="#ffffff" opacity="0.07" />
-        <path d="M45 78 L60 46 L75 78 Z" fill="#fff6e3" />
-        <path d="M51 78 L60 56 L69 78 Z" fill="#7a3a1e" opacity="0.85" />
-        {/* A repair patch, stitched on with cream thread. */}
-        <g transform="translate(76 50) rotate(8)">
-          <rect x="-7" y="-6" width="14" height="12" fill="#e8a33d" opacity="0.95" />
-          <rect x="-4.6" y="-3.6" width="9.2" height="7.2" fill="none" stroke="#fff6e3" strokeWidth="1.1" strokeDasharray="3 2.4" />
-        </g>
-        {/* The felt grain, over canvas, door, and patch alike. */}
-        <path d={silhouette} filter="url(#sceneFeltDark)" opacity="0.18" />
-        <path d={silhouette} filter="url(#sceneFeltLight)" opacity="0.13" />
-        {/* The stitching, drawn last so the thread stays crisp. */}
-        <path d="M23 71 L60 24 L97 71" stroke="#fff6e3" strokeWidth="2" strokeDasharray="5 4" fill="none" opacity="0.9" />
-        <path d="M45 78 L60 46 L75 78" stroke="#7a3a1e" strokeWidth="1.6" strokeDasharray="4 3" fill="none" />
-        <path d="M21 74 H99" stroke="#fff6e3" strokeWidth="1.6" strokeDasharray="5 4" fill="none" opacity="0.8" />
-        <path d="M60 19 V43" stroke="#fff6e3" strokeWidth="1.4" strokeDasharray="4 3" fill="none" opacity="0.7" />
-        <path d="M50 18 L70 4 M70 18 L50 4" stroke="#7a5230" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      </svg>
+      <TentArt />
+    </div>
+  );
+}
+
+// The house: once the resident settles in (a sign, a link, or a
+// bio: the rule is lib/dwelling.js), the tent comes down and a
+// felt house in the zone's own architecture stands in its place:
+// a cottage with a porch in the Suburbs, a log cabin in Pinewood,
+// an adobe in Barstow Flats. It stands where the tent stood, a
+// little larger, and paints under the same things the tent did.
+export function HouseDressing({ zoneId }) {
+  return (
+    <div className="sceneHouse" aria-hidden="true">
+      <HouseArt zoneId={zoneId} />
     </div>
   );
 }

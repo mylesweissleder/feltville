@@ -5,7 +5,8 @@ import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import ProofPanel from "./ProofPanel";
 import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
-import { SceneDressing, StitchLine, TentDressing } from "./PlotScene";
+import { SceneDressing, StitchLine, TentDressing, HouseDressing } from "./PlotScene";
+import { dwellingKind } from "../lib/dwelling";
 import StitchesPanel, { useStitches } from "./Stitches";
 import { useWaves, WavesBar, OwnerNewsLine } from "./Waves";
 import CrewWall from "./CrewWall";
@@ -82,6 +83,10 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
   const featured = links.find((l) => l.featured) || null;
   const rest = links.filter((l) => l !== featured);
   const platform = resident.embedUrl ? embedPlatform(resident.embedUrl) : null;
+  // The dwelling on the land (lib/dwelling.js): a Prestige home
+  // wears its own vignette, a settled in resident's home is a
+  // house in the zone's style, and everyone else starts as a tent.
+  const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
   const firstName = String(resident.name || "").trim().split(/\s+/)[0] || "";
   const hasLinks = Boolean(featured || rest.length || platform);
 
@@ -199,7 +204,11 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       {/* THE SCENE: you, as a puppet, on land that is yours. */}
       <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
         <SceneDressing zoneId={plot.zoneId} />
-        {plot.prestige ? null : <TentDressing />}
+        {dwelling === "house" ? (
+          <HouseDressing zoneId={plot.zoneId} />
+        ) : dwelling === "tent" ? (
+          <TentDressing />
+        ) : null}
         {resident.puppetImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="sceneRender" />

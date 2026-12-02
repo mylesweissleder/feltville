@@ -18,6 +18,11 @@
 // GET (resident): ?id=<render id>&email=<email> returns that
 //   render's status and generated proof, email checked against the
 //   row, the same pattern as the approve route.
+// GET (public proof): ?id=<render id> with no email returns the
+//   proof view only (lib/proofView.js): the generated puppet image
+//   and its status, so the proof ready letter's link can show the
+//   puppet first, before any email is typed. The photo, the
+//   owner's email, and the spec are never in that shape.
 // GET (admin): lists the renders waiting on the workshop (queued,
 //   proof_ready, reroll_requested), photo included. Admin means the
 //   x-admin-token header matches RENDER_ADMIN_TOKEN.
@@ -37,6 +42,7 @@ import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { providerConfigured, generatePuppet } from "../../../lib/renderProvider";
 import { queueProofReadyMail } from "../../../lib/mail";
+import { publicProofOf } from "../../../lib/proofView";
 import { publishedTextIssue, SIGN_PAINTER_COPY } from "../../../lib/village";
 import {
   ADMIN_REROLL_LIMIT,
@@ -354,6 +360,35 @@ export async function GET(request) {
           updated_at: r.updated_at,
         },
       });
+    } catch {
+      return registerDown();
+    }
+  }
+
+  // Public proof read: an id and no email. This is the door the
+  // proof ready letter's link walks through: the generated puppet
+  // and its status, picked field by field (lib/proofView.js). The
+  // puppet is the picture that becomes the resident's public
+  // portrait; the original photo, the owner's email, and the spec
+  // stay off this path entirely. Acting on the proof still takes
+  // the owner's email, at the approve route.
+  if (residentId) {
+    const id = Number(residentId);
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json({ error: "A render id is required." }, { status: 400 });
+    }
+    if (!dbConfigured) return registerDown();
+    try {
+      await ensureSchema();
+      const sql = getSql();
+      const rows = await sql`
+        SELECT id, status, result_url, result_data
+        FROM renders WHERE id = ${id}
+      `;
+      if (!rows.length) {
+        return NextResponse.json({ error: "That render does not exist." }, { status: 404 });
+      }
+      return NextResponse.json({ render: publicProofOf(rows[0]) });
     } catch {
       return registerDown();
     }

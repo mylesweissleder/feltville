@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY, BASIC_LINK_LIMIT, MAX_LINKS } from "../lib/village";
 import { FACES } from "../lib/facesData";
 import { matchFace } from "../lib/faceMatch";
+import { proofFetchPath, publicProofOf, proofImageOf, proofViewState } from "../lib/proofView";
 import ProofPanel from "./ProofPanel";
 
 // Preview gating, client side for now and structured so a server can
@@ -138,58 +139,75 @@ function GiveawayDoorbell({ renderId, email }) {
 
 // A preview render's proof, shown right in the workshop box
 // where it was made. A puppet made before claiming has no home
-// card yet, so the builder is where its proof lives: this fetches
-// the render by its id and the email that owns it (the renders
-// route checks the two against each other, the same credential
-// as everywhere in Feltville), and the proof panel below it
-// carries the approve and one change controls, usable before any
-// claim exists. It serves two arrivals: a puppet made in this
-// visit, whose id rides in on photoSend, and a returning visitor
-// whose proof ready letter linked here with the render id in the
-// page address.
-function WorkshopProof({ renderId, email, giveawayPhase = null }) {
+// card yet, so the builder is where its proof lives. The proof
+// is read in public (lib/proofView.js): the render id in the
+// page address is enough to show the puppet, because the
+// generated puppet is the picture that becomes the resident's
+// public portrait, and the read never carries the original
+// photo, the owner's email, or the spec. So the puppet shows
+// first, before any email is typed. Acting on it is the gated
+// part: the proof panel below carries the approve and one
+// change controls, and those take the owner's email, checked
+// by the approve route. It serves two arrivals: a puppet made
+// in this visit, whose id rides in on photoSend, and a
+// returning visitor whose proof ready letter linked here with
+// the render id in the page address, in a new session, on any
+// device: nothing here leans on state from the visit that made
+// the puppet. A render id that names nothing fails soft:
+// onMissing hands it back and the builder opens as normal.
+function WorkshopProof({ renderId, email, giveawayPhase = null, onMissing }) {
   const [mail, setMail] = useState(email || "");
-  const [render, setRender] = useState(null);
+  const [proof, setProof] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const triedFor = useRef("");
+  const [loadError, setLoadError] = useState(false);
+  const missingTold = useRef(false);
+  const missingRef = useRef(onMissing);
+  missingRef.current = onMissing;
 
-  const fetchProof = useCallback(
-    async (addr) => {
-      const em = (addr || "").trim().toLowerCase();
-      if (!renderId || !em) return;
-      triedFor.current = em;
-      setBusy(true);
-      setError("");
-      try {
-        const res = await fetch(`/api/renders?id=${renderId}&email=${encodeURIComponent(em)}`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setRender(null);
-          setError(data?.error || "That proof could not be found. Check the email and try again.");
-          return;
-        }
-        setRender(data.render || null);
-      } catch {
-        setRender(null);
-        setError("That proof could not be found. Try again in a moment.");
-      } finally {
-        setBusy(false);
+  const tellMissing = useCallback(() => {
+    if (missingTold.current) return;
+    missingTold.current = true;
+    if (missingRef.current) missingRef.current();
+  }, []);
+
+  const fetchProof = useCallback(async () => {
+    const path = proofFetchPath(renderId);
+    if (!path) {
+      tellMissing();
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(path);
+      if (res.status === 404) {
+        tellMissing();
+        return;
       }
-    },
-    [renderId]
-  );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.render) throw new Error("proof read failed");
+      setProof(publicProofOf(data.render));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setBusy(false);
+    }
+  }, [renderId, tellMissing]);
 
-  // The email from the builder is the one the puppet was made
-  // under: fetch as soon as it is known, and keep the field below
-  // in step with it.
+  useEffect(() => {
+    fetchProof();
+  }, [fetchProof]);
+
+  // The builder's email, when this visit knows it, still seeds
+  // the doorbell and the proof panel's own email field.
   useEffect(() => {
     if (email) setMail(email);
-    const em = (email || "").trim().toLowerCase();
-    if (em && triedFor.current !== em) fetchProof(em);
-  }, [email, renderId, fetchProof]);
+  }, [email]);
 
-  if (render && render.status === "proof_ready") {
+  const view = proofViewState(proof);
+  const img = proofImageOf(proof);
+
+  if (view === "proof") {
     return (
       <div>
         <p className="renderStatusNote">
@@ -197,18 +215,22 @@ function WorkshopProof({ renderId, email, giveawayPhase = null }) {
         </p>
         <ProofPanel
           renderId={renderId}
-          proofUrl={render.result_data || render.result_url || ""}
+          proofUrl={img}
           emailHint={mail}
           emailLabel="The email you used for this puppet. It is how we know this proof is yours."
-          onChanged={() => fetchProof(mail)}
+          onChanged={() => fetchProof()}
         />
         {giveawayPhase === "before" ? <GiveawayDoorbell renderId={renderId} email={mail} /> : null}
       </div>
     );
   }
-  if (render && render.status === "approved") {
+  if (view === "approved") {
     return (
       <div>
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img} alt="Your puppet proof" className="proofImg" />
+        ) : null}
         <p className="renderStatusNote">
           You approved this proof. Claim your home and it moves in with you.
         </p>
@@ -216,44 +238,45 @@ function WorkshopProof({ renderId, email, giveawayPhase = null }) {
       </div>
     );
   }
-  if (render && render.status === "live") {
-    return <p className="renderStatusNote">This puppet is finished and live.</p>;
-  }
-  if (render) {
+  if (view === "live") {
     return (
       <div>
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img} alt="Your puppet" className="proofImg" />
+        ) : null}
+        <p className="renderStatusNote">This puppet is finished and live.</p>
+      </div>
+    );
+  }
+  if (view === "waiting") {
+    return (
+      <div>
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img} alt="Your puppet proof" className="proofImg" />
+        ) : null}
         <p className="renderStatusNote">
           Your puppet is in the workshop. You approve the proof before your puppet moves in, and we email you
           when it is ready.
         </p>
-        <button type="button" className="rerollBtn" onClick={() => fetchProof(mail)} disabled={busy || !mail.trim()}>
+        <button type="button" className="rerollBtn" onClick={() => fetchProof()} disabled={busy}>
           {busy ? "Checking..." : "Check for your proof"}
         </button>
       </div>
     );
   }
-  return (
-    <div>
-      <p className="gateNote">
-        You have a proof waiting from the workshop. It waits right here, not on a home card: you do not have one
-        yet.
-      </p>
-      <label className="field">
-        <span>The email you used for your puppet. It is how we find your proof.</span>
-        <input
-          type="email"
-          value={mail}
-          onChange={(e) => setMail(e.target.value)}
-          placeholder="you@example.com"
-          maxLength={80}
-        />
-      </label>
-      <button type="button" className="claimBtn" onClick={() => fetchProof(mail)} disabled={busy || !mail.trim()}>
-        {busy ? "Looking..." : "Find my proof"}
-      </button>
-      {error ? <p className="gateNote">{error}</p> : null}
-    </div>
-  );
+  if (loadError) {
+    return (
+      <div>
+        <p className="gateNote">Your proof could not be fetched just now.</p>
+        <button type="button" className="claimBtn" onClick={() => fetchProof()} disabled={busy}>
+          {busy ? "Looking..." : "Try again"}
+        </button>
+      </div>
+    );
+  }
+  return <p className="renderStatusNote">Looking up your puppet...</p>;
 }
 
 export default function Builder({ draft, onChange, onSendPhoto, photoSend, recoverRenderId, giveawayPhase = null }) {
@@ -276,8 +299,12 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
   // The preview render this visitor can be shown a proof for:
   // one made in this visit (its id rides in on photoSend), or one
   // a proof ready letter pointed back at, its id carried in the
-  // page address and handed down by the app.
+  // page address and handed down by the app. An id the register
+  // does not know is set aside (deadRenderId) so a stale or
+  // mistyped letter link fails soft into the normal builder.
+  const [deadRenderId, setDeadRenderId] = useState(null);
   const activeRenderId = photoSend?.renderId || recoverRenderId || null;
+  const liveRenderId = activeRenderId && activeRenderId !== deadRenderId ? activeRenderId : null;
   const previewSpentHere = !!emailKey && draft.previewEmail === emailKey;
   const canPuppetize = draft.usePhoto && !!draft.photoUrl && !!emailKey && !previewSpentHere && !draft.puppetized;
   const doPuppetize = () => {
@@ -334,9 +361,6 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
               Your photo goes to our puppet maker to make your puppet, and we keep it in our records so we can fix
               a puppet that comes out wrong. The full story is in our <a href="/privacy">Privacy Policy</a>.
             </p>
-            {draft.photoUrl ? null : (
-              <p className="echoNote">Your puppet starts as you. Upload a photo and we do the puppetizing.</p>
-            )}
             <button type="button" className="textBtn" onClick={() => set({ usePhoto: false })}>
               No photo? Build from parts instead
             </button>
@@ -381,7 +405,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                 : "More redos come with Make yourself at home ($5)"}
             </button>
             {canReroll && draft.tier !== "full" ? (
-              <p className="gateNote">Your first two redos are free. After that, more redos come with Make yourself at home ($5) and its dress up kit.</p>
+              <p className="gateNote">Your first two redos are free.</p>
             ) : null}
           </div>
         </div>
@@ -433,7 +457,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
           free; more redos come with Make yourself at home ($5). Downloads and share cards unlock once your
           puppet has a home. A puppet needs somewhere to live first.
         </p>
-        {onSendPhoto && (draft.photoUrl || activeRenderId) ? (
+        {onSendPhoto && (draft.photoUrl || liveRenderId) ? (
           <div className="workshopBox">
             <p className="workshopTitle">The puppet workshop</p>
             <p className="gateNote">
@@ -450,8 +474,13 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                   The workshop is making your puppet. This takes about half a minute.
                 </p>
               </>
-            ) : activeRenderId ? (
-              <WorkshopProof renderId={activeRenderId} email={draft.email} giveawayPhase={giveawayPhase} />
+            ) : liveRenderId ? (
+              <WorkshopProof
+                renderId={liveRenderId}
+                email={draft.email}
+                giveawayPhase={giveawayPhase}
+                onMissing={() => setDeadRenderId(liveRenderId)}
+              />
             ) : (
               <>
                 <button

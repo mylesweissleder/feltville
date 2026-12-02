@@ -55,8 +55,8 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
       <div className="censusStats">
         <div className="stat"><strong>{joined.length}</strong><span>residents joined</span></div>
         <div className="stat"><strong>{cast.length}</strong><span>founding cast</span></div>
-        <div className="stat"><strong>{countries}</strong><span>countries joined from</span></div>
-        <div className="stat"><strong>{hometowns}</strong><span>hometowns joined from</span></div>
+        <div className="stat"><strong>{countries}</strong><span>countries</span></div>
+        <div className="stat"><strong>{hometowns}</strong><span>hometowns</span></div>
         <div className="stat"><strong>{plots.length - Object.keys(residentByPlot).length - gifted.size}</strong><span>Founding District homes still open</span></div>
       </div>
 
@@ -66,7 +66,7 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
       </p>
 
       <p className="censusScarcity">
-        Counts are by district. Land that has not opened yet is not counted.
+        Counts are by district; land that has not opened is not counted.
       </p>
 
       {current ? (
@@ -119,7 +119,7 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
           return (
             <li key={z.id}>
               <span>{z.name}</span>
-              <span>{claimed} of {zp.length} homes lived on</span>
+              <span>{claimed} of {zp.length} lived on</span>
             </li>
           );
         })}
@@ -129,7 +129,7 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
         Founding District: Park Avenue homes still open: {openCount(pa)} of {pa.length}. Waterfront homes still open: {openCount(wf)} of {wf.length}.
         {fullStreet ? ` ${fullStreet.block.name} is fully claimed.` : ""}
         {cloverCourt && (!fullStreet || fullStreet.block.name !== "Clover Court")
-          ? ` Clover Court: ${cloverCourt.livedOn} of ${cloverCourt.total} homes lived on.`
+          ? ` Clover Court: ${cloverCourt.livedOn} of ${cloverCourt.total} lived on.`
           : ""}
       </p>
     </div>
