@@ -724,6 +724,20 @@ export default function FeltvilleApp() {
           if (data?.claim?.payment_status) {
             savedPaymentStatus = data.claim.payment_status;
           }
+          // A claim that arrived with its approved preview
+          // attached wears the puppet from the start: the
+          // register's answer carries the live state and the
+          // image, so the home card shows the puppet at once
+          // and the deed asks for no workshop step.
+          if (data?.claim?.render_status) {
+            resident.renderStatus = data.claim.render_status;
+          }
+          if (data?.claim?.puppet_image_url) {
+            resident.puppetImageUrl = data.claim.puppet_image_url;
+          }
+          if (typeof data?.claim?.render_id === "number") {
+            resident.renderId = data.claim.render_id;
+          }
           if (typeof data?.claim?.tier_price === "number") {
             resident.tierPrice = data.claim.tier_price;
           }
@@ -961,6 +975,7 @@ export default function FeltvilleApp() {
           onSendPhoto={() => sendToWorkshop(null)}
           photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
           recoverRenderId={recoverRenderId}
+          giveawayPhase={giveaway ? giveaway.phase : null}
         />
       </section>
 
@@ -1458,7 +1473,11 @@ export default function FeltvilleApp() {
               {claim.claimId ? (
                 <div className="workshopBox">
                   <p className="workshopTitle">Your puppet</p>
-                  {photoSend.claimId === claim.claimId && (photoSend.state === "queued" || photoSend.state === "proof_ready") ? (
+                  {claim.resident.renderStatus === "live" && claim.resident.puppetImageUrl ? (
+                    <p className="renderStatusNote">
+                      Your puppet is made and moved in. It is the face on your home card above.
+                    </p>
+                  ) : photoSend.claimId === claim.claimId && (photoSend.state === "queued" || photoSend.state === "proof_ready") ? (
                     <p className="renderStatusNote">
                       {photoSend.state === "proof_ready"
                         ? "Your proof is ready. It is on your home card above, waiting for your approval."

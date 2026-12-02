@@ -16,8 +16,9 @@
 // The count: with no token, the route answers the admin gate
 // (the x-admin-token header against RENDER_ADMIN_TOKEN, the
 // same pattern as the digest trigger) with the Gazette opt-in
-// count, so the number can be read the way the giveaway count
-// is read.
+// count and the doorbell list count (kind 'giveaway_alert'),
+// so the numbers can be read the way the giveaway count is
+// read.
 
 import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
@@ -69,12 +70,13 @@ export async function GET(request) {
     const gate = adminGate(request);
     if (gate) return gate;
     if (!dbConfigured) {
-      return NextResponse.json({ gazetteOptIns: 0, dbConnected: false });
+      return NextResponse.json({ gazetteOptIns: 0, giveawayAlertOptIns: 0, dbConnected: false });
     }
     try {
       await ensureSchema();
       const gazetteOptIns = await countOptIns(getSql(), "gazette");
-      return NextResponse.json({ gazetteOptIns, dbConnected: true });
+      const giveawayAlertOptIns = await countOptIns(getSql(), "giveaway_alert");
+      return NextResponse.json({ gazetteOptIns, giveawayAlertOptIns, dbConnected: true });
     } catch {
       return NextResponse.json(
         { error: "The consent count could not be read right now." },
@@ -94,7 +96,11 @@ export async function GET(request) {
     const known = await getConsentByToken(sql, tapToken);
     if (!known) return lostLinkPage();
     await recordConsentDecision(sql, { token: tapToken, action });
-    return NextResponse.redirect(new URL(`/consent?state=${action}`, request.url));
+    // A doorbell list tap lands on words about its own list:
+    // that list only ever had the one email in it, and the
+    // Gazette wording would be a lie about what just stopped.
+    const list = known.kind === "giveaway_alert" ? "&list=doorbell" : "";
+    return NextResponse.redirect(new URL(`/consent?state=${action}${list}`, request.url));
   } catch {
     return lostLinkPage();
   }

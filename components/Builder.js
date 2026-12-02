@@ -88,6 +88,51 @@ function capturePhotoData(file, done) {
   }
 }
 
+// The doorbell list, offered once, right at the proof: while
+// the founding giveaway is still in its before days, the
+// puppet's maker can ask for the one email the list exists
+// for, the morning doors open on December 7. The tap posts
+// the render id and the proof's email to /api/giveaway/alert,
+// which checks the two against the render's own row and
+// checks the phase again server side; this block only shows
+// while the app's giveaway state says "before", and a no is
+// just never tapping. After a yes, the block is replaced by
+// the one line that says they are on the list.
+function GiveawayDoorbell({ renderId, email }) {
+  const [state, setState] = useState("ask");
+  const em = (email || "").trim().toLowerCase();
+
+  const sayYes = async () => {
+    if (!renderId || !em || state === "busy" || state === "done") return;
+    setState("busy");
+    try {
+      const res = await fetch("/api/giveaway/alert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ renderId, email: em }),
+      });
+      if (!res.ok) throw new Error("doorbell refused");
+      setState("done");
+    } catch {
+      setState("error");
+    }
+  };
+
+  if (state === "done") {
+    return <p className="renderStatusNote">You are on the list. Watch your inbox on December 7.</p>;
+  }
+  return (
+    <div>
+      <p className="workshopTitle">Doors open December 7.</p>
+      <p className="gateNote">The first 100 homes are free. Tap yes and we email you the morning doors open.</p>
+      <button type="button" className="claimBtn" onClick={sayYes} disabled={state === "busy" || !em}>
+        {state === "busy" ? "Adding you..." : "Email me on December 7"}
+      </button>
+      {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
+    </div>
+  );
+}
+
 // A preview render's proof, shown right in the workshop box
 // where it was made. A puppet made before claiming has no home
 // card yet, so the builder is where its proof lives: this fetches
@@ -99,7 +144,7 @@ function capturePhotoData(file, done) {
 // visit, whose id rides in on photoSend, and a returning visitor
 // whose proof ready letter linked here with the render id in the
 // page address.
-function WorkshopProof({ renderId, email }) {
+function WorkshopProof({ renderId, email, giveawayPhase = null }) {
   const [mail, setMail] = useState(email || "");
   const [render, setRender] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -154,14 +199,18 @@ function WorkshopProof({ renderId, email }) {
           emailLabel="The email you used for this puppet. It is how we know this proof is yours."
           onChanged={() => fetchProof(mail)}
         />
+        {giveawayPhase === "before" ? <GiveawayDoorbell renderId={renderId} email={mail} /> : null}
       </div>
     );
   }
   if (render && render.status === "approved") {
     return (
-      <p className="renderStatusNote">
-        You approved this proof. Claim your home and it moves in with you.
-      </p>
+      <div>
+        <p className="renderStatusNote">
+          You approved this proof. Claim your home and it moves in with you.
+        </p>
+        {giveawayPhase === "before" ? <GiveawayDoorbell renderId={renderId} email={mail} /> : null}
+      </div>
     );
   }
   if (render && render.status === "live") {
@@ -204,7 +253,7 @@ function WorkshopProof({ renderId, email }) {
   );
 }
 
-export default function Builder({ draft, onChange, onSendPhoto, photoSend, recoverRenderId }) {
+export default function Builder({ draft, onChange, onSendPhoto, photoSend, recoverRenderId, giveawayPhase = null }) {
   const set = (patch) => onChange({ ...draft, ...patch });
   const echo = zoneById(echoZoneFor(draft.hometown));
   // Published text filter, mirrored client side so a field is
@@ -318,7 +367,8 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
           <div>
             <p className="previewCaption">
               {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Big features, clear and kind,
-              like a good felt portrait. Your final puppet is made once, when you claim your home.
+              like a good felt portrait. The workshop below makes your real puppet from your photo, and it moves
+              in when you claim your home.
             </p>
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
@@ -396,7 +446,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                 </p>
               </>
             ) : activeRenderId ? (
-              <WorkshopProof renderId={activeRenderId} email={draft.email} />
+              <WorkshopProof renderId={activeRenderId} email={draft.email} giveawayPhase={giveawayPhase} />
             ) : (
               <>
                 <button

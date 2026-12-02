@@ -17,6 +17,7 @@ export const metadata = {
 export default async function ConsentPage({ searchParams }) {
   const params = (await searchParams) || {};
   const state = params.state === "in" || params.state === "out" ? params.state : null;
+  const doorbell = params.list === "doorbell";
 
   return (
     <>
@@ -43,7 +44,20 @@ export default async function ConsentPage({ searchParams }) {
             </p>
           </>
         )}
-        {state === "out" && (
+        {state === "out" && doorbell && (
+          <>
+            <h1>It is stopped.</h1>
+            <p>
+              Your name is off the doorbell list for good. That list only ever had the one email in it, the
+              morning the founding giveaway opened, and it sends nothing else.
+            </p>
+            <p>
+              Nothing else changes. If you live here, letters about your own home still come, like a stitch
+              left on your door or your puppet proof.
+            </p>
+          </>
+        )}
+        {state === "out" && !doorbell && (
           <>
             <h1>It is stopped.</h1>
             <p>

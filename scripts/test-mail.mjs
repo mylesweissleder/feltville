@@ -1,8 +1,10 @@
 // Unit checks for the outbox (lib/mailTemplates.js): the
 // welcome's recipient and permanent link, the gift and
 // giveaway wordings, the stitch alert decisions, the digest
-// window and inclusion rules, and a scan that no em dash
-// appears in any letter the outbox can write.
+// window and inclusion rules, the giveaway open letter and
+// the doorbell list's once only rule (lib/consents.js), and
+// a scan that no em dash appears in any letter the outbox
+// can write.
 //
 // Run with: node scripts/test-mail.mjs
 // No test runner in this repo; this script is the runner. It
@@ -29,7 +31,9 @@ import {
   digestWindow,
   digestForOwner,
   digestMail,
+  giveawayOpenMail,
 } from "../lib/mailTemplates.js";
+import { giveawayAlertDue, giveawayAlertStanding } from "../lib/consents.js";
 
 let checks = 0;
 function check(name, cond) {
@@ -527,6 +531,70 @@ function collect(mail) {
     })
   );
   excludes("no token, no stop link is printed", noOut.text, "Stop the village roundup");
+}
+
+// ---- The giveaway open letter: the one email the doorbell
+// list asked for at the builder proof. It says the doors are
+// open, says what is free, carries one plain claim link, and
+// says out loud that this was the one email on the list.
+{
+  const token = "b".repeat(32);
+  const stopUrl = consentUrl(token, "out");
+  const mail = collect(giveawayOpenMail({ to: "early@example.com", stopUrl }));
+  eq("the giveaway letter goes to the list member", mail.to, "early@example.com");
+  eq("the giveaway subject is plain", mail.subject, "Doors are open in Feltville");
+  includes("the letter says doors are open", mail.text, "Doors are open in Feltville.");
+  includes("the letter says the homes are free", mail.text, "the first 100 homes are free");
+  includes("the letter says no card is needed", mail.text, "No card, no catch.");
+  includes("the claim call to action is plain", mail.text, "Claim your free home: https://feltville.com/");
+  includes("the letter says this was the one email asked for", mail.text, "You asked for this one email when your puppet was made.");
+  includes("the letter says the list sends nothing else", mail.text, "This list sends nothing else.");
+  includes("the stop link rides along", mail.text, `Stop this list: ${stopUrl}`);
+  includes("the html twin carries the claim link", mail.html, "Claim your free home");
+
+  const noToken = collect(giveawayOpenMail({ to: "early@example.com" }));
+  excludes("no token, no stop link is printed", noToken.text, "Stop this list");
+  excludes("no token, no consent address is printed", noToken.text, "/api/consent");
+}
+
+// ---- The doorbell once only rule: a yes is owed one email,
+// and the sent marker is the whole of the law. The send run
+// reads the standing the same way these rows are read here.
+{
+  const yes = (id, extra = {}) => ({
+    id,
+    email: `fan${id}@example.com`,
+    kind: "giveaway_alert",
+    status: "opted_in",
+    alert_sent_at: null,
+    ...extra,
+  });
+
+  check("an unsent yes is due its email", giveawayAlertDue(yes(1)));
+  check("a marked yes is never due again", !giveawayAlertDue(yes(1, { alert_sent_at: new Date(NOW) })));
+  check("an asked row is not due", !giveawayAlertDue(yes(1, { status: "asked" })));
+  check("an opted out row is not due", !giveawayAlertDue(yes(1, { status: "opted_out" })));
+  check(
+    "a gazette yes is not the doorbell list's business",
+    !giveawayAlertDue({ id: 9, email: "g@example.com", kind: "gazette", status: "opted_in", alert_sent_at: null })
+  );
+  check("no row is not due", !giveawayAlertDue(null));
+
+  const morning = [yes(1), yes(2), yes(3, { status: "asked" }), yes(4, { status: "opted_out" })];
+  const before = giveawayAlertStanding(morning);
+  eq("the list counts only the yeses", before.listed, 2);
+  eq("nothing is mailed before the run", before.alreadyMailed, 0);
+  eq("both yeses are due on the morning", before.due, 2);
+
+  // The run stamps each row as its letter goes out; a second
+  // run reads the same rows and owes nothing new.
+  const after = morning.map((r) =>
+    r.status === "opted_in" ? { ...r, alert_sent_at: new Date(NOW) } : r
+  );
+  const second = giveawayAlertStanding(after);
+  eq("the list still counts the yeses", second.listed, 2);
+  eq("both are now marked mailed", second.alreadyMailed, 2);
+  eq("a second run mails nothing new", second.due, 0);
 }
 
 // ---- Against the real village: every home can be welcomed

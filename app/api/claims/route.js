@@ -27,6 +27,7 @@ import { listHandles, getHandleForEmail, HANDLE_LEVEL_PRICE } from "../../../lib
 import { welcomeKindForClaim } from "../../../lib/mailTemplates";
 import { queueWelcomeMail } from "../../../lib/mail";
 import { paymentStatusForClaim, reconcilePayments } from "../../../lib/payments";
+import { pickRenderToAttach, renderImageFor } from "../../../lib/previewAttach";
 
 export const dynamic = "force-dynamic";
 
@@ -396,6 +397,53 @@ export async function POST(request) {
       await markGiftClaimed(sql, gift.id, r.id);
     }
 
+    // An approved preview moves in with the claim. If this
+    // email owns a preview render sitting at 'approved' with
+    // no claim behind it, the latest one attaches here
+    // (lib/previewAttach.js): the render takes this claim as
+    // its own and goes live, and the claim wears its image
+    // from the start, with no workshop step pending. The
+    // updates are guarded on the row still being an unattached
+    // approved preview, so one render can only ever attach to
+    // one claim, and a spent render is never picked again.
+    // An attach failure never touches the claim it rode on:
+    // the claim stands as written, and the deed workshop
+    // remains its path to a puppet.
+    let attachedRenderStatus = r.render_status || "none";
+    let attachedPuppetImageUrl = null;
+    let attachedRenderId = null;
+    try {
+      const candidates = await sql`
+        SELECT id, claim_id, email, status, result_url, result_data, updated_at, created_at
+        FROM renders
+        WHERE lower(email) = ${email} AND claim_id IS NULL AND status = 'approved'
+        ORDER BY updated_at DESC, id DESC
+      `;
+      const pick = pickRenderToAttach(candidates, email);
+      if (pick) {
+        const image = renderImageFor(pick);
+        const moved = await sql`
+          UPDATE renders
+          SET claim_id = ${r.id}, status = 'live', updated_at = now()
+          WHERE id = ${pick.id} AND claim_id IS NULL AND status = 'approved'
+          RETURNING id
+        `;
+        if (moved.length && image) {
+          await sql`
+            UPDATE claims SET render_status = 'live', puppet_image_url = ${image}
+            WHERE id = ${r.id}
+          `;
+          attachedRenderStatus = "live";
+          attachedPuppetImageUrl = image;
+          attachedRenderId = pick.id;
+        }
+      }
+    } catch {
+      // Left unattached, honestly: the proof stays the
+      // resident's, and the claim's puppet is made the usual
+      // way, in the deed workshop.
+    }
+
     // Payment reconciliation, from the claim side. The panel's
     // own order is pay at Stripe first, then claim here, so a
     // fresh paid path claim may be the home an earlier payment
@@ -466,7 +514,9 @@ export async function POST(request) {
           gift_giver_name: r.gift_giver_name || null,
           giveaway: Boolean(r.giveaway),
           payment_status: paymentStatus,
-          render_status: r.render_status || "none",
+          render_status: attachedRenderStatus,
+          puppet_image_url: attachedPuppetImageUrl,
+          render_id: attachedRenderId,
           created_at: r.created_at,
         },
       },

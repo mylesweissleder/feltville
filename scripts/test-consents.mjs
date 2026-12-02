@@ -31,10 +31,12 @@ function eq(name, a, b) {
   check(`${name} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`, a === b);
 }
 
-// ---- The vocabulary: one kind this build writes, three
+// ---- The vocabulary: two kinds this build writes, three
 // statuses, and asked is a record of asking, never a yes.
 {
-  eq("gazette is the kind this build writes", CONSENT_KINDS[0], "gazette");
+  eq("gazette is the first kind", CONSENT_KINDS[0], "gazette");
+  eq("giveaway_alert is the second kind", CONSENT_KINDS[1], "giveaway_alert");
+  eq("two kinds, no more", CONSENT_KINDS.length, 2);
   eq("the statuses are asked, in, out", CONSENT_STATUSES.join(","), "asked,opted_in,opted_out");
 }
 
@@ -121,6 +123,59 @@ function eq(name, a, b) {
   eq("asked is not a yes", gazetteEligible({ status: "asked" }), false);
   eq("opted in gets the paper", gazetteEligible({ status: "opted_in" }), true);
   eq("opted out gets no paper", gazetteEligible({ status: "opted_out" }), false);
+}
+
+// ---- The doorbell kind walks the same road as the paper:
+// a yes is idempotent, a stop sticks against every later
+// ask, and only the person's own fresh yes revives it.
+{
+  let s = consentTransition(null, "ask"); // the proof shows the ask
+  eq("a doorbell row is born asked", s, "asked");
+  s = consentTransition(s, "in"); // the tap at the proof
+  eq("the doorbell yes lands in", s, "opted_in");
+  s = consentTransition(s, "in"); // a second tap, another visit
+  eq("a double doorbell yes is idempotent", s, "opted_in");
+  s = consentTransition(s, "out"); // the stop link in the letter
+  eq("the doorbell stop lands out", s, "opted_out");
+  s = consentTransition(s, "ask"); // no letter re-asks, but the rule holds
+  eq("the doorbell stop sticks against an ask", s, "opted_out");
+  s = consentTransition(s, "in"); // their own fresh yes, nobody else's
+  eq("a fresh doorbell yes revives the row", s, "opted_in");
+}
+
+// ---- Kinds are independent: one resident, two rows, and an
+// answer on one never moves the other. Rows are keyed by
+// (email, kind) in the register; this walk models that keying
+// with the shared transition rule.
+{
+  const rows = new Map();
+  const key = (email, kind) => `${email}|${kind}`;
+  const apply = (email, kind, action) => {
+    const k = key(email, kind);
+    rows.set(k, consentTransition(rows.get(k) || null, action));
+    return rows.get(k);
+  };
+  const maya = "maya@example.com";
+
+  apply(maya, "gazette", "ask");
+  apply(maya, "gazette", "in");
+  apply(maya, "giveaway_alert", "in");
+  eq("the paper yes stands", rows.get(key(maya, "gazette")), "opted_in");
+  eq("the doorbell yes stands", rows.get(key(maya, "giveaway_alert")), "opted_in");
+
+  apply(maya, "giveaway_alert", "out");
+  eq("stopping the doorbell stops the doorbell", rows.get(key(maya, "giveaway_alert")), "opted_out");
+  eq("stopping the doorbell leaves the paper alone", rows.get(key(maya, "gazette")), "opted_in");
+  eq("the paper still goes to her", gazetteEligible({ status: rows.get(key(maya, "gazette")) }), true);
+  eq("the roundup still goes to her", digestEligible({ status: rows.get(key(maya, "gazette")) }), true);
+
+  apply(maya, "gazette", "out");
+  eq("stopping the paper stops the paper", rows.get(key(maya, "gazette")), "opted_out");
+  eq("the doorbell answer is unmoved either way", rows.get(key(maya, "giveaway_alert")), "opted_out");
+
+  apply(maya, "giveaway_alert", "in");
+  eq("a doorbell yes revives only the doorbell", rows.get(key(maya, "giveaway_alert")), "opted_in");
+  eq("the paper stays stopped", rows.get(key(maya, "gazette")), "opted_out");
 }
 
 console.log(`test-consents: all ${checks} checks passed`);
