@@ -184,6 +184,10 @@ export default function FeltvilleApp() {
   const [selectedPlot, setSelectedPlot] = useState(null);
   const [claim, setClaim] = useState(null);
   const [nearPlotId, setNearPlotId] = useState(null);
+  // A fly-to request for the map: the plot to center on, plus a
+  // nonce that climbs on every request so a repeat tap on the same
+  // address flies again instead of reading as no change.
+  const [focusPlot, setFocusPlot] = useState(null);
   const [inviteNotice, setInviteNotice] = useState("");
   const [claimNotice, setClaimNotice] = useState("");
   const [claimBusy, setClaimBusy] = useState(false);
@@ -639,6 +643,14 @@ export default function FeltvilleApp() {
     document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // The address tap in the Messages rotation: everything openPlot
+  // does, plus a fly-to request the map answers by centering on the
+  // home at street zoom.
+  const visitPlot = (plot) => {
+    openPlot(plot);
+    setFocusPlot((prev) => ({ plotId: plot.id, nonce: (prev?.nonce || 0) + 1 }));
+  };
+
   // The nearest claimed plots to a resident, for the Meet my
   // neighbors strip on their card.
   const neighboursFor = (resident) => {
@@ -975,7 +987,7 @@ export default function FeltvilleApp() {
           Feltville is a global village of puppets. Upload your photo, become a puppet, claim your home, and live
           next to your people.
         </p>
-        <p className="heroPrice">Your puppet is free. You pay for the land. Homes from $1 at the desert edge to $25 on Park Avenue, with ten one of one Prestige homes at $100 to $1,000.</p>
+        <p className="heroPrice">Your puppet is free. You pay for the land. Homes from $1 at the desert edge to $25 on Park Avenue. Plus ten one of one Prestige homes at $100 to $1,000.</p>
         <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
         <p className="heroMicro">Free to become a puppet. Homes from $1.</p>
       </section>
@@ -1051,7 +1063,7 @@ export default function FeltvilleApp() {
         <ul className="whyGrid">
           <li>
             <strong>Your people can find you.</strong>
-            <span>Your links, your sign, and your face, at an address that stays yours.</span>
+            <span>Your links, your sign, and your face, at an address that stays yours. Say yours is feltville.com/maggie. It never moves.</span>
           </li>
           <li>
             <strong>You pick your neighbors.</strong>
@@ -1155,6 +1167,7 @@ export default function FeltvilleApp() {
           nearPlotId={nearPlotId}
           holdByPlot={holdByPlotId}
           giftByPlot={giftByPlotId}
+          focusPlot={focusPlot}
           onSelectPlot={(p) => {
             setSelectedPlot(p);
             setClaim(null);
@@ -1425,23 +1438,23 @@ export default function FeltvilleApp() {
                 {claim.persisted
                   ? claim.giveaway || claim.giftGiverName
                     ? claim.plot.prestige
-                      ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. No payment taken`
-                      : "Feltville deed. Your claim is saved. No payment taken"
+                      ? `Feltville gold deed for ${claim.plot.prestige}. Your home is saved. No payment taken`
+                      : "Feltville deed. Your home is saved. No payment taken"
                     : claim.paymentStatus === "paid"
                       ? claim.plot.prestige
-                        ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved`
-                        : "Feltville deed. Your claim is saved"
+                        ? `Feltville gold deed for ${claim.plot.prestige}. Your home is saved`
+                        : "Feltville deed. Your home is saved"
                       : claim.plot.prestige
-                        ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. It is yours once the payment lands`
-                        : "Feltville deed. Your claim is saved. It is yours once the payment lands"
+                        ? `Feltville gold deed for ${claim.plot.prestige}. Your home is saved. It is yours once the payment lands`
+                        : "Feltville deed. Your home is saved. It is yours once the payment lands"
                   : claim.plot.prestige
-                    ? `Feltville gold deed for ${claim.plot.prestige}. Preview claim. No payment taken`
-                    : "Feltville deed. Preview claim. No payment taken"}
+                    ? `Feltville gold deed for ${claim.plot.prestige}. Not saved yet. No payment taken`
+                    : "Feltville deed. Not saved yet. No payment taken"}
               </p>
               {!claim.persisted ? (
                 <p className="placeholderNote">
-                  We could not save this claim, so this deed is just a preview. The home is not held for you. Add
-                  your email in the builder, then pick this home on the map and claim it again to save it.
+                  We could not save your home, so this deed is only a first look. The home is not held for you.
+                  Add your email in the builder. Then pick this home on the map and claim it again to save it.
                 </p>
               ) : null}
               {claim.persisted && !claim.giveaway && !claim.giftGiverName && claim.paymentStatus === "paid" ? (
@@ -1506,7 +1519,7 @@ export default function FeltvilleApp() {
                 <span>Your home link, put it in your bio:</span>
                 <input readOnly value={plotLink} onFocus={(e) => e.target.select()} />
               </label>
-              <p className="placeholderNote">Your home page: your links, your sign, your neighbors. It never moves.</p>
+              <p className="placeholderNote">Your home page: your links, your sign, your neighbors. It never moves. An address here looks like feltville.com/maggie.</p>
               {claim.fullTier ? (
                 <>
                   <PlotQr value={plotLink} />
@@ -1543,9 +1556,10 @@ export default function FeltvilleApp() {
                 <div className="welcomeHome">
                   <p className="workshopTitle">The Feltville Society</p>
                   <p className="placeholderNote">
-                    Want a little more magic? The Feltville Society is coming: the village paper every month,
-                    seasonal changes to your home, extra wardrobe for your puppet, first pick of new land. The
-                    founding rate will be $5 a month. We are making the list now. No payment today.
+                    Want a little more magic? The Feltville Society is coming. It brings the village paper every
+                    month and seasonal changes to your home. It brings extra wardrobe for your puppet, and first
+                    pick of new land. The founding rate will be $5 a month. We are making the list now. No
+                    payment today.
                   </p>
                   <SocietyCountMeIn emailDefault={draft.email} />
                 </div>
@@ -1566,7 +1580,7 @@ export default function FeltvilleApp() {
                   ) : draft.photoData ? (
                     <>
                       <p className="placeholderNote">
-                        Make your puppet right here. It takes about half a minute, your proof shows up on this
+                        Make your puppet right here. It takes about half a minute. Your proof shows up on this
                         page, and we email you when it is ready. You approve it before your puppet moves in.
                       </p>
                       <button
@@ -1653,6 +1667,14 @@ export default function FeltvilleApp() {
           residents={residents}
           residentByPlot={residentByPlot}
           giftedPlotIds={Object.keys(giftByPlotId)}
+          onOpenResident={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) openPlot(p);
+          }}
+          onVisitAddress={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) visitPlot(p);
+          }}
         />
       </section>
 
@@ -1692,11 +1714,11 @@ export default function FeltvilleApp() {
           door.
         </p>
         <p className="sectionLede">
-          <strong>Make yourself at home</strong>, $5: your sign with your message to the world, the dress up kit,
-          six links on your door with one hung as a shop sign in your scene, a song or video card, a QR code on
-          your deed, three fresh makes of your photo puppet if the proof is not right, and your name on the door:
-          a short link that is yours, like feltville.com/you. On a home under $5, add $4 to reach this level. On
-          a $5 home and up, it is in the price.
+          <strong>Make yourself at home</strong>, $5: your sign with your message to the world, and the dress up
+          kit. Six links on your door, and one of them hangs as a shop sign in your scene. A song or video card.
+          A QR code on your deed. If a photo puppet proof is not right, we make it again, up to three times. Plus
+          your name on the door: a short link that is yours, like feltville.com/you. On a home under $5, add $4
+          to reach this level. On a $5 home and up, it is in the price.
         </p>
         <p className="sectionLede">
           <strong>The best addresses in town</strong>, $10 to $25, and Prestige at $100 to $1,000: the biggest
@@ -1705,16 +1727,16 @@ export default function FeltvilleApp() {
         <p className="sectionLede">Pay once. No rent. Your home is yours for good.</p>
         <h3 className="sectionSubhead">Every home is a page that gets visits.</h3>
         <p className="sectionLede">
-          Your puppet, your sign, and your links live there, at your own Feltville address, like feltville.com/you.
-          Neighbors can wave, leave a stitch, and wander next door. Put it in your bio: it never moves, and it
-          never charges rent.
+          Your puppet, your sign, and your links live there, at your own Feltville address. Say yours is
+          feltville.com/maggie. Neighbors can wave, leave a stitch, and wander next door. Put it in your bio: it
+          never moves, and it never charges rent.
         </p>
         <p className="sectionLede">
           If your crew claims every home on one block, the Census names your block as fully claimed.
         </p>
         <p className="sectionLede">
-          Prestige: ten named homes, one of one, from The Oasis in Barstow at $100 to The Castle on the Hill at
-          $1,000. Each comes with a gold deed. None goes to the founding cast. All ten are open.
+          Prestige: ten named homes, one of one. They run from The Oasis in Barstow at $100 to The Castle on
+          the Hill at $1,000. Each comes with a gold deed. None goes to the founding cast. All ten are open.
         </p>
         <div className="patronBlock">
           <h3>Founding Patrons</h3>
@@ -1749,8 +1771,9 @@ export default function FeltvilleApp() {
         <h2>The Feltville Society</h2>
         <p className="sectionLede">
           A club for neighbors who want a little more magic. Members get the Gazette, the village paper, every
-          month; seasonal changes to their home, four times a year; extra wardrobe for their puppet; first pick
-          of new land when a district opens; and a vote when new districts get their names.
+          month. They get seasonal changes to their home, four times a year. They get extra wardrobe for their
+          puppet. They get first pick of new land when a district opens. And they get a vote when new districts
+          get their names.
         </p>
         <p className="sectionLede">The founding rate will be $5 a month.</p>
         <p className="sectionLede">
@@ -1789,8 +1812,9 @@ export default function FeltvilleApp() {
           is open now: the map above.
         </p>
         <p className="sectionLede">
-          When a district is about 80 percent full, the next one opens beside it. The plan for new land: residents
-          get two days to pick one home first, at the normal price, and we email a link when a district opens.
+          When a district is about 80 percent full, the next one opens beside it. The plan for new land:
+          residents get two days to pick one home first, at the normal price. We email a link when a district
+          opens.
           Half of the new district&apos;s best homes wait for the public opening.
         </p>
         <p className="sectionLede">A full street stays full, for good.</p>

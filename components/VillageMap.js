@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ZONES, zoneById, mulberry32 } from "../lib/village";
 import { FACES } from "../lib/facesData";
 import { assignFaces } from "../lib/faces";
@@ -620,7 +620,7 @@ function FaceMarker({ src, ring, ringWidth = 1.4 }) {
   );
 }
 
-export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, holdByPlot = {}, giftByPlot = {} }) {
+export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, focusPlot = null, holdByPlot = {}, giftByPlot = {} }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const [hoverPlotId, setHoverPlotId] = useState(null);
   const drag = useRef(null);
@@ -686,6 +686,21 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     const k = 2.1;
     setView({ k, x: 600 - cx * k, y: 400 - cy * k });
   };
+
+  // Fly-to requests from the parent (the Messages rotation address
+  // tap): center the view on the one plot at street zoom, with the
+  // same centering math as flyToZone. The nonce is the trigger: a
+  // request whose nonce was already answered is ignored, so repeat
+  // taps on the same address fly again and plain re-renders never do.
+  const answeredFocusNonce = useRef(0);
+  useEffect(() => {
+    if (!focusPlot || focusPlot.nonce === answeredFocusNonce.current) return;
+    answeredFocusNonce.current = focusPlot.nonce;
+    const plot = plots.find((p) => p.id === focusPlot.plotId);
+    if (!plot) return;
+    const k = 2.6;
+    setView({ k, x: 600 - plot.x * k, y: 400 - plot.y * k });
+  }, [focusPlot, plots]);
 
   if (focusZoneId) {
     // Focus requests arrive as a changing prop; applied on click in the

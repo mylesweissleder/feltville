@@ -46,16 +46,16 @@ export default function PrivacyPage() {
             puppet proof to you.
           </li>
           <li>
-            <strong>Your photo and puppet choices.</strong> If you send a photo to be puppetized, we keep the photo
-            and the choices you pick with it: outfit, prop, pose, and one short note.
+            <strong>Your photo and puppet choices.</strong> If you send a photo to be puppetized, we keep the
+            photo. We also keep the choices you pick with it: outfit, prop, pose, and one short note.
           </li>
           <li>
             <strong>The words you post.</strong> Your resident name, your hometown and country, the message on your
             sign, and your crew name if you start a block hold.
           </li>
           <li>
-            <strong>Your links.</strong> Your home page is a link page, so the links you add, and one media link if
-            your home comes with one, are saved with your claim.
+            <strong>Your links.</strong> Your home page is a link page. The links you add are saved with your
+            claim. So is one media link, if your home comes with one.
           </li>
           <li>
             <strong>Hold details.</strong> If you hold a block for your crew, we keep your email as the hold lead,
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         <p>
           When you send a photo, we send it to OpenAI, the company whose image tool makes our puppets. The tool turns
           your photo into a felt puppet in the Feltville style. We keep your photo and the finished puppet in our
-          records. Your puppet shows on your home, and keeping the photo lets us fix or remake a puppet if something
+          records. Your puppet shows on your home. Keeping the photo lets us fix or remake a puppet if something
           goes wrong. The people who run Feltville can see photos and puppets in the workshop, so they can help when
           a puppet does not come out right.
         </p>
@@ -90,7 +90,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           The first residents on the map are the founding cast. They are invented neighbors with made up names and
-          stories, there so the village feels alive from day one. They are not real people, and the site says so.
+          stories. They are there so the village feels alive from day one. They are not real people, and the site
+          says so.
         </p>
 
         <h2>What is never public</h2>

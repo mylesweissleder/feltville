@@ -172,7 +172,10 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .chipLabel { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 5px; }
 .chipSet { display: flex; gap: 6px; flex-wrap: wrap; }
 .previewBox { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
-.previewSvg { width: 150px; height: auto; }
+.standinFace {
+  width: 150px; height: 150px; border-radius: 50%; object-fit: cover; flex: none;
+  border: 2px dashed var(--accent); background: #f3ead8;
+}
 .previewCaption { color: var(--muted); max-width: 480px; margin: 0; font-size: 14.5px; }
 .tierCards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
 @media (max-width: 640px) { .tierCards { grid-template-columns: 1fr; } }
@@ -188,6 +191,15 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .stat span { color: var(--muted); font-size: 14px; }
 .censusMessage { font-size: 18px; font-weight: 600; }
 .censusFrom { font-weight: 400; color: var(--muted); font-size: 15px; }
+.censusNameLink {
+  background: none; border: none; padding: 0; font: inherit;
+  color: var(--accent); font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.censusAddrLink {
+  background: none; border: none; padding: 0; font: inherit;
+  color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer;
+}
+.censusAddrLink:hover { color: var(--accent); }
 .censusZones { list-style: none; padding: 0; margin: 0 0 12px; }
 .censusZones li {
   display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid var(--line);

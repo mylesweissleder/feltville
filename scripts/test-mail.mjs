@@ -119,7 +119,7 @@ function collect(mail) {
   includes(
     "the home page value comes before the permanent link",
     mail.text,
-    "Your home page holds your puppet, your sign, and your links, and neighbors can wave and leave a stitch when they visit. It is also your permanent link. It never moves. Put it in your bio:"
+    "Your home page holds your puppet, your sign, and your links. Neighbors can wave and leave a stitch when they visit. It is also your permanent link. It never moves. Put it in your bio:"
   );
   includes("the handle link is the one shared", mail.text, "https://feltville.com/maya");
   excludes("the plot path stays out when a handle exists", mail.text, `/p/${plot.id}`);

@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY, BASIC_LINK_LIMIT, MAX_LINKS } from "../lib/village";
-import Puppet from "./Puppet";
+import { FACES } from "../lib/facesData";
+import { matchFace } from "../lib/faceMatch";
 import ProofPanel from "./ProofPanel";
 
 // Preview gating, client side for now and structured so a server can
 // enforce the same rules later against the resident record:
-// - Free puppetize previews per email, capped by the server at three
+// - Free workshop tries per email, capped by the server at three
 //   a day (lib/renderCaps.js); this browser gate spends one in a
 //   visit (draft.previewEmail records the email that spent it,
 //   draft.previewsUsed counts spends).
-// - Shuffles of the drawn puppet: the first shuffle is free
-//   (FREE_REROLLS), every shuffle beyond that requires the $5 tier
-//   (draft.tier === "full"). These are shuffles, not the workshop's
-//   fresh makes of the photo puppet; the copy names them apart.
+// - Redos of the parts look: the first two are free
+//   (FREE_REROLLS), every redo beyond that requires the $5 tier
+//   (draft.tier === "full"). A redo only restyles the stand-in
+//   face; the workshop's remakes of the photo puppet are a
+//   separate thing, and the copy names them apart.
 // - No download and no share card exist before a claim. The share card
 //   is only rendered after claiming, in the deed area, on purpose.
 const FREE_REROLLS = 1;
@@ -49,7 +51,8 @@ export function ChipRow({ label, options, value, onPick, swatch }) {
 //
 // Step 1 is a photo upload: we puppetize you. The parts chips are
 // the fallback for no photo, and the instant free path: a parts
-// puppet is drawn at once, no workshop, no waiting. The uploaded
+// look is matched to a stand-in face at once, no workshop, no
+// waiting. The uploaded
 // photo also gets captured as a data URL the workshop can
 // receive. Big phone photos are shrunk on a canvas first (longest
 // side 1024, JPEG) so they land well under the workshop size cap.
@@ -262,13 +265,12 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
   const nameIssue = publishedTextIssue(draft.name);
   const hometownIssue = publishedTextIssue(draft.hometown);
   const lineIssue = publishedTextIssue(draft.line);
-  // The reveal puppet wears no sign: the sign is written after
-  // the move in now, inside the home.
-  const previewResident = {
-    felt: draft.felt,
-    hairColor: draft.hairColor,
-    globalMessage: "",
-  };
+  // The reveal shows a stand-in: the real felt face from the
+  // village library that best matches the parts picked so far
+  // (lib/faceMatch.js). It is a rendition of the description,
+  // never the visitor's puppet; the workshop makes the real
+  // one from their photo.
+  const standinIdx = matchFace({ felt: draft.felt, hair: draft.hair, hairColor: draft.hairColor });
 
   const emailKey = (draft.email || "").trim().toLowerCase();
   // The preview render this visitor can be shown a proof for:
@@ -311,7 +313,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
 
   const lineHint = (() => {
     const t = (draft.line || "").toLowerCase();
-    if (t.includes("beach")) return "Translation: beach look. Sunglasses, a holiday shirt, and we will point you to a Harbour home. The beach comes from the land, not the puppet.";
+    if (t.includes("beach")) return "Translation: beach look. Sunglasses, a holiday shirt, and we will point you to a Harbor home. The beach comes from the land, not the puppet.";
     if (t.includes("spandex")) return "Translation: outfit pick. Bright felt spandex. Family friendly.";
     if (t.trim()) return "Translation: we read it as personality. It shapes your outfit and prop picks. It never changes your face.";
     return "One line about you. Example: put me on the beach, or, wearing spandex.";
@@ -342,8 +344,8 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         ) : (
           <>
             <p className="echoNote">
-              No photo? Build from parts. Pick your felt, your hair, your outfit, and your prop. It is drawn at
-              once, free, and you can change every bit of it after you move in.
+              No photo? Build from parts. Pick your felt, your hair, your outfit, and your prop. You see the
+              look right away, free, and you can change every bit of it after you move in.
             </p>
             <ChipRow label="Felt" options={FELT_COLORS} value={draft.felt} onPick={(v) => set({ felt: v })} swatch />
             <ChipRow label="Hair" options={HAIR_STYLES} value={draft.hair} onPick={(v) => set({ hair: v })} />
@@ -361,22 +363,25 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
       <section className="builderStep">
         <h3>2. Look at you!</h3>
         <div className="previewBox">
-          <svg viewBox="-70 -110 140 150" className="previewSvg" aria-label="Your puppet preview">
-            <Puppet resident={previewResident} x={0} y={20} s={1.15} showSign />
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={FACES[standinIdx]}
+            alt="A felt face from the village, matched to the look you picked"
+            className="standinFace"
+          />
           <div>
             <p className="previewCaption">
-              {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. Big features, clear and kind,
-              like a good felt portrait. The workshop below makes your real puppet from your photo, and it moves
-              in when you claim your home.
+              {draft.name || "You"}, in a {draft.outfit}, holding a {draft.prop}. This face is a stand-in from
+              the village faces, picked to match the look you chose. The workshop below makes your real puppet
+              from your photo, and it moves in when you claim your home.
             </p>
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
-                ? `Shuffle the look again${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free shuffle${freeRerollsLeft === 1 ? "" : "s"} left)`}`
-                : "More shuffles come with Make yourself at home ($5)"}
+                ? `Redo the look${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free redo${freeRerollsLeft === 1 ? "" : "s"} left)`}`
+                : "More redos come with Make yourself at home ($5)"}
             </button>
             {canReroll && draft.tier !== "full" ? (
-              <p className="gateNote">Your first two shuffles are free. After that, more shuffles come with Make yourself at home ($5) and its dress up kit.</p>
+              <p className="gateNote">Your first two redos are free. After that, more redos come with Make yourself at home ($5) and its dress up kit.</p>
             ) : null}
           </div>
         </div>
@@ -389,10 +394,10 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         {draft.usePhoto && draft.photoUrl ? (
           <div className="previewBox">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={draft.photoUrl} alt="Your photo with a felt tint, preview only" className="photoPreview" />
+            <img src={draft.photoUrl} alt="Your photo with a felt tint, a quick look only" className="photoPreview" />
             <div>
               <p className="previewCaption">
-                Your photo, with a felt tint. This is a preview, not your puppet. Your real puppet is made in the
+                Your photo, with a felt tint. This is just a quick look, not your puppet. Your real puppet is made in the
                 workshop below, with the Make my puppet button.
               </p>
               {draft.puppetized ? (
@@ -401,11 +406,11 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                   below, or claim a home and it is made with your claim.
                 </p>
               ) : previewSpentHere ? (
-                <p className="gateNote">This email has had a free preview in this visit. Your full puppet comes with your claim.</p>
+                <p className="gateNote">This email has had its free try in this visit. Your full puppet comes with your claim.</p>
               ) : (
                 <>
                   <label className="field">
-                    <span>Email for your free preview. It is also how Feltville knows you. No password.</span>
+                    <span>Email for your free try. It is how we count your free daily tries, and how we reach you when your proof is ready. No password.</span>
                     <input
                       type="email"
                       value={draft.email}
@@ -417,23 +422,23 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                   <button type="button" className="claimBtn" onClick={doPuppetize} disabled={!canPuppetize}>
                     Get Felt Up!
                   </button>
-                  {!emailKey ? <p className="gateNote">Add your email to use your free preview.</p> : null}
+                  {!emailKey ? <p className="gateNote">Add your email to use your free try.</p> : null}
                 </>
               )}
             </div>
           </div>
         ) : null}
         <p className="gateNote">
-          Up to three free previews a day for each email. The drawn puppet&apos;s first two shuffles are free; more
-          shuffles come with Make yourself at home ($5). Nothing to download, and no share card, until you claim a
-          home. A puppet needs somewhere to live first.
+          You can make up to three puppets a day, free. Built yours from parts? You can redo the look twice
+          free; more redos come with Make yourself at home ($5). Downloads and share cards unlock once your
+          puppet has a home. A puppet needs somewhere to live first.
         </p>
         {onSendPhoto && (draft.photoUrl || activeRenderId) ? (
           <div className="workshopBox">
             <p className="workshopTitle">The puppet workshop</p>
             <p className="gateNote">
-              We make your puppet right here on this page, in felt, with the things that make you you: your
-              glasses, your beard, your hair. It takes about half a minute. Your proof shows up here, and we
+              We make your puppet right here on this page, in felt. It keeps the things that make you you:
+              your glasses, your beard, your hair. It takes about half a minute. Your proof shows up here, and we
               email you when it is ready. Nothing moves in until you say it feels like you.
             </p>
             {photoSend?.state === "sending" ? (
@@ -493,8 +498,8 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
       <section className="builderStep">
         <h3>4. Pick your home</h3>
         <p>
-          Last choice before the map. Your sign, your links, and your dress up are not claim steps any more:
-          they wait inside your home, and you add them once you have moved in.
+          Last choice before the map. Your sign, your links, and your dress up are not part of signing up
+          any more: they wait inside your home, and you add them once you have moved in.
         </p>
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
@@ -508,7 +513,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
             <strong>Make yourself at home</strong>
             <span>
-              Everything, plus your sign, the dress up kit, three fresh makes of your photo puppet if the proof is
+              Everything, plus your sign, the dress up kit, three remakes of your photo puppet if the proof is
               not right, {MAX_LINKS} links on your door with one hung as a shop sign in your scene, a song or video
               card, a QR code on your deed, and your name on the door. On a home under $5, add $4 and the level is
               yours. On a $5 home and up, it is in the price. You set it all up once you move in.

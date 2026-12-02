@@ -31,7 +31,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const STATUS_LINE = {
   queued: "In the workshop queue. Your proof will land here when it is made.",
-  proof_ready: "Your proof is ready. You are the gate.",
+  proof_ready: "Your proof is ready. You decide.",
   reroll_requested: "Being made again. Your new proof will land here.",
   approved: "Finished. It hangs on your home page and has a page of its own.",
   live: "Finished. It hangs on your home page and has a page of its own.",

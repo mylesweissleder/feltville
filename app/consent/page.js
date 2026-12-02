@@ -13,7 +13,7 @@
 export const metadata = {
   title: "Village mail · Feltville",
   description:
-    "What your tap just did, in plain words: the Gazette, the weekly roundup, the Society list, and how to stop any of them.",
+    "What your tap just did, in plain words. The Gazette, the weekly roundup, the Society list, and how to stop any of them.",
 };
 
 export default async function ConsentPage({ searchParams }) {

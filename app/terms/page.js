@@ -58,8 +58,8 @@ export default function TermsPage() {
         <h2>Your words and your links</h2>
         <p>
           The words, links, and media you post are yours. You keep your rights in them. By posting them in Feltville,
-          you give Feltville a license to show them in the village: on the map, on your home page, on your deed, and
-          on share cards. The license lasts while your home is live. If you ask us to delete your claim, the showing
+          you give Feltville a license to show them in the village. The showing covers the map, your home page,
+          your deed, and share cards. The license lasts while your home is live. If you ask us to delete your claim, the showing
           stops.
         </p>
 
@@ -94,11 +94,11 @@ export default function TermsPage() {
 
         <h2>Holds and crews</h2>
         <p>
-          When three real claims land on one block, a resident on that block can hold its open homes for their crew
-          for 14 days. A hold is a courtesy window, not ownership of the unclaimed homes. Held homes are not yours
-          until your friends claim them, and only the crew&apos;s invite link can claim one while the hold runs. When
-          the 14 days end, or the block fills up, the hold ends, and any open homes go back on the open map for
-          anyone.
+          Three real claims can land on one block. Then a resident on that block can hold its open homes for
+          their crew, for 14 days. A hold is a courtesy window, not ownership of the unclaimed homes. Held homes
+          are not yours until your friends claim them. Only the crew&apos;s invite link can claim one while the
+          hold runs. When the 14 days end, or the block fills up, the hold ends. Any open homes go back on the
+          open map, for anyone.
         </p>
 
         <h2>A young village</h2>

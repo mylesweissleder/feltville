@@ -8,7 +8,7 @@ export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://feltville.com"),
   title: "Feltville, a global village of puppets",
   description:
-    "The internet lost its neighborhoods. Here's yours. Build your puppet for free, claim your home on one shared map, and put your message to the world on your sign.",
+    "The internet lost its neighborhoods. Here's yours. Build your puppet for free and claim your home on one shared map. Put your message to the world on your sign.",
   openGraph: {
     siteName: "Feltville",
     title: "Feltville, a global village of puppets",

@@ -61,8 +61,8 @@ export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChang
     <div className="proofPanel">
       <p className="proofTitle">Your proof is ready</p>
       <p className="gateNote">
-        This proof was made in the Feltville style: real felt, a stitched seam, and the things that make you you. You
-        are the gate. If it feels like you, approve it and it moves in. If something is off, ask for one change and we
+        This proof was made in the Feltville style: real felt, a stitched seam, and the things that make you you.
+        You decide. If it feels like you, approve it and it moves in. If something is off, ask for one change and we
         make it again.
       </p>
       {proofUrl ? (

@@ -10,7 +10,7 @@ import { ZONES, normalizeHometownKey, blockCounts } from "../lib/village";
 // joined (real people who claimed a plot) and the founding cast
 // (invented neighbors who live on the map while the village fills,
 // never counted as buyers).
-export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [] }) {
+export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [], onOpenResident, onVisitAddress }) {
   // Gifted plots that still wait for their person are spoken for:
   // not open, and not residents either, until the recipient claims
   // and becomes a resident like anyone else.
@@ -71,7 +71,35 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
 
       {current ? (
         <p className="censusMessage">
-          Messages to the world: &ldquo;{current.globalMessage}&rdquo; <span className="censusFrom">, {current.name}, {current.address}</span>
+          Messages to the world: &ldquo;{current.globalMessage}&rdquo;{" "}
+          <span className="censusFrom">
+            ,{" "}
+            {onOpenResident ? (
+              <button
+                type="button"
+                className="censusNameLink"
+                title="Open their home page"
+                onClick={() => onOpenResident(current)}
+              >
+                {current.name}
+              </button>
+            ) : (
+              current.name
+            )}
+            ,{" "}
+            {onVisitAddress ? (
+              <button
+                type="button"
+                className="censusAddrLink"
+                title="See this home on the map"
+                onClick={() => onVisitAddress(current)}
+              >
+                {current.address}
+              </button>
+            ) : (
+              current.address
+            )}
+          </span>
         </p>
       ) : null}
 
