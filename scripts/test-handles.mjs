@@ -6,7 +6,8 @@
 // No test runner in this repo; this script is the runner. It exits
 // non zero on the first failed check and says what failed.
 
-import { cleanMessage, cleanLinks, BASIC_LINK_LIMIT, MAX_LINKS } from "../lib/village.js";
+import { cleanMessage, cleanLinks, BASIC_LINK_LIMIT, MAX_LINKS, SIGN_PAINTER_COPY } from "../lib/village.js";
+import { ownerGateCheck } from "../lib/guestbook.js";
 import {
   HANDLE_MIN,
   HANDLE_MAX,
@@ -28,6 +29,8 @@ import {
   cleanPuppetPatch,
   validateSettlePatch,
   settleUpdatesForRow,
+  BIO_MAX,
+  cleanBio,
 } from "../lib/settle.js";
 
 let checks = 0;
@@ -189,6 +192,7 @@ function eq(name, a, b) {
   eq("a fresh claim has no sign", empty.message, null);
   eq("a fresh claim has no links", empty.links.length, 0);
   eq("a fresh claim has no song or video card", empty.embedUrl, null);
+  eq("a fresh claim has no bio", empty.bio, null);
 
   eq("an empty message cleans to empty", cleanMessage(""), "");
   eq("no links clean to no links at the basic limit", cleanLinks([], BASIC_LINK_LIMIT, false).length, 0);
@@ -279,6 +283,57 @@ const link = (label, extra = {}) => ({ label, url: `https://${label.toLowerCase(
   const offList = validateSettlePatch({ claim: full, patch: { embedUrl: "https://vimeo.com/123" } });
   check("an off list card link is no error, it just does not land", offList.ok);
   eq("and stores no card", offList.updates.embed_url, null);
+}
+
+// ---- The bio: the resident in their own words, under their
+// name on the home page. Free at every level, because it is
+// identity, not a paid extra. It answers to the same published
+// text filter as the sign, and to its own length cap.
+{
+  const basic = { tier_price: 1, giveaway: false, message: null, links: [], embed_url: null, puppet: null, bio: null };
+  const full = { tier_price: 5, giveaway: false, message: null, links: [], embed_url: null, puppet: null, bio: null };
+
+  eq("a bio is at most 240 characters", BIO_MAX, 240);
+
+  const written = validateSettlePatch({ claim: basic, patch: { bio: "I mend fences and grow tomatoes." } });
+  check("a $1 home can carry a bio", written.ok);
+  eq("and the bio lands word for word", written.updates.bio, "I mend fences and grow tomatoes.");
+  check("a $5 home can carry one too", validateSettlePatch({ claim: full, patch: { bio: "Hello, I just moved in." } }).ok);
+  check("and a giveaway home", validateSettlePatch({ claim: { ...basic, giveaway: true }, patch: { bio: "Free and glad." } }).ok);
+
+  const rowed = settleUpdatesForRow(basic, written.updates);
+  eq("the row takes the new bio", rowed.bio, "I mend fences and grow tomatoes.");
+  const untouched = settleUpdatesForRow({ ...basic, bio: "Old words." }, {});
+  eq("a patch that skips the bio keeps the stored one", untouched.bio, "Old words.");
+
+  check("240 characters fit", validateSettlePatch({ claim: basic, patch: { bio: "a".repeat(240) } }).ok);
+  const overCap = validateSettlePatch({ claim: basic, patch: { bio: "a".repeat(241) } });
+  eq("241 characters are refused", overCap.ok, false);
+  eq("and the refusal names the bio", overCap.field, "bio");
+
+  const hard = validateSettlePatch({ claim: basic, patch: { bio: "shit happens, I garden" } });
+  eq("a hard word in a bio is refused", hard.ok, false);
+  eq("with the sign painter copy", hard.error, SIGN_PAINTER_COPY);
+  eq("and the refusal names the bio", hard.field, "bio");
+
+  const mild = validateSettlePatch({ claim: basic, patch: { bio: "Damn good tomatoes" } });
+  check("one mild word in a bio is starred and let through", mild.ok);
+  eq("and the stored bio carries the stars", mild.updates.bio, "*** good tomatoes");
+
+  const cleared = validateSettlePatch({ claim: { ...basic, bio: "Old words." }, patch: { bio: "" } });
+  check("clearing a bio is fine", cleared.ok);
+  eq("and stores no bio", cleared.updates.bio, null);
+  eq("spaces alone clear it too", validateSettlePatch({ claim: basic, patch: { bio: "   " } }).updates.bio, null);
+  eq("padding is trimmed", cleanBio("  Around the edges.  "), "Around the edges.");
+  eq("an empty bio cleans to no bio", cleanBio(""), null);
+
+  // The settle route writes only behind the owner gate, the
+  // same email match the Stitches door runs: a stranger's
+  // email is stopped at the gate, so their bio never reaches
+  // the patch rules at all.
+  const claimRow = { email: "owner@example.com" };
+  check("the owner passes the gate a bio rides through", ownerGateCheck({ claim: claimRow, email: "owner@example.com" }).ok);
+  check("a non-owner is stopped at that gate", !ownerGateCheck({ claim: claimRow, email: "someoneelse@example.com" }).ok);
 }
 
 console.log(`test-handles: all ${checks} checks passed`);

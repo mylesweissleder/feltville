@@ -8,7 +8,7 @@ import { ZONES, normalizeHometownKey, blockCounts } from "../lib/village";
 // deliberately no global goal denominator here. The population is
 // always two honest numbers, never one merged count: residents who
 // joined (real people who claimed a plot) and the founding cast
-// (invented neighbours who live on the map while the village fills,
+// (invented neighbors who live on the map while the village fills,
 // never counted as buyers).
 export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [] }) {
   // Gifted plots that still wait for their person are spoken for:
@@ -61,7 +61,7 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
       </div>
 
       <p className="censusScarcity">
-        Founding cast: invented neighbours, never counted as buyers. Residents joined: real people who claimed a
+        Founding cast: invented neighbors, never counted as buyers. Residents joined: real people who claimed a
         home.
       </p>
 

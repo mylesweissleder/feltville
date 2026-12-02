@@ -6,9 +6,9 @@ import CrewShotPanel from "./CrewShot";
 
 // The world directory. Searchable by name and hometown. Every
 // resident's global message shows under their name and address, that
-// is the point of the sign. Two kinds of neighbours live here and
+// is the point of the sign. Two kinds of neighbors live here and
 // the list says which is which: real residents who joined, and the
-// founding cast, the invented neighbours who live on the map while
+// founding cast, the invented neighbors who live on the map while
 // the village fills. Joined residents sort above the cast. The
 // first real claimant from any town is that town's Founder in
 // Feltville; the title is computed over real claims only (see
@@ -58,7 +58,7 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
           className="directorySearch"
         />
         <span className="directoryCount">
-          {filtered.length} neighbours: {joinedShown} joined, {castShown} founding cast
+          {filtered.length} neighbors: {joinedShown} joined, {castShown} founding cast
         </span>
       </div>
       <ul className="directoryList">
@@ -100,10 +100,10 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
       </ul>
       {filtered.length > PREVIEW_COUNT ? (
         <button type="button" className="showMore" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? "Show fewer" : `Show all ${filtered.length} neighbours`}
+          {expanded ? "Show fewer" : `Show all ${filtered.length} neighbors`}
         </button>
       ) : null}
-      <CrewShotPanel variant="directory" />
+      <CrewShotPanel variant="directory" residents={residents} />
     </div>
   );
 }

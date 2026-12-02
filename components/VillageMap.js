@@ -34,8 +34,8 @@ const ZONE_EDGE = {
   barstow: "#dec49a",
 };
 
-// Organic zone shapes: centre, radii, wobble seed per zone. The
-// shapes reach a little past the plot regions so neighbouring zones
+// Organic zone shapes: center, radii, wobble seed per zone. The
+// shapes reach a little past the plot regions so neighboring zones
 // sit on one shared landmass instead of floating as boxes.
 const ZONE_BLOBS = {
   overlook: { cx: 205, cy: 120, rx: 168, ry: 90, seed: 11, wobble: 0.09 },
@@ -168,12 +168,12 @@ const RIVER =
 // ============================================================
 // THE MAP, SEWN. The whole village wears the appliqué
 // treatment: three layers over the flat vector shapes.
-//   1. Felt grain: fibre speckle (the feltGrainDark and
+//   1. Felt grain: fiber speckle (the feltGrainDark and
 //      feltGrainLight filters in defs) laid over every zone's
 //      ground and over all the water, bay and river alike.
 //   2. Stitched seams: dashed thread binding the whole
 //      shoreline (a cream stitch on the water side, a
-//      charcoal stitch on the land side), down the centre of
+//      charcoal stitch on the land side), down the center of
 //      every street and the boardwalk, and just inside every
 //      zone border, echoing the dashed stitch ring on the
 //      logo.
@@ -181,7 +181,7 @@ const RIVER =
 //      hand jitter of a few units, so no stretch of coast
 //      runs true and the water's edge looks cut from cloth.
 // The river keeps its drawn line: it is a stroked ribbon, not
-// a cut edge, and jittering its centreline would wander it
+// a cut edge, and jittering its centerline would wander it
 // into the plots it passes. Its banks take the grain instead.
 // ============================================================
 
@@ -369,7 +369,7 @@ function placePrestigeLabels(plots) {
 // Signs at street level. A dense street cannot carry a full board
 // over every face, so only a few boards open at once: the selected
 // resident's, the hovered resident's, and up to AMBIENT_BOARDS
-// nearest neighbours whose boards win a clear spot. Everyone else
+// nearest neighbors whose boards win a clear spot. Everyone else
 // with a message gets a small stub, a short pill with a quote mark
 // and the first few words, on a three level stagger. A stub is
 // a peek: tapping it (or the face) selects the resident, which
@@ -444,7 +444,7 @@ function stubWidth(label) {
 }
 
 // A full sign board: post up from the face, words wrapped over one
-// or two lines. Level staggers neighbouring boards.
+// or two lines. Level staggers neighboring boards.
 function SignBoard({ lines, w, h, level = 0, faceR = 16 }) {
   const bottom = -(faceR + 6 + level * 52);
   const top = bottom - h;
@@ -628,7 +628,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
 
   const terrain = useMemo(() => buildTerrain(plots), [plots]);
   // Sign placement keys off the selected plot when there is one,
-  // else the view centre, quantised so small pans do not reshuffle
+  // else the view center, quantized so small pans do not reshuffle
   // which boards are open.
   const selectedPlotObj = plots.find((p) => p.id === selectedPlotId) || null;
   const anchorX = selectedPlotObj ? selectedPlotObj.x : Math.round(((600 - view.x) / view.k) / 80) * 80;
@@ -782,7 +782,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
             <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" />
             <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0" />
           </filter>
-          {/* Felt grain filters: fibre speckle, dark and light,
+          {/* Felt grain filters: fiber speckle, dark and light,
               masked to the shape they are laid over. One pair
               serves the whole map. */}
           <filter id="feltGrainDark" x="-5%" y="-5%" width="110%" height="110%">
@@ -873,7 +873,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
               every zone's ground), then the seams: the seam
               binding along the whole shore, a stitch just
               inside every zone border, and thread down the
-              centre of every street and the boardwalk.
+              center of every street and the boardwalk.
               Decoration only: never takes a click, sits under
               the set dressing, titles, tiles, faces, and signs. */}
           <g className="feltSewn" pointerEvents="none" aria-hidden="true">

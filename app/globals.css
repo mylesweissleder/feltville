@@ -162,6 +162,10 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
   font-size: 15.5px; background: #fff; color: var(--ink);
 }
+.field textarea {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 15.5px; background: #fff; color: var(--ink); font-family: inherit; resize: vertical;
+}
 .charCount { font-size: 12.5px !important; }
 .echoNote { color: var(--muted); font-size: 14.5px; }
 .chipRow { margin: 10px 0; }
@@ -301,8 +305,26 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   border-radius: 12px;
   padding: 18px 20px;
 }
-.cardHead { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
-.cardHead h3 { margin: 0 0 6px; font-size: 22px; }
+/* The identity block: the top of a person's home page. An
+   eyebrow that names what this is, the name set large, the web
+   address as an address line, the dual address, and a strip of
+   felt chips carrying the personality that used to whisper in
+   one gray metadata line. */
+.cardIdentity { margin-bottom: 4px; }
+.cardEyebrow {
+  margin: 0 0 5px; color: var(--accent); font-weight: 700;
+  font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase;
+}
+.cardName { margin: 0 0 4px; font-size: 27px; line-height: 1.15; }
+.cardBio { margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; font-style: italic; }
+.cardIdentity .cardMood { margin-top: 7px; }
+.cardIdentity .prestigeNote { margin: 7px 0 0; }
+.traitChips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.traitChip {
+  background: #fdf6e3; color: #3a2a20;
+  border: 1.5px dashed #7a5230; border-radius: 999px;
+  padding: 4px 11px; font-size: 13.5px; font-weight: 600;
+}
 
 /* The plot scene: the top of every plot expansion. The puppet on
    its land, its sign big enough to read whole, and its featured
@@ -312,6 +334,7 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   border-radius: 10px;
   overflow: hidden;
   min-height: 218px;
+  margin-top: 16px;
   margin-bottom: 14px;
   border: 1px solid var(--line);
 }
@@ -428,8 +451,24 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 }
 .bioLinks a:hover { background: var(--accent); color: var(--accent-ink); }
 
-/* The resident's links under the scene: one clean row per link,
-   label first, the site it leads to at the end of the row. */
+/* Their links: one headed block high on the page, every link in
+   it. The featured link is the first row, tagged Start here; it
+   also hangs in the scene as the shop sign. The song or video
+   card sits inside the same block, under the rows. */
+.cardLinks { margin-top: 16px; }
+.cardLinksTitle { margin: 0 0 8px; font-size: 16.5px; }
+.cardLinks .linkRows { margin-top: 0; }
+.cardLinks .embedCard { margin-top: 8px; }
+.linkRows a.featuredRow { border: 2px solid var(--accent); background: #fff8ea; }
+.linkRowRight { display: flex; align-items: center; gap: 9px; }
+.startHereTag {
+  background: var(--accent); color: var(--accent-ink);
+  border-radius: 999px; padding: 2px 9px;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+
+/* The resident's links: one clean row per link, label first, the
+   site it leads to at the end of the row. */
 .linkRows { display: grid; gap: 8px; margin-top: 12px; }
 .linkRows a {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -728,6 +767,7 @@ input.fieldWarn {
 .plotLanding .wordmark { font-size: 26px; display: block; margin-bottom: 28px; }
 .plotLanding h1 { font-size: 34px; line-height: 1.2; margin: 18px 0 10px; }
 .plotLandingSub { font-size: 17px; color: var(--ink); margin: 0 0 10px; }
+.plotLandingBio { font-size: 16px; line-height: 1.45; font-style: italic; color: var(--ink); margin: 0 0 10px; }
 .plotLandingPortrait {
   width: 168px; height: 168px; object-fit: cover; border-radius: 16px;
   border: 1px solid var(--line); background: var(--surface); display: block;
@@ -765,6 +805,60 @@ input.fieldWarn {
 }
 .settleHead { font-weight: 700; margin: 16px 0 4px; }
 .settleSaveRow { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+
+/* Crew Shots: the studio (picker, pay step, proof gate), the
+   wall on a resident's home page, and the /crew page picture. */
+.crewStudio { margin-top: 12px; }
+.crewOrders { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.crewOrderChip {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+  padding: 6px 12px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+}
+.crewOrderChipActive { border-color: #c9a227; background: #fdf6dd; }
+.crewProof {
+  margin: 12px 0; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); padding: 14px 16px;
+}
+.crewProofImg {
+  width: 100%; max-width: 560px; border-radius: 10px; display: block; margin: 10px 0;
+  border: 6px solid #fffdf6; box-shadow: 0 2px 10px rgba(46, 38, 32, 0.18);
+}
+.crewPicker { margin-top: 16px; }
+.crewChips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.crewChip {
+  border: 1px solid #c9a227; background: #fdf6dd; border-radius: 999px;
+  padding: 5px 11px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+}
+.crewPickList { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.crewPickItem {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
+  padding: 8px 12px; cursor: pointer;
+}
+.crewPickItemOn { border-color: #c9a227; background: #fdf6dd; }
+.crewPickFace { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.crewPickText { flex: 1 1 auto; display: flex; flex-direction: column; }
+.crewPickName { font-weight: 700; font-size: 15px; }
+.crewPickAddr { color: var(--muted); font-size: 13px; }
+.crewPickMark { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.crewPay { margin-top: 14px; }
+.crewWall { margin: 14px 0 4px; display: grid; gap: 14px; }
+.crewWallCard {
+  margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  padding: 10px;
+}
+.crewWallCard img {
+  width: 100%; border-radius: 8px; display: block;
+  border: 6px solid #fffdf6; box-shadow: 0 2px 10px rgba(46, 38, 32, 0.18);
+}
+.crewWallCard figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.crewWallCard figcaption strong { color: var(--ink); }
+.crewLandingImg {
+  width: 100%; max-width: 680px; border-radius: 12px; display: block; margin: 14px 0;
+  border: 8px solid #fffdf6; box-shadow: 0 3px 14px rgba(46, 38, 32, 0.2);
+}
+.crewMemberList { margin-top: 18px; }
+.crewMemberList a { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

@@ -1,8 +1,8 @@
 // Generates lib/facesData.js from the approved face portraits in
 // faces/. The production deploy path (GitHub connector) cannot carry
 // binary files, so the faces ride as base64 data URIs in a text
-// module. 19 webp portraits at 256x256, roughly 111 KB of image in
-// total, roughly 148 KB as base64 text.
+// module. Webp portraits at 256x256, roughly 6 KB of image each,
+// roughly 10 KB as base64 text each.
 //
 // Run: node scripts/generate-faces-data.mjs
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";

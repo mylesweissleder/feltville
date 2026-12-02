@@ -1,44 +1,49 @@
-// Crew Shot entry points. A Crew Shot is one composed group portrait
-// of a crew of resident puppets, made from their finished individual
-// renders so likenesses, outfits, props, and signs carry over. Crew
-// Shots are made by the render pipeline, which is not open yet, so
-// these panels explain and take the intent. Nothing here generates a
-// picture, and no placeholder image pretends to be one.
-export default function CrewShotPanel({ variant = "commission", blockName = null }) {
+"use client";
+
+import CrewStudio from "./CrewStudio";
+
+// Crew Shot entry points. A Crew Shot is one group portrait of
+// 2 to 8 residents' finished puppets together on a Feltville
+// street, ordered by one resident for $10 once. It is made
+// from the members' finished puppets, so everyone looks like
+// themselves, and it is judged at the same proof gate as a
+// single puppet: the orderer approves it, or sends it back
+// for one of two included remakes.
+//
+// The panel carries the open offer and the studio: the
+// Directory variant is the section for the whole village, the
+// block and commission variants sit on a resident's own deed
+// view, where the studio starts with their own home already
+// picked and, on a fully claimed block, the first in line
+// promise already true.
+export default function CrewShotPanel({
+  variant = "commission",
+  blockName = null,
+  residents = [],
+  emailDefault = "",
+  seedPlotId = null,
+  blockFirst = false,
+}) {
+  const firstInLine = blockFirst || variant === "block";
   return (
     <div className="crewPanel">
-      {variant === "block" ? (
-        <>
-          <h3>Crew Shot: your block, together</h3>
-          <p>
-            When Crew Shots open, this block is first in line. One group portrait of every puppet on the block,
-            standing on your own street, with their props and their signs. It is the block&apos;s keepsake. The
-            next crew will wish it was theirs.
-          </p>
-        </>
-      ) : variant === "directory" ? (
-        <>
-          <h3>Crew Shot: get your people in one picture</h3>
-          <p>
-            When Crew Shots open, any crew in this Directory can order one: a family spread across the map, the
-            founders of one hometown, the neighbours on one street. It is one group portrait of your puppets
-            together in Feltville. It is made from your finished puppets, so everyone looks like themselves.
-          </p>
-        </>
-      ) : (
-        <>
-          <h3>Crew Shot: your crew, one portrait</h3>
-          <p>
-            When Crew Shots open, a crew that claims a whole block gets the block shot with it, and any crew can
-            order one on its own: your people, together, in front of your street. One group portrait, made from
-            your finished puppets, so everyone looks like themselves.
-          </p>
-        </>
-      )}
-      <p className="crewNote">
-        Crew Shots are not made yet. No stand-in picture will be passed off as one. When they open, blocks that are
-        fully claimed get theirs first.
+      <h3>Crew Shot: get your people in one picture</h3>
+      <p>
+        One group portrait of your crew as puppets, standing together on a Feltville street. It is made from your
+        finished puppets, so everyone looks like themselves.
       </p>
+      <p>
+        Pick 2 to 8 residents with finished puppets. $10, once, with two remakes included.{" "}
+        {firstInLine
+          ? `Your block${blockName ? `, ${blockName},` : ""} is fully claimed, so your crew is first in line.`
+          : "Blocks that are fully claimed get theirs first."}
+      </p>
+      <CrewStudio
+        residents={residents}
+        emailDefault={emailDefault}
+        seedPlotId={seedPlotId}
+        blockFirst={firstInLine}
+      />
     </div>
   );
 }

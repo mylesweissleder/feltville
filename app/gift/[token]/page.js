@@ -10,13 +10,15 @@
 // that, Prestige rights intact on a Prestige gift.
 //
 // A gift that has already been claimed says so warmly and points
-// at the resident's plot page instead. An unknown token is a plain
-// 404: a gift link is a key, and a wrong key opens nothing.
+// at the resident's plot page instead. A gift whose 7 days ran
+// out unclaimed says that plainly too: the home opened up again,
+// and this link no longer claims anything. An unknown token is a
+// plain 404: a gift link is a key, and a wrong key opens nothing.
 
 import { notFound } from "next/navigation";
 import { PLOT_BY_ID, zoneById, zoneTheme } from "../../../lib/village";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
-import { getGiftByToken, giftBuilderPath } from "../../../lib/gifts";
+import { getGiftByToken, giftBuilderPath, isGiftReleased } from "../../../lib/gifts";
 import { SceneDressing } from "../../../components/PlotScene";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +82,25 @@ export default async function GiftPage({ params }) {
     );
   }
 
+  if (isGiftReleased(gift)) {
+    return (
+      <main className="plotLanding">
+        <p className="wordmark">Feltville</p>
+        <h1>This gift's week ran out.</h1>
+        <p className="plotLandingSub">
+          {giverName} saved you the home at {address}, {zone?.name}, but a gift waits 7 days, and this one was
+          never claimed in time. The home has opened up again for the village.
+        </p>
+        <p className="plotLandingSub">
+          Ask {giverName} to send a fresh gift, or come and pick a home of your own.
+        </p>
+        <a className="plotVisitBtn" href="/">
+          Visit Feltville
+        </a>
+      </main>
+    );
+  }
+
   return (
     <main className="plotLanding">
       <p className="wordmark">Feltville</p>
@@ -96,7 +117,7 @@ export default async function GiftPage({ params }) {
       </p>
       <p className="plotLandingSub">
         Feltville is a village of puppets on one shared map. Your home is real here: your own address, your own
-        sign, your neighbours on your street.
+        sign, your neighbors on your street.
       </p>
       <p className="plotLandingSub">
         Your home is in {zone?.name}. {zone?.blurb}.

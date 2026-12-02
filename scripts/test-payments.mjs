@@ -163,9 +163,9 @@ function signHeader(rawBody, secret, ts) {
   eq("a $5 home expects 500", expectedAmountCentsForClaim({ plot_id: "downtown-38", tier_price: 5 }), 500);
   eq("a $3 home expects 300", expectedAmountCentsForClaim({ plot_id: "forest-1", tier_price: 3 }), 300);
   eq(
-    "a $3 home at the $5 level stores 7 but its button charges $3, so 300 is expected",
+    "a $3 home at the $5 level stores 7 and its button charges $7 at the $7 link, so 700 is expected",
     expectedAmountCentsForClaim({ plot_id: "forest-1", tier_price: 7 }),
-    300
+    700
   );
   eq(
     "a $1 home at the $5 level totals $5 and has a $5 link, so 500 is expected",

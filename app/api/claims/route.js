@@ -5,8 +5,8 @@
 // resident identity and stays server side. Links and the embed are
 // public by design, they render on the plot for every visitor.
 //
-// POST saves one claim. A plot can be claimed exactly once: the
-// claims table has a unique constraint on plot_id, and a plot already
+// POST saves one claim. A plot can be claimed exactly once: a
+// unique index covers the live claims on a plot_id, and a plot already
 // held by a seeded founding cast resident is refused up front. Both
 // cases answer 409. A plot on a block held for a crew (see
 // app/api/holds) also needs the crew's invite token, and answers 403
@@ -15,23 +15,65 @@
 // count at claim time and written through a guarded insert, so the
 // first 100 are free and the 101st is not. When the database is not
 // configured or cannot be reached, POST answers 503 and the front
-// end falls back to its preview only behaviour with an honest note.
+// end falls back to its preview only behavior with an honest note.
+//
+// Claim caps and the unpaid release (lib/claimCaps.js) guard the
+// write: one email holds at most 10 live claims, one connection
+// writes at most 20 claims an hour, and a paid path claim whose
+// payment never lands is released after 7 days, its home open
+// again. The release is lazy: the sweeps run at the top of the
+// register reads and writes here, and released rows never count
+// as occupying a home anywhere the register is read.
 
 import { NextResponse } from "next/server";
 import { PLOT_BY_ID, RESIDENT_BY_PLOT, BLOCK_BY_ID, BLOCK_BY_PLOT, cleanMessage, cleanLinks, cleanEmbedUrl, publishedTextIssue, SIGN_PAINTER_COPY, MAX_LINKS, BASIC_LINK_LIMIT } from "../../../lib/village";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { getActiveHold, openPlotIds } from "../../../lib/holds";
-import { GIFT_PRICE, giftClaimCheck, giftTierPrice, getGiftByToken, getUnclaimedGiftForPlot, markGiftClaimed } from "../../../lib/gifts";
-import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, giveawayClaimDecision, giveawayLevelForPlot, nextGiveawaySlot, publicGiveawayState } from "../../../lib/giveaway";
+import { GIFT_PRICE, giftClaimCheck, giftTierPrice, getGiftByToken, getUnclaimedGiftForPlot, markGiftClaimed, releaseStaleGifts } from "../../../lib/gifts";
+import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, emailHasGiveawayClaimSql, giveawayClaimDecision, giveawayLevelForPlot, nextGiveawaySlot, publicGiveawayState } from "../../../lib/giveaway";
 import { listHandles, getHandleForEmail, HANDLE_LEVEL_PRICE } from "../../../lib/handles";
 import { welcomeKindForClaim } from "../../../lib/mailTemplates";
 import { queueWelcomeMail } from "../../../lib/mail";
 import { paymentStatusForClaim, reconcilePayments } from "../../../lib/payments";
 import { pickRenderToAttach, renderImageFor } from "../../../lib/previewAttach";
+import {
+  CLAIM_EMAIL_LIMIT,
+  claimEmailCapDecision,
+  claimIpCapDecision,
+  claimOccupiesHome,
+  countClaimWritesForIp,
+  countLiveClaimsForEmail,
+  releaseStaleUnpaidClaims,
+} from "../../../lib/claimCaps";
 
 export const dynamic = "force-dynamic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Claim caps (lib/claimCaps.js): the words a capped claim
+// reads. The email cap is about the person, so it names
+// them; the connection throttle is the preview caps' own
+// line, in the same voice.
+const CLAIM_CAP_EMAIL_COPY = `One person can hold up to ${CLAIM_EMAIL_LIMIT} homes in Feltville. This email already does.`;
+const CLAIM_CAP_IP_COPY =
+  "Too many claims have come from this connection in the last hour. Wait a bit and try again.";
+
+// The source connection, for the per connection claim
+// throttle: the same reading the renders route makes for
+// its preview backstop. Vercel passes the client address
+// in x-forwarded-for, first entry first; x-real-ip is the
+// fallback. Absent both, there is no address to count and
+// the throttle simply does not apply.
+function sourceIpOf(request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0].trim();
+    if (first) return first.slice(0, 64);
+  }
+  const real = request.headers.get("x-real-ip");
+  if (real && real.trim()) return real.trim().slice(0, 64);
+  return null;
+}
 
 function unavailable() {
   return NextResponse.json(
@@ -45,8 +87,16 @@ export async function GET() {
   try {
     await ensureSchema();
     const sql = getSql();
+    // The unpaid release, evaluated lazily on the read: stale
+    // 'awaiting' rows are marked 'released' first, and the
+    // occupancy filter below keeps any released row (marked
+    // or not) out of the public shape entirely. A released
+    // claim does not occupy its home: the map, the Census,
+    // and the Directory all read this list, and the home
+    // must read open on every one of them.
+    await releaseStaleUnpaidClaims(sql);
     const rows = await sql`
-      SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message,
+      SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message, c.bio,
              c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
              c.gift_giver_name, c.giveaway, c.payment_status,
              c.render_status, c.puppet_image_url,
@@ -55,12 +105,13 @@ export async function GET() {
       FROM claims c
       ORDER BY c.created_at ASC
     `;
+    const liveRows = rows.filter((r) => claimOccupiesHome(r));
     // Handles ride along by email, joined here and only here:
     // the handle is public (it is the shareable name), the email
     // behind it never leaves this function.
     const handleRows = await listHandles(sql).catch(() => []);
     const handleByEmail = new Map(handleRows.map((h) => [h.email, h.handle]));
-    const claims = rows.map((r) => ({
+    const claims = liveRows.map((r) => ({
       id: r.id,
       plot_id: r.plot_id,
       handle: handleByEmail.get(r.email) || null,
@@ -68,6 +119,7 @@ export async function GET() {
       hometown: r.hometown,
       country: r.country,
       message: r.message,
+      bio: r.bio || null,
       tier_price: r.tier_price,
       links: Array.isArray(r.links) ? r.links : [],
       embed_url: r.embed_url || null,
@@ -120,7 +172,7 @@ export async function POST(request) {
     );
   }
 
-  const name = String(body?.name || "").trim().slice(0, 40) || "A New Neighbour";
+  const name = String(body?.name || "").trim().slice(0, 40) || "A New Neighbor";
   const hometown = String(body?.hometown || "").trim().slice(0, 60) || "Somewhere";
   const country = String(body?.country || "").trim().slice(0, 60) || null;
 
@@ -234,10 +286,37 @@ export async function POST(request) {
     );
   }
   const links = cleanLinks(rawLinks, linkLimit, fullTier);
+  const sourceIp = sourceIpOf(request);
 
   try {
     await ensureSchema();
     const sql = getSql();
+
+    // The lazy releases run before anything reads occupancy:
+    // unpaid claims whose 7 days ran out let go of their
+    // homes, and gifts whose wait ran out let go of theirs,
+    // so every gate below reads the village as it stands
+    // now, not as it stood when those rows were written.
+    await releaseStaleUnpaidClaims(sql);
+    await releaseStaleGifts(sql);
+
+    // Claim caps (lib/claimCaps.js), checked before any
+    // gate that could write: one email holds at most 10
+    // live claims (paid, awaiting, and not_required all
+    // count; released claims no longer do), and one
+    // connection writes at most 20 claims in an hour. The
+    // email answer comes first: it is the one the person
+    // at that email needs.
+    const liveCount = await countLiveClaimsForEmail(sql, email);
+    const emailCap = claimEmailCapDecision({ liveCount });
+    if (!emailCap.allow) {
+      return NextResponse.json({ error: CLAIM_CAP_EMAIL_COPY }, { status: 409 });
+    }
+    const ipCount = await countClaimWritesForIp(sql, sourceIp);
+    const ipCap = claimIpCapDecision({ ipCount });
+    if (!ipCap.allow) {
+      return NextResponse.json({ error: CLAIM_CAP_IP_COPY }, { status: 429 });
+    }
 
     // Gift gate, in both directions. A claim carrying a gift token
     // must match a real gift for this plot, still waiting: the
@@ -253,6 +332,12 @@ export async function POST(request) {
         if (check.reason === "already-claimed") {
           return NextResponse.json(
             { error: "This gift was already claimed. Its resident has moved in." },
+            { status: 409 }
+          );
+        }
+        if (check.reason === "released") {
+          return NextResponse.json(
+            { error: "This gift waited 7 days and was never claimed, so its home opened up again. Your giver can send a new gift." },
             { status: 409 }
           );
         }
@@ -311,14 +396,21 @@ export async function POST(request) {
     let giveawayCount = null;
     if (giveawayRequested) {
       giveawayCount = await countGiveawayClaimsSql(sql);
-      const decision = giveawayClaimDecision({ now: new Date(), claimedCount: giveawayCount });
+      const alreadyHasGiveaway = await emailHasGiveawayClaimSql(sql, email);
+      const decision = giveawayClaimDecision({
+        now: new Date(),
+        claimedCount: giveawayCount,
+        emailAlreadyHasGiveaway: alreadyHasGiveaway,
+      });
       if (!decision.ok) {
         return NextResponse.json(
           {
             error:
               decision.reason === "before"
                 ? "The founding giveaway has not opened yet. Doors open December 7."
-                : "All 100 founding homes are claimed. This home keeps its normal price.",
+                : decision.reason === "already"
+                  ? "This email already claimed a free founding home. The giveaway is one free home for each person. This home can still be claimed at its normal price."
+                  : "All 100 founding homes are claimed. This home keeps its normal price.",
             giveaway: publicGiveawayState({ now: new Date(), claimedCount: giveawayCount }),
           },
           { status: 409 }
@@ -335,12 +427,12 @@ export async function POST(request) {
     // stored tier_price is the home's own price (set above from
     // giveawayLevelForPlot), truthful beside the giveaway marker.
     const insertGiveaway = (count) => sql`
-      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status)
+      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status, source_ip)
       SELECT ${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
              ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
-             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}
+             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}, ${sourceIp}
       WHERE (SELECT COUNT(*) FROM claims WHERE giveaway) < ${GIVEAWAY_TOTAL}
-      RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
+      RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
     `;
 
     let rows;
@@ -379,12 +471,13 @@ export async function POST(request) {
       }
     } else {
       rows = await sql`
-        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status)
+        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status, source_ip)
         VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
                 ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
                 ${gift ? gift.giver_name || null : null},
-                ${paymentStatusForClaim({ gift: Boolean(gift) })})
-        RETURNING id, plot_id, resident_name, hometown, country, message, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
+                ${paymentStatusForClaim({ gift: Boolean(gift) })},
+                ${sourceIp})
+        RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
       `;
     }
     const r = rows[0];
@@ -470,9 +563,13 @@ export async function POST(request) {
     // being a plain full block with a banner, not a held one.
     if (activeHold && blockId) {
       const block = BLOCK_BY_ID[blockId];
-      const claimedRows = await sql`SELECT plot_id FROM claims`;
+      const claimedRows = await sql`SELECT plot_id, payment_status, created_at FROM claims`;
       const taken = new Set(Object.keys(RESIDENT_BY_PLOT));
-      for (const row of claimedRows) taken.add(row.plot_id);
+      for (const row of claimedRows) {
+        // A released claim holds nothing: it cannot be the
+        // claim that fills the block.
+        if (claimOccupiesHome(row)) taken.add(row.plot_id);
+      }
       if (block && openPlotIds(block, taken).length === 0) {
         await sql`UPDATE holds SET released_at = now() WHERE id = ${activeHold.id} AND released_at IS NULL`;
       }
@@ -506,6 +603,7 @@ export async function POST(request) {
           hometown: r.hometown,
           country: r.country,
           message: r.message,
+          bio: r.bio || null,
           tier_price: r.tier_price,
           links: Array.isArray(r.links) ? r.links : [],
           embed_url: r.embed_url || null,

@@ -141,7 +141,7 @@ check("the stitch kit copy names the kit", STITCH_KIT_COPY.startsWith("The stitc
   eq("a guest with no hometown carries none", noTown.authorHometown, null);
 
   const bareClaim = resolveAuthorIdentity({ claim: { plot_id: "farms-2" }, name: "X", hometown: "Y" });
-  eq("a claim with no name reads as a neighbour", bareClaim.authorName, "A neighbour");
+  eq("a claim with no name reads as a neighbor", bareClaim.authorName, "A neighbor");
   eq("a claim with no hometown carries none", bareClaim.authorHometown, null);
 }
 

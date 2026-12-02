@@ -132,12 +132,13 @@ export default async function PlotPage({ params }) {
             {resident.country ? `, ${resident.country}` : ""}. Now living at {address},{" "}
             {zone?.name}, Feltville.
           </p>
+          {resident.bio ? <p className="plotLandingBio">{resident.bio}</p> : null}
           {resident.message ? (
             <p className="residentSign">&ldquo;{resident.message}&rdquo;</p>
           ) : null}
           {resident.seed ? (
             <p className="plotLandingNote">
-              One of the founding cast, the invented neighbours who live here while the village fills.
+              One of the founding cast, the invented neighbors who live here while the village fills.
             </p>
           ) : resident.founderOf ? (
             <p className="plotLandingSub">

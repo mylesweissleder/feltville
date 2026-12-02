@@ -1,23 +1,26 @@
 // The consent landing page: /consent.
 //
 // The one tap links in Feltville's letters (the Gazette ask
-// in the welcome, the stop link in the weekly roundup) land
-// here after the answer is recorded at /api/consent. No form,
-// no settings, nothing to manage: the page just says, in
-// plain words, what the tap did. The state word arrives as
-// ?state=in or ?state=out; anything else gets the short
-// explainer of how village mail works.
+// and the Society ask in the welcome, the stop link in the
+// weekly roundup) land here after the answer is recorded at
+// /api/consent. No form, no settings, nothing to manage: the
+// page just says, in plain words, what the tap did. The state
+// word arrives as ?state=in or ?state=out; a tap about one
+// list carries its list word too (?list=doorbell, ?list=society),
+// and that list gets words of its own. Anything else gets the
+// short explainer of how village mail works.
 
 export const metadata = {
   title: "Village mail · Feltville",
   description:
-    "What your tap just did, in plain words: the Gazette, the weekly roundup, and how to stop either one.",
+    "What your tap just did, in plain words: the Gazette, the weekly roundup, the Society list, and how to stop any of them.",
 };
 
 export default async function ConsentPage({ searchParams }) {
   const params = (await searchParams) || {};
   const state = params.state === "in" || params.state === "out" ? params.state : null;
   const doorbell = params.list === "doorbell";
+  const society = params.list === "society";
 
   return (
     <>
@@ -31,7 +34,21 @@ export default async function ConsentPage({ searchParams }) {
       </header>
 
       <main className="legalPage">
-        {state === "in" && (
+        {state === "in" && society && (
+          <>
+            <h1>You are on the Society list.</h1>
+            <p>
+              That is the whole of it for now. The Feltville Society is still being made, and your name is on
+              the list for the day it opens. No payment was taken, no membership started, and there is nothing
+              to cancel.
+            </p>
+            <p>
+              Your home is yours either way. The Society is a little more magic for neighbors who want it,
+              never a key to your own door.
+            </p>
+          </>
+        )}
+        {state === "in" && !society && (
           <>
             <h1>You are in.</h1>
             <p>
@@ -41,6 +58,20 @@ export default async function ConsentPage({ searchParams }) {
             <p>
               Changed your mind? Every roundup letter carries a stop link, and one tap there stops the paper
               too.
+            </p>
+          </>
+        )}
+        {state === "out" && society && (
+          <>
+            <h1>It is stopped.</h1>
+            <p>
+              Your name is off the Society list. No later letter puts it back; only your own fresh tap can.
+              Being off the list changes nothing else: you were never charged, and there was never anything
+              to cancel.
+            </p>
+            <p>
+              Your home is still yours. Letters about your own home still come, like a stitch left on your door
+              or your puppet proof.
             </p>
           </>
         )}
@@ -57,7 +88,7 @@ export default async function ConsentPage({ searchParams }) {
             </p>
           </>
         )}
-        {state === "out" && !doorbell && (
+        {state === "out" && !doorbell && !society && (
           <>
             <h1>It is stopped.</h1>
             <p>
@@ -82,6 +113,10 @@ export default async function ConsentPage({ searchParams }) {
               One thing is asked, never assumed: the Gazette, the village paper. The welcome letter asks once,
               with a yes link. No tap means no paper, and every roundup carries a stop link that stops the
               roundup and the paper both.
+            </p>
+            <p>
+              The Feltville Society keeps a list the same way. It is asked once, with a yes link, and a yes is
+              interest only: it starts no membership and charges nothing. No tap means you are not on the list.
             </p>
           </>
         )}

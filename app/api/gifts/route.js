@@ -18,7 +18,10 @@
 // Payment itself runs through the plot's own Stripe Payment Link
 // as its own step, the same shape as a normal claim: the register
 // writes the gift at confirm, and the link is where the money
-// moves. A plot can carry one unclaimed gift at a time.
+// moves. A plot can carry one unclaimed gift at a time. A gift
+// waits 7 days: unclaimed past that, it is released and the home
+// opens again (lib/gifts.js). One giver can have at most 10 gifts
+// waiting at once.
 
 import { NextResponse } from "next/server";
 import { PLOT_BY_ID, RESIDENT_BY_PLOT, publishedTextIssue } from "../../../lib/village";
@@ -28,11 +31,15 @@ import {
   revealPathFor,
   giftEligibility,
   giftPriceForPlot,
+  giftCapCheck,
   publicGift,
   getGiftByToken,
   getUnclaimedGiftForPlot,
   listGifts,
+  releaseStaleGifts,
+  countOpenGiftsForGiver,
 } from "../../../lib/gifts";
+import { claimOccupiesHome, releaseStaleUnpaidClaims } from "../../../lib/claimCaps";
 
 export const dynamic = "force-dynamic";
 
@@ -118,11 +125,20 @@ export async function POST(request) {
     await ensureSchema();
     const sql = getSql();
 
-    const claimRows = await sql`SELECT id FROM claims WHERE plot_id = ${plotId} LIMIT 1`;
+    // The lazy releases run before occupancy is read: a gift
+    // whose wait ran out holds nothing, and a claim whose
+    // payment never landed holds nothing either, so a home
+    // either one let go of can be gifted here.
+    await releaseStaleGifts(sql);
+    await releaseStaleUnpaidClaims(sql);
+
+    const claimRows = await sql`
+      SELECT id, payment_status, created_at FROM claims WHERE plot_id = ${plotId}
+    `;
     const waiting = await getUnclaimedGiftForPlot(sql, plotId);
     const check = giftEligibility({
       isSeeded: Boolean(RESIDENT_BY_PLOT[plotId]),
-      isClaimed: claimRows.length > 0,
+      isClaimed: claimRows.some((r) => claimOccupiesHome(r)),
       hasUnclaimedGift: Boolean(waiting),
     });
     if (!check.ok) {
@@ -134,6 +150,19 @@ export async function POST(request) {
       }
       return NextResponse.json(
         { error: "That home already has a resident." },
+        { status: 409 }
+      );
+    }
+
+    // The giver cap (lib/gifts.js): one email can have at
+    // most 10 gifts waiting at once. Claimed gifts and
+    // released gifts no longer count; only the ones still
+    // holding a home for someone do.
+    const openCount = await countOpenGiftsForGiver(sql, giverEmail);
+    const cap = giftCapCheck({ openCount });
+    if (!cap.ok) {
+      return NextResponse.json(
+        { error: "One person can have up to 10 gifts waiting in Feltville. This email already does." },
         { status: 409 }
       );
     }

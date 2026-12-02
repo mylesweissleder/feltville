@@ -16,6 +16,7 @@ import {
   consentTransition,
   digestEligible,
   gazetteEligible,
+  societyListed,
 } from "../lib/consents.js";
 import { consentUrl } from "../lib/mailTemplates.js";
 
@@ -31,12 +32,13 @@ function eq(name, a, b) {
   check(`${name} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`, a === b);
 }
 
-// ---- The vocabulary: two kinds this build writes, three
+// ---- The vocabulary: three kinds this build writes, three
 // statuses, and asked is a record of asking, never a yes.
 {
   eq("gazette is the first kind", CONSENT_KINDS[0], "gazette");
   eq("giveaway_alert is the second kind", CONSENT_KINDS[1], "giveaway_alert");
-  eq("two kinds, no more", CONSENT_KINDS.length, 2);
+  eq("society is the third kind", CONSENT_KINDS[2], "society");
+  eq("three kinds, no more", CONSENT_KINDS.length, 3);
   eq("the statuses are asked, in, out", CONSENT_STATUSES.join(","), "asked,opted_in,opted_out");
 }
 
@@ -176,6 +178,102 @@ function eq(name, a, b) {
   apply(maya, "giveaway_alert", "in");
   eq("a doorbell yes revives only the doorbell", rows.get(key(maya, "giveaway_alert")), "opted_in");
   eq("the paper stays stopped", rows.get(key(maya, "gazette")), "opted_out");
+}
+
+// ---- The Society kind walks the same road: a yes is
+// interest only, it is idempotent, a stop sticks against
+// every later welcome, and only the person's own fresh yes
+// revives the row.
+{
+  let s = consentTransition(null, "ask"); // the welcome readies the row
+  eq("a society row is born asked", s, "asked");
+  eq("asked is not on the list", societyListed({ kind: "society", status: s }), false);
+  s = consentTransition(s, "in"); // the Count Me In tap
+  eq("the society yes lands in", s, "opted_in");
+  eq("a yes is on the list", societyListed({ kind: "society", status: s }), true);
+  s = consentTransition(s, "in"); // a second tap, another visit
+  eq("a double society yes is idempotent", s, "opted_in");
+  s = consentTransition(s, "ask"); // a second home, a second welcome
+  eq("a later welcome never resets a society yes", s, "opted_in");
+  s = consentTransition(s, "out"); // the stop link in a letter
+  eq("the society stop lands out", s, "opted_out");
+  eq("a stop is off the list", societyListed({ kind: "society", status: s }), false);
+  s = consentTransition(s, "ask"); // a later welcome must not revive it
+  eq("a later welcome never resets a society opt-out", s, "opted_out");
+  s = consentTransition(s, "in"); // their own fresh yes, nobody else's
+  eq("a fresh society yes revives the row", s, "opted_in");
+
+  eq("no row is not on the list", societyListed(null), false);
+  eq("a gazette yes is not a society yes", societyListed({ kind: "gazette", status: "opted_in" }), false);
+  eq("a doorbell yes is not a society yes", societyListed({ kind: "giveaway_alert", status: "opted_in" }), false);
+}
+
+// ---- The Society answer never moves the other lists, and
+// theirs never move it. Same (email, kind) keyed model as
+// the walk above.
+{
+  const rows = new Map();
+  const key = (email, kind) => `${email}|${kind}`;
+  const apply = (email, kind, action) => {
+    const k = key(email, kind);
+    rows.set(k, consentTransition(rows.get(k) || null, action));
+    return rows.get(k);
+  };
+  const jo = "jo@example.com";
+
+  apply(jo, "society", "in");
+  apply(jo, "gazette", "ask");
+  eq("a society yes stands on its own row", rows.get(key(jo, "society")), "opted_in");
+  eq("a society yes asks nothing of the paper", rows.get(key(jo, "gazette")), "asked");
+  eq("the paper still does not go to them", gazetteEligible({ status: rows.get(key(jo, "gazette")) }), false);
+
+  apply(jo, "gazette", "out");
+  eq("stopping the paper stops the paper only", rows.get(key(jo, "gazette")), "opted_out");
+  eq("the society yes is unmoved", rows.get(key(jo, "society")), "opted_in");
+  eq("they still stand on the society list", societyListed({ kind: "society", status: rows.get(key(jo, "society")) }), true);
+
+  apply(jo, "society", "out");
+  eq("stopping the society list stops the society list", rows.get(key(jo, "society")), "opted_out");
+  eq("the paper answer is unmoved either way", rows.get(key(jo, "gazette")), "opted_out");
+}
+
+// ---- The admin count's shape: one number per kind, counted
+// off the same rows the register holds. The route answers
+// { gazetteOptIns, giveawayAlertOptIns, societyOptIns };
+// this models the counting rule behind those three numbers.
+{
+  const rows = [
+    { email: "a@example.com", kind: "gazette", status: "opted_in" },
+    { email: "b@example.com", kind: "gazette", status: "opted_in" },
+    { email: "c@example.com", kind: "gazette", status: "asked" },
+    { email: "d@example.com", kind: "gazette", status: "opted_out" },
+    { email: "a@example.com", kind: "giveaway_alert", status: "opted_in" },
+    { email: "e@example.com", kind: "giveaway_alert", status: "opted_out" },
+    { email: "a@example.com", kind: "society", status: "opted_in" },
+    { email: "f@example.com", kind: "society", status: "opted_in" },
+    { email: "g@example.com", kind: "society", status: "opted_in" },
+    { email: "h@example.com", kind: "society", status: "asked" },
+    { email: "i@example.com", kind: "society", status: "opted_out" },
+  ];
+  const countFor = (kind) => rows.filter((r) => r.kind === kind && r.status === "opted_in").length;
+  const counts = {
+    gazetteOptIns: countFor("gazette"),
+    giveawayAlertOptIns: countFor("giveaway_alert"),
+    societyOptIns: countFor("society"),
+  };
+  eq("the count shape names the gazette number", counts.gazetteOptIns, 2);
+  eq("the count shape names the doorbell number", counts.giveawayAlertOptIns, 1);
+  eq("the count shape names the society number", counts.societyOptIns, 3);
+  eq(
+    "the count shape is exactly the three numbers",
+    Object.keys(counts).join(","),
+    "gazetteOptIns,giveawayAlertOptIns,societyOptIns"
+  );
+  eq(
+    "the society count matches the listed rule row by row",
+    counts.societyOptIns,
+    rows.filter((r) => societyListed(r)).length
+  );
 }
 
 console.log(`test-consents: all ${checks} checks passed`);

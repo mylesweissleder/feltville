@@ -10,6 +10,8 @@ import { checkoutUrlFor } from "../lib/checkout.js";
 import {
   GIFT_PRICE,
   GIFT_STATUSES,
+  GIFT_GIVER_LIMIT,
+  GIFT_WAIT_MS,
   makeGiftToken,
   revealPathFor,
   giftBuilderPath,
@@ -18,6 +20,10 @@ import {
   giftPriceForPlot,
   giftTierPrice,
   publicGift,
+  isGiftReleased,
+  isGiftWaiting,
+  countOpenGifts,
+  giftCapCheck,
 } from "../lib/gifts.js";
 
 let checks = 0;
@@ -189,6 +195,115 @@ check("gift statuses are bought then claimed", GIFT_STATUSES.join(",") === "boug
   eq("a gift with no stored price derives the flat price", giftTierPrice({}), GIFT_PRICE);
   eq("a gift with a null price derives the flat price", giftTierPrice({ price: null }), GIFT_PRICE);
   eq("a missing gift derives the flat price", giftTierPrice(null), GIFT_PRICE);
+}
+
+// ---- The 7 day wait and the release: a gift nobody
+// claims in a week lets go of its home. A claimed gift is
+// immune forever, and a released gift's token stops
+// claiming, with its own refusal reason.
+{
+  const HOUR_MS = 3600 * 1000;
+  const DAY_MS = 24 * HOUR_MS;
+  const NOW = 1765000000 * 1000; // a fixed moment, so the checks never age
+  const iso = (ms) => new Date(ms).toISOString();
+  const waiting = (over = {}) => ({
+    id: 1,
+    plot_id: "downtown-1",
+    status: "bought",
+    giver_name: "Sam",
+    created_at: iso(NOW - HOUR_MS),
+    released_at: null,
+    ...over,
+  });
+
+  eq("a gift waits 7 days", GIFT_WAIT_MS, 7 * DAY_MS);
+  check("a fresh gift is waiting", isGiftWaiting(waiting(), NOW));
+  check("a fresh gift is not released", !isGiftReleased(waiting(), NOW));
+  check("a gift at 6 days is still waiting", isGiftWaiting(waiting({ created_at: iso(NOW - 6 * DAY_MS) }), NOW));
+  check(
+    "a gift one tick inside 7 days is still waiting",
+    isGiftWaiting(waiting({ created_at: iso(NOW - GIFT_WAIT_MS + 1) }), NOW)
+  );
+  check("a gift at 7 days is released", isGiftReleased(waiting({ created_at: iso(NOW - 7 * DAY_MS) }), NOW));
+  check("a gift at 7 days is no longer waiting", !isGiftWaiting(waiting({ created_at: iso(NOW - 7 * DAY_MS) }), NOW));
+  check(
+    "a stamped gift is released whatever its age",
+    isGiftReleased(waiting({ released_at: iso(NOW - HOUR_MS) }), NOW)
+  );
+  check(
+    "a claimed gift is never released, however old",
+    !isGiftReleased(waiting({ status: "claimed", created_at: iso(NOW - 90 * DAY_MS) }), NOW)
+  );
+  check("a claimed gift is not waiting either, it is done", !isGiftWaiting(waiting({ status: "claimed" }), NOW));
+  check("a gift with no creation moment cannot be aged out", !isGiftReleased({ status: "bought" }, NOW));
+  check("no gift is not released", !isGiftReleased(null, NOW));
+
+  // The claim check: a released token is refused as
+  // released, never as claimed, and a claimed gift keeps
+  // its own answer.
+  check(
+    "a waiting gift still passes the claim check",
+    giftClaimCheck({ gift: waiting(), plotId: "downtown-1", now: NOW }).ok
+  );
+  eq(
+    "a stale gift's token is refused as released",
+    giftClaimCheck({ gift: waiting({ created_at: iso(NOW - 8 * DAY_MS) }), plotId: "downtown-1", now: NOW }).reason,
+    "released"
+  );
+  eq(
+    "a stamped gift's token is refused as released",
+    giftClaimCheck({ gift: waiting({ released_at: iso(NOW - HOUR_MS) }), plotId: "downtown-1", now: NOW }).reason,
+    "released"
+  );
+  eq(
+    "a claimed gift still reads already claimed, not released",
+    giftClaimCheck({
+      gift: waiting({ status: "claimed", created_at: iso(NOW - 90 * DAY_MS) }),
+      plotId: "downtown-1",
+      now: NOW,
+    }).reason,
+    "already-claimed"
+  );
+  eq(
+    "wrong plot is still reported before released",
+    giftClaimCheck({ gift: waiting({ created_at: iso(NOW - 8 * DAY_MS) }), plotId: "harbour-2", now: NOW }).reason,
+    "wrong-plot"
+  );
+
+  // The public shape never presents a released gift as
+  // still holding its home. (publicGift reads the clock
+  // itself, so these two rows are dated from the real now.)
+  eq(
+    "a released gift reads released in public",
+    publicGift(waiting({ created_at: new Date(Date.now() - 30 * DAY_MS).toISOString() }), PLOT_BY_ID["downtown-1"]).status,
+    "released"
+  );
+  eq(
+    "a waiting gift still reads bought in public",
+    publicGift(waiting({ created_at: new Date(Date.now() - HOUR_MS).toISOString() }), PLOT_BY_ID["downtown-1"]).status,
+    "bought"
+  );
+
+  // The giver cap: at most 10 gifts waiting at once.
+  // Claimed and released gifts stop counting.
+  eq("one giver can have at most 10 gifts waiting", GIFT_GIVER_LIMIT, 10);
+  const nineOpen = Array.from({ length: 9 }, (_, i) => waiting({ id: i + 1 }));
+  eq("9 waiting gifts count as 9", countOpenGifts(nineOpen, NOW), 9);
+  check("the 10th gift is allowed (9 waiting)", giftCapCheck({ openCount: countOpenGifts(nineOpen, NOW) }).ok);
+  const tenOpen = [...nineOpen, waiting({ id: 10 })];
+  eq("10 waiting gifts count as 10", countOpenGifts(tenOpen, NOW), 10);
+  const eleventh = giftCapCheck({ openCount: countOpenGifts(tenOpen, NOW) });
+  check("the 11th gift is refused (10 waiting)", !eleventh.ok);
+  eq("the refusal reason is the cap", eleventh.reason, "cap");
+  const mixedBag = [
+    ...nineOpen,
+    waiting({ id: 20, status: "claimed", created_at: iso(NOW - 2 * DAY_MS) }),
+    waiting({ id: 21, created_at: iso(NOW - 30 * DAY_MS) }), // released by age
+    waiting({ id: 22, released_at: iso(NOW - HOUR_MS) }), // released by stamp
+  ];
+  eq("claimed and released gifts stop counting toward the cap", countOpenGifts(mixedBag, NOW), 9);
+  check("so a giver with 9 waiting plus history may give again", giftCapCheck({ openCount: countOpenGifts(mixedBag, NOW) }).ok);
+  eq("a non array counts as zero open gifts", countOpenGifts(null, NOW), 0);
 }
 
 console.log(`test-gifts: all ${checks} checks passed`);

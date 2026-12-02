@@ -1,6 +1,6 @@
 // Homepage OG image: the village level share card. The hero line,
 // the wordmark, and a row of felt medallions standing in for the
-// crowd, each in a resident's felt colour with their initial, the
+// crowd, each in a resident's felt color with their initial, the
 // same medallion language the plot cards use until a puppet render
 // exists.
 

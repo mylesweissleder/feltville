@@ -15,7 +15,7 @@ import {
   MAX_LINKS,
   BASIC_LINK_LIMIT,
 } from "../lib/village";
-import { claimLevel } from "../lib/settle";
+import { claimLevel, BIO_MAX } from "../lib/settle";
 import { ChipRow } from "./Builder";
 import HandlePicker from "./HandlePicker";
 
@@ -35,6 +35,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
   const level = claimLevel({ tier_price: resident.tierPrice, giveaway: resident.giveaway });
   const [email, setEmail] = useState(emailHint || "");
   const [message, setMessage] = useState(resident.globalMessage || "");
+  const [bio, setBio] = useState(resident.bio || "");
   const [links, setLinks] = useState(() =>
     (Array.isArray(resident.links) ? resident.links : []).map((l) => ({
       label: l.label || "",
@@ -56,6 +57,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
   const [done, setDone] = useState("");
 
   const messageIssue = publishedTextIssue(message);
+  const bioIssue = publishedTextIssue(bio);
   const labelIssue = links.some((l) => publishedTextIssue(l.label || ""));
   const setP = (patch) => setPuppet((p) => ({ ...p, ...patch }));
 
@@ -72,6 +74,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
           plotId: plot.id,
           email: email.trim().toLowerCase(),
           message,
+          bio,
           links,
           embedUrl,
           puppet,
@@ -96,7 +99,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
     <div className="settlePanel">
       <p className="workshopTitle">Settle in</p>
       <p className="placeholderNote">
-        This is your home from the inside. Add your sign, your links, and your dress up here, any time.
+        This is your home from the inside. Add your bio, your sign, your links, and your dress up here, any time.
       </p>
       {!emailHint ? (
         <label className="field">
@@ -140,6 +143,27 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
           now.
         </p>
       )}
+
+      <p className="settleHead">Your bio</p>
+      <label className="field">
+        <span>Your bio. A line or two about you. It sits under your name on your home page.</span>
+        <textarea
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          placeholder="I mend fences, grow tomatoes, and wave at trains."
+          maxLength={BIO_MAX}
+          rows={3}
+          className={bioIssue && !bioIssue.mild ? "fieldWarn" : undefined}
+        />
+        <span className="charCount">
+          {bio.length} / {BIO_MAX}
+          {bioIssue && !bioIssue.mild
+            ? ` · ${SIGN_PAINTER_COPY}`
+            : bioIssue
+              ? " · one mild word there will be starred"
+              : ""}
+        </span>
+      </label>
 
       <p className="settleHead">Your links</p>
       {level.fullTier ? (
@@ -236,7 +260,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
       <p className="settleHead">Dress up</p>
       <ChipRow label="Felt" options={FELT_COLORS} value={puppet.felt} onPick={(v) => setP({ felt: v })} swatch />
       <ChipRow label="Hair" options={HAIR_STYLES} value={puppet.hair} onPick={(v) => setP({ hair: v })} />
-      <ChipRow label="Hair colour" options={HAIR_COLORS} value={puppet.hairColor} onPick={(v) => setP({ hairColor: v })} swatch />
+      <ChipRow label="Hair color" options={HAIR_COLORS} value={puppet.hairColor} onPick={(v) => setP({ hairColor: v })} swatch />
       <ChipRow label="Outfit" options={OUTFITS} value={puppet.outfit} onPick={(v) => setP({ outfit: v })} />
       <ChipRow label="One signature prop" options={PROPS} value={puppet.prop} onPick={(v) => setP({ prop: v })} />
       <ChipRow label="Pose" options={POSES} value={puppet.pose} onPick={(v) => setP({ pose: v })} />

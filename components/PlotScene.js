@@ -51,7 +51,7 @@ export function StitchLine({ notes = [], count = 0 }) {
 // sewn like the map is sewn: rust canvas with the scene's grain
 // filters laid over the whole silhouette (door and patch too),
 // dashed thread seams along the edges, the door, the base, and the
-// centre ridge, a small mustard repair patch stitched onto one
+// center ridge, a small mustard repair patch stitched onto one
 // face, and two crossed poles at the peak. Same silhouette, size,
 // and spot as always. Rendered right after the zone dressing so
 // the puppet, the sign, the shop sign, and the stitch line all

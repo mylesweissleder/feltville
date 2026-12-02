@@ -149,7 +149,7 @@ export async function POST(request) {
   }
 
   const spec = cleanSpec(body?.spec);
-  // The spec's free text line is published text (it flavours the
+  // The spec's free text line is published text (it flavors the
   // render and can surface with the puppet), so it passes the same
   // filter as the sign. A trip is the same friendly 400.
   if (spec.freeText && publishedTextIssue(spec.freeText)) {

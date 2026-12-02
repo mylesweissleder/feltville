@@ -57,7 +57,7 @@ function claimToResident(c) {
     puppetImageUrl: c.puppet_image_url || "",
     renderId: c.render_id || null,
     proofUrl: c.proof_url || "",
-    name: c.resident_name || "A New Neighbour",
+    name: c.resident_name || "A New Neighbor",
     handle: c.handle || null,
     tierPrice: typeof c.tier_price === "number" ? c.tier_price : null,
     hometown: c.hometown || "Somewhere",
@@ -73,6 +73,7 @@ function claimToResident(c) {
     pose: puppet.pose || "wave",
     hasSign: Boolean(c.message),
     globalMessage: c.message || null,
+    bio: c.bio || null,
     links: Array.isArray(c.links) ? c.links : [],
     embedUrl: c.embed_url || "",
     giftGiverName: c.gift_giver_name || "",
@@ -99,6 +100,70 @@ function PlotQr({ value }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="QR code for your home link" className="plotQr" />;
+}
+
+// The Society list tap, shared by the landing section and
+// the deed: one email field, one Count Me In button, and the
+// yes lands in the consents register as kind 'society'
+// (POST /api/consent). A yes is interest only: it starts no
+// membership, takes no payment, and leaves nothing to
+// cancel, and the done line says exactly that much and no
+// more. The email arrives prefilled where the app already
+// knows it (the claim email on the deed, the draft email on
+// the landing page); a later arrival fills a field the
+// visitor has not typed in yet, and never overwrites typing.
+function SocietyCountMeIn({ emailDefault = "" }) {
+  const [email, setEmail] = useState(emailDefault || "");
+  const [touched, setTouched] = useState(false);
+  const [state, setState] = useState("ask");
+
+  useEffect(() => {
+    if (!touched && emailDefault) setEmail(emailDefault);
+  }, [emailDefault, touched]);
+
+  const em = (email || "").trim().toLowerCase();
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+
+  const sayYes = async () => {
+    if (!emailOk || state === "busy" || state === "done") return;
+    setState("busy");
+    try {
+      const res = await fetch("/api/consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em, kind: "society" }),
+      });
+      if (!res.ok) throw new Error("society refused");
+      setState("done");
+    } catch {
+      setState("error");
+    }
+  };
+
+  if (state === "done") {
+    return <p className="renderStatusNote">You are on the Society list.</p>;
+  }
+  return (
+    <div>
+      <label className="field">
+        <span>Your email, for the list. Nothing else is taken.</span>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setTouched(true);
+            setEmail(e.target.value);
+          }}
+          placeholder="you@example.com"
+          maxLength={80}
+        />
+      </label>
+      <button type="button" className="claimBtn" onClick={sayYes} disabled={state === "busy" || !emailOk}>
+        {state === "busy" ? "Adding you..." : "Count Me In"}
+      </button>
+      {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
+    </div>
+  );
 }
 
 // Sign add on: the $5 tier. Plots under $5 add $4 to reach the tier,
@@ -338,6 +403,8 @@ export default function FeltvilleApp() {
           if (g.status === "bought") {
             setGiftNotice(`This home was a gift from ${g.giver_name || "a friend"}. It is yours. No card, no catch.`);
             setPendingPlotId(g.plot_id);
+          } else if (g.status === "released") {
+            setGiftNotice("This gift waited 7 days and was never claimed, so its home opened up again.");
           } else {
             setGiftNotice("This gift was already claimed. Its resident has moved in.");
           }
@@ -420,7 +487,7 @@ export default function FeltvilleApp() {
   // The visitor as a resident, when this browser has claimed a
   // plot: the saved claim whose plot this browser remembers
   // claiming. This is the identity the guestbook signs with, so a
-  // stitch from a neighbour carries their real address.
+  // stitch from a neighbor carries their real address.
   const myResident = useMemo(
     () => residents.find((r) => r.dbClaim && !r.seed && myPlotIds.includes(r.plotId)) || null,
     [residents, myPlotIds]
@@ -573,7 +640,7 @@ export default function FeltvilleApp() {
   };
 
   // The nearest claimed plots to a resident, for the Meet my
-  // neighbours strip on their card.
+  // neighbors strip on their card.
   const neighboursFor = (resident) => {
     const mine = PLOT_BY_ID[resident.plotId];
     if (!mine) return [];
@@ -590,7 +657,7 @@ export default function FeltvilleApp() {
   // the deed is shown. A 409 means someone claimed the plot first:
   // say so plainly and send them back to the map. Any other failure
   // (register unreachable, no email yet) falls back to the previous
-  // preview only behaviour, and the deed says so honestly.
+  // preview only behavior, and the deed says so honestly.
   const doClaim = async () => {
     if (!selectedPlot || selectedResident || claimBusy) return;
     const plot = selectedPlot;
@@ -618,7 +685,7 @@ export default function FeltvilleApp() {
     const writtenMessage = cleanMessage(draft.globalMessage) || null;
     const resident = {
       id: `resident-you-${plot.id}`,
-      name: draft.name.trim() || "A New Neighbour",
+      name: draft.name.trim() || "A New Neighbor",
       hometown: draft.hometown.trim() || "Somewhere",
       country: "",
       plotId: plot.id,
@@ -987,12 +1054,12 @@ export default function FeltvilleApp() {
             <span>Your links, your sign, and your face, at an address that stays yours.</span>
           </li>
           <li>
-            <strong>You pick your neighbours.</strong>
+            <strong>You pick your neighbors.</strong>
             <span>Claim the home next to your best friend, or gift it to them: $5 for most homes.</span>
           </li>
           <li>
             <strong>You get to say your piece.</strong>
-            <span>Your sign speaks to the whole village, and neighbours stitch notes on your fence.</span>
+            <span>Your sign speaks to the whole village, and neighbors stitch notes on your fence.</span>
           </li>
           <li>
             <strong>Early counts.</strong>
@@ -1014,16 +1081,16 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>Your page</strong>
-            <span>Your home is your link in bio, with better neighbours.</span>
+            <span>Your home is your link in bio, with better neighbors.</span>
           </li>
           <li>
             <strong>Stitches</strong>
-            <span>Leave a stitch. Say hi like a neighbour, not a comment.</span>
+            <span>Leave a stitch. Say hi like a neighbor, not a comment.</span>
             <span>Stitches are short notes visitors leave on a home.</span>
           </li>
           <li>
             <strong>Crew Shot</strong>
-            <span>Coming soon: your crew in one portrait.</span>
+            <span>Get your people in one picture. $10, once, made from your finished puppets.</span>
           </li>
           <li>
             <strong>Prestige</strong>
@@ -1071,9 +1138,9 @@ export default function FeltvilleApp() {
         <ul className="streetRules">
           <li>A full street stays full.</li>
           <li>Each street is a block. A block is the homes on one street.</li>
-          <li>Three neighbours can hold the rest of their block for their crew, 14 days, with one invite link.</li>
+          <li>Three neighbors can hold the rest of their block for their crew, 14 days, with one invite link.</li>
         </ul>
-        <p className="streetClose">You are not buying a page. You are picking your neighbours.</p>
+        <p className="streetClose">You are not buying a page. You are picking your neighbors.</p>
       </section>
 
       <section id="map" className="section">
@@ -1303,7 +1370,7 @@ export default function FeltvilleApp() {
                 <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
                   {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
                 </button>
-                {giveawayOpen ? null : <p className="placeholderNote">Pay once. No rent. No subscriptions.</p>}
+                {giveawayOpen ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
                 <p className="placeholderNote">
                   By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
                 </p>
@@ -1432,14 +1499,14 @@ export default function FeltvilleApp() {
               {claim.giftGiverName ? (
                 <p className="deedMessage">
                   This home was a gift from {claim.giftGiverName}. Say thanks the Feltville way: bring the next
-                  neighbour. Homes start at $1. A full gift home is $5.
+                  neighbor. Homes start at $1. A full gift home is $5.
                 </p>
               ) : null}
               <label className="field">
                 <span>Your home link, put it in your bio:</span>
                 <input readOnly value={plotLink} onFocus={(e) => e.target.select()} />
               </label>
-              <p className="placeholderNote">Your home page: your links, your sign, your neighbours. It never moves.</p>
+              <p className="placeholderNote">Your home page: your links, your sign, your neighbors. It never moves.</p>
               {claim.fullTier ? (
                 <>
                   <PlotQr value={plotLink} />
@@ -1470,6 +1537,17 @@ export default function FeltvilleApp() {
                       loadClaims();
                     }}
                   />
+                </div>
+              ) : null}
+              {claim.persisted ? (
+                <div className="welcomeHome">
+                  <p className="workshopTitle">The Feltville Society</p>
+                  <p className="placeholderNote">
+                    Want a little more magic? The Feltville Society is coming: the village paper every month,
+                    seasonal changes to your home, extra wardrobe for your puppet, first pick of new land. The
+                    founding rate will be $5 a month. We are making the list now. No payment today.
+                  </p>
+                  <SocietyCountMeIn emailDefault={draft.email} />
                 </div>
               ) : null}
               {claim.claimId ? (
@@ -1559,6 +1637,10 @@ export default function FeltvilleApp() {
           <CrewShotPanel
             variant={claimBlockComplete ? "block" : "commission"}
             blockName={claimBlockComplete ? claim.plot.block : null}
+            residents={residents}
+            emailDefault={draft.email}
+            seedPlotId={claim.resident.plotId}
+            blockFirst={claimBlockComplete}
           />
           </>
         ) : null}
@@ -1576,7 +1658,7 @@ export default function FeltvilleApp() {
 
       <section id="directory" className="section">
         <h2>The Directory</h2>
-        <p className="sectionLede">Every neighbour, their hometown, their address, their sign. Founding cast are invented neighbours, here while the village fills.</p>
+        <p className="sectionLede">Every neighbor, their hometown, their address, their sign. Founding cast are invented neighbors, here while the village fills.</p>
         <Directory
           residents={residents}
           founderOfById={founderOfById}
@@ -1620,11 +1702,11 @@ export default function FeltvilleApp() {
           <strong>The best addresses in town</strong>, $10 to $25, and Prestige at $100 to $1,000: the biggest
           homes on the map, with all of that in the price.
         </p>
-        <p className="sectionLede">Pay once. No rent. No subscriptions.</p>
+        <p className="sectionLede">Pay once. No rent. Your home is yours for good.</p>
         <h3 className="sectionSubhead">Every home is a page that gets visits.</h3>
         <p className="sectionLede">
           Your puppet, your sign, and your links live there, at your own Feltville address, like feltville.com/you.
-          Neighbours can wave, leave a stitch, and wander next door. Put it in your bio: it never moves, and it
+          Neighbors can wave, leave a stitch, and wander next door. Put it in your bio: it never moves, and it
           never charges rent.
         </p>
         <p className="sectionLede">
@@ -1661,6 +1743,21 @@ export default function FeltvilleApp() {
           </ul>
           <p className="patronClose">Bragging rights are free. These come with the gold seal.</p>
         </div>
+      </section>
+
+      <section className="section">
+        <h2>The Feltville Society</h2>
+        <p className="sectionLede">
+          A club for neighbors who want a little more magic. Members get the Gazette, the village paper, every
+          month; seasonal changes to their home, four times a year; extra wardrobe for their puppet; first pick
+          of new land when a district opens; and a vote when new districts get their names.
+        </p>
+        <p className="sectionLede">The founding rate will be $5 a month.</p>
+        <p className="sectionLede">
+          No membership required, ever. Join or leave whenever you like; your home is yours either way.
+        </p>
+        <p className="sectionLede">We are making a list now. No payment, no sign up charge, nothing to cancel.</p>
+        <SocietyCountMeIn emailDefault={draft.email} />
       </section>
 
       <section className="section">
@@ -1703,7 +1800,7 @@ export default function FeltvilleApp() {
       <footer className="siteFooter">
         <p className="footerTagline">Real people. Felt lives. Good neighbors.</p>
         <p>Feltville. A global village of puppets. An invented place, still growing, and lived in by everyone.</p>
-        <p>The founding cast are neighbours, not sales, and never counted as customers.</p>
+        <p>The founding cast are neighbors, not sales, and never counted as customers.</p>
         <p>
           <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a>
         </p>

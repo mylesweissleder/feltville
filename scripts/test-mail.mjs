@@ -119,13 +119,13 @@ function collect(mail) {
   includes(
     "the home page value comes before the permanent link",
     mail.text,
-    "Your home page holds your puppet, your sign, and your links, and neighbours can wave and leave a stitch when they visit. It is also your permanent link. It never moves. Put it in your bio:"
+    "Your home page holds your puppet, your sign, and your links, and neighbors can wave and leave a stitch when they visit. It is also your permanent link. It never moves. Put it in your bio:"
   );
   includes("the handle link is the one shared", mail.text, "https://feltville.com/maya");
   excludes("the plot path stays out when a handle exists", mail.text, `/p/${plot.id}`);
   includes("the name step rides the $5 level", mail.text, "Pick your name on the door");
   includes("the sign step is there", mail.text, "Set the sign by your door.");
-  includes("the wave step is there", mail.text, "Wave at a neighbour.");
+  includes("the wave step is there", mail.text, "Wave at a neighbor.");
   includes("the call to action is plain words", mail.text, "Visit your home: https://feltville.com/maya");
   includes("the html twin carries the same link", mail.html, 'href="https://feltville.com/maya"');
   excludes("the welcome is not a gift letter", mail.text, "came as a gift");
@@ -505,6 +505,32 @@ function collect(mail) {
     welcomeMail({ to: "maya@example.com", name: "Maya Chen", plotId: plot.id, kind: "paid" })
   );
   excludes("no token, no ask is printed", unasked.text, "Gazette");
+  excludes("no token, no society ask is printed", unasked.text, "Society");
+
+  // The Society ask rides the same welcome, on its own row's
+  // token: interest only, the founding rate named as future,
+  // and no words that could read as a subscription started.
+  const societyUrl = consentUrl("c".repeat(32), "in");
+  const societyAsked = collect(
+    welcomeMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      kind: "paid",
+      societyAskUrl: societyUrl,
+    })
+  );
+  includes("the welcome names the society", societyAsked.text, "The Feltville Society is coming");
+  includes("the society ask names the paper", societyAsked.text, "the village paper every month");
+  includes("the society ask names the wardrobe", societyAsked.text, "extra wardrobe for your puppet");
+  includes("the society ask names first pick of land", societyAsked.text, "first pick of new land");
+  includes("the founding rate is future, not a charge", societyAsked.text, "The founding rate will be $5 a month.");
+  includes("the society ask says no payment today", societyAsked.text, "No payment today.");
+  includes("the society tap is one plain action", societyAsked.text, `Count Me In: ${societyUrl}`);
+  includes("the society tap starts nothing", societyAsked.text, "It starts nothing");
+  excludes("the society ask never says subscribed", societyAsked.text, "subscribed");
+  excludes("the society ask never says enrolled", societyAsked.text, "enrolled");
 
   const roundup = collect(
     digestMail({

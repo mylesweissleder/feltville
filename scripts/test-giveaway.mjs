@@ -201,6 +201,36 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
   eq("the public phase closes at the cap", full.phase, "full");
 }
 
+// ---- One free home per email: an email that already holds
+// a giveaway claim cannot take a second one while the
+// giveaway is open. The refusal is its own reason, and the
+// date and the cap still speak first: before opening, and
+// once full, those are the answers everyone gets.
+{
+  const open = giveawayClaimDecision({ now: LATER, claimedCount: 10, emailAlreadyHasGiveaway: false });
+  check("an email with no giveaway claim may claim while open", open.ok);
+
+  const second = giveawayClaimDecision({ now: LATER, claimedCount: 10, emailAlreadyHasGiveaway: true });
+  check("an email that already holds a giveaway claim is refused a second", !second.ok);
+  eq("the refusal reason is already", second.reason, "already");
+
+  eq(
+    "before opening, before is still the answer, holder or not",
+    giveawayClaimDecision({ now: BEFORE, claimedCount: 0, emailAlreadyHasGiveaway: true }).reason,
+    "before"
+  );
+  eq(
+    "once full, full is still the answer, holder or not",
+    giveawayClaimDecision({ now: LATER, claimedCount: 100, emailAlreadyHasGiveaway: true }).reason,
+    "full"
+  );
+  eq(
+    "the flag defaults to no: a decision that never heard of it still opens",
+    giveawayClaimDecision({ now: LATER, claimedCount: 3 }).ok,
+    true
+  );
+}
+
 // ---- The normal paid path is untouched by all of this: the
 // giveaway rules only ever answer for giveaway claims, and a
 // claim that does not ask for the giveaway is none of its

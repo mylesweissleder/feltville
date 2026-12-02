@@ -89,7 +89,7 @@ export default function PrivacyPage() {
           runs. Stitches you leave on a home are public too, under the name you signed with.
         </p>
         <p>
-          The first residents on the map are the founding cast. They are invented neighbours with made up names and
+          The first residents on the map are the founding cast. They are invented neighbors with made up names and
           stories, there so the village feels alive from day one. They are not real people, and the site says so.
         </p>
 

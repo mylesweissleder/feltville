@@ -18,7 +18,7 @@
 //                   so the guestbook line reads as strung between
 //                   them where a home has stitches
 //   StreetEdge      the street the home fronts: paved with a
-//                   stitched centre line, a boardwalk at the
+//                   stitched center line, a boardwalk at the
 //                   Harbour, a dirt track in the country zones
 
 export function SceneFeltDefs() {
@@ -315,7 +315,7 @@ export function BackdropLayers({ zoneId }) {
             <circle cx="104" cy="62" r="19" />
             <circle cx="120" cy="76" r="14" />
           </g>
-          {/* The neighbours' houses at the edges. */}
+          {/* The neighbors' houses at the edges. */}
           <g>
             <rect x="18" y="78" width="40" height="28" fill="#fdf6e3" />
             <path d="M14 80 L38 62 L62 80 Z" fill="#b4552d" />
@@ -458,7 +458,7 @@ export function LinePosts() {
 
 // The street edge at the bottom of the scene: the home fronts it,
 // the puppet and the tent stand just behind it. Paved streets get a
-// sidewalk and a stitched centre line, the Harbour gets its
+// sidewalk and a stitched center line, the Harbour gets its
 // boardwalk, and the country zones get a dirt track.
 export function StreetEdge({ zoneId }) {
   if (zoneId === "harbour") {

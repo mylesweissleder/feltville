@@ -40,7 +40,7 @@ export default function TermsPage() {
           place, because it is fun and because your people are there.
         </p>
         <p>
-          The village itself is invented too. Its first residents, the founding cast, are made up neighbours, and the
+          The village itself is invented too. Its first residents, the founding cast, are made up neighbors, and the
           site marks them as such.
         </p>
 
@@ -58,8 +58,8 @@ export default function TermsPage() {
         <h2>Your words and your links</h2>
         <p>
           The words, links, and media you post are yours. You keep your rights in them. By posting them in Feltville,
-          you give Feltville a licence to show them in the village: on the map, on your home page, on your deed, and
-          on share cards. The licence lasts while your home is live. If you ask us to delete your claim, the showing
+          you give Feltville a license to show them in the village: on the map, on your home page, on your deed, and
+          on share cards. The license lasts while your home is live. If you ask us to delete your claim, the showing
           stops.
         </p>
 
@@ -83,7 +83,7 @@ export default function TermsPage() {
 
         <h2>Stitches: the guestbook</h2>
         <p>
-          Every home has a line of stitches: short notes from neighbours and guests, 140 letters at most. A stitch
+          Every home has a line of stitches: short notes from neighbors and guests, 140 letters at most. A stitch
           is public. It shows on the home with the name you signed and where you are from. Your email never shows.
         </p>
         <p>

@@ -141,7 +141,7 @@ export async function POST(request) {
       }
       if (!nameCheck.text) {
         return NextResponse.json(
-          { error: "Sign your stitch with your name, so the neighbour knows who stopped by.", field: "name" },
+          { error: "Sign your stitch with your name, so the neighbor knows who stopped by.", field: "name" },
           { status: 400 }
         );
       }

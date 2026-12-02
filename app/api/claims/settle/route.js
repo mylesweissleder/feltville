@@ -1,9 +1,9 @@
 // Settling in API: what a resident adds to their home after the
 // claim (the sign, the links, the song or video card, the dress
-// up), moved out of the builder by the funnel flip.
+// up, the bio), moved out of the builder by the funnel flip.
 //
 // POST accepts { plotId, email, message?, links?, embedUrl?,
-// puppet? }. The gate is the claim on the plot: the email must
+// puppet?, bio? }. The gate is the claim on the plot: the email must
 // own it, the same email match the Stitches door and the proof
 // gate run (ownerGateCheck in lib/guestbook.js). The level rules
 // are the claim's own, read off its stored tier_price and
@@ -42,6 +42,7 @@ function publicClaim(r, handle) {
     hometown: r.hometown,
     country: r.country,
     message: r.message,
+    bio: r.bio || null,
     tier_price: r.tier_price,
     links: Array.isArray(r.links) ? r.links : [],
     embed_url: r.embed_url || null,
@@ -93,7 +94,7 @@ export async function POST(request) {
     }
 
     const patch = {};
-    for (const key of ["message", "links", "embedUrl", "puppet"]) {
+    for (const key of ["message", "links", "embedUrl", "puppet", "bio"]) {
       if (Object.prototype.hasOwnProperty.call(body, key)) patch[key] = body[key];
     }
     const verdict = validateSettlePatch({ claim, patch });

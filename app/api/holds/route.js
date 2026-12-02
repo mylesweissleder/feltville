@@ -26,6 +26,7 @@ import {
   getActiveHold,
   listActiveHolds,
 } from "../../../lib/holds";
+import { claimOccupiesHome, releaseStaleUnpaidClaims } from "../../../lib/claimCaps";
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +40,18 @@ function unavailable() {
 }
 
 // Every plot the village already considers taken: the seeded
-// founding cast plus every saved claim. Held plots are what is
-// left of a block after these are taken out.
+// founding cast plus every saved claim that still holds its
+// home. A released claim (lib/claimCaps.js: an unpaid claim
+// whose 7 days ran out) holds nothing, so its plot is not
+// taken here; the release sweep runs first so the register
+// itself agrees.
 async function takenPlotIds(sql) {
-  const rows = await sql`SELECT plot_id FROM claims`;
+  await releaseStaleUnpaidClaims(sql);
+  const rows = await sql`SELECT plot_id, payment_status, created_at FROM claims`;
   const taken = new Set(Object.keys(RESIDENT_BY_PLOT));
-  for (const r of rows) taken.add(r.plot_id);
+  for (const r of rows) {
+    if (claimOccupiesHome(r)) taken.add(r.plot_id);
+  }
   return taken;
 }
 
@@ -118,11 +125,16 @@ export async function POST(request) {
     const sql = getSql();
 
     // Real claims on this block: rows in the register whose plot
-    // sits on the block. Seeded residents are not in the register,
-    // so they can never count toward a hold.
+    // sits on the block and whose claim still holds its home.
+    // Seeded residents are not in the register, so they can never
+    // count toward a hold; a released claim is not a resident
+    // any more either, so it cannot count, and it cannot make
+    // its old owner a block owner. The release sweep runs first
+    // so the register itself agrees.
+    await releaseStaleUnpaidClaims(sql);
     const blockPlots = new Set(block.plotIds);
-    const claimRows = await sql`SELECT plot_id, email FROM claims`;
-    const blockClaims = claimRows.filter((r) => blockPlots.has(r.plot_id));
+    const claimRows = await sql`SELECT plot_id, email, payment_status, created_at FROM claims`;
+    const blockClaims = claimRows.filter((r) => blockPlots.has(r.plot_id) && claimOccupiesHome(r));
     const creatorOwnsOne = blockClaims.some((r) => String(r.email || "").toLowerCase() === email);
 
     const activeHold = await getActiveHold(sql, blockId);
@@ -161,7 +173,9 @@ export async function POST(request) {
     `;
     const hold = rows[0];
     const taken = new Set(Object.keys(RESIDENT_BY_PLOT));
-    for (const r of claimRows) taken.add(r.plot_id);
+    for (const r of claimRows) {
+      if (claimOccupiesHome(r)) taken.add(r.plot_id);
+    }
     return NextResponse.json(
       {
         hold: {

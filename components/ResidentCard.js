@@ -8,6 +8,7 @@ import HoldPanel from "./HoldPanel";
 import { SceneDressing, StitchLine, TentDressing } from "./PlotScene";
 import StitchesPanel, { useStitches } from "./Stitches";
 import { useWaves, WavesBar, OwnerNewsLine } from "./Waves";
+import CrewWall from "./CrewWall";
 
 // Render status lines, in plain village language. Queued means the
 // puppet is being made against the Feltville standard; proof_ready
@@ -21,30 +22,45 @@ const RENDER_STATUS_LINE = {
   live: "Puppet moved in",
 };
 
-// The resident card: what opens when a plot is clicked. It is built
-// as a scene first, because the scene is the whole pitch: you, as a
-// puppet, standing on land that is yours.
+// The resident card: a person's home on the web, and what opens
+// when a plot is clicked or a bio link lands. It reads the way a
+// stranger needs it to read, in this order:
 //
-//   THE SCENE   the puppet (their finished render when they have
-//               one, else their real felt face in a stitched ring,
-//               the same face the map shows), their global message
-//               on a big wooden sign, and their one featured link
-//               hanging in the scene as a shop sign.
-//   WHO         name, dual address, prestige note.
-//   THEIR LINKS the rest of their links as clean rows, plus the
-//               optional video or song card (a linked media card,
-//               no iframed players in v1).
+//   WHOSE HOME  the identity block at the top: an eyebrow that
+//               names what this is, the resident's name set large,
+//               their @handle and Feltville address as a real
+//               address line, the dual address, their short bio in
+//               their own voice when they have written one, and a
+//               strip of felt chips carrying their personality
+//               (the zone mood, their prop, their outfit, where
+//               they are from). The honesty lines live here too:
+//               founding cast, Founder of a town, a gifted home,
+//               prestige.
+//   THE OWNER'S machinery next, for owners only: the proof panel
+//               or render status, the news line, and SettleIn.
+//   THEIR LINKS one headed block with every link in it: the
+//               featured link first with a Start here tag (it also
+//               hangs in the scene as the shop sign), the rest as
+//               clean rows, and the song or video card inside the
+//               same block.
+//   CREW WALL   under the links, a finished Crew Shot this
+//               resident ordered, framed with its crew's names.
+//   THE SCENE   the puppet on its land (their finished render when
+//               they have one, else their real felt face in a
+//               stitched ring, the same face the map shows), their
+//               global message on a big wooden sign, the featured
+//               link as a shop sign, and the stitch line.
 //   WAVES       the wordless hello above the stitches: one tap,
 //               a count, and the latest wavers by their @names.
 //   STITCHES    the guestbook as a line of felt patches across the
 //               scene, and the patch cards with the sign form below
-//               it. Leave a stitch: say hi like a neighbour.
-//   THE BLOCK   Meet my neighbours, each with their real felt face,
+//               it. Leave a stitch: say hi like a neighbor.
+//   THE BLOCK   Meet my neighbors, each with their real felt face,
 //               and the block hold panel when this block has one.
 //   THE DOOR    share this plot, and the open plot next door.
 //
 // Seeded founding cast residents have no links and no embed, so
-// those parts simply never render for them.
+// the links block simply never renders for them.
 
 const EMBED_VERB = { YouTube: "Watch on YouTube", Spotify: "Listen on Spotify", TikTok: "Watch on TikTok" };
 
@@ -66,6 +82,8 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
   const featured = links.find((l) => l.featured) || null;
   const rest = links.filter((l) => l !== featured);
   const platform = resident.embedUrl ? embedPlatform(resident.embedUrl) : null;
+  const firstName = String(resident.name || "").trim().split(/\s+/)[0] || "";
+  const hasLinks = Boolean(featured || rest.length || platform);
 
   const sharePlot = () => {
     if (shareUrl && navigator.clipboard) navigator.clipboard.writeText(shareUrl);
@@ -74,64 +92,41 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
 
   return (
     <div className="residentCard" style={{ background: theme.ground }}>
-      {/* THE SCENE: you, as a puppet, on land that is yours. */}
-      <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
-        <SceneDressing zoneId={plot.zoneId} />
-        {plot.prestige ? null : <TentDressing />}
-        {resident.puppetImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="sceneRender" />
-        ) : imgSrc ? (
-          <span className="sceneFaceRing">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imgSrc} alt={`${resident.name} the puppet`} className="sceneFace" />
-          </span>
-        ) : null}
-        {resident.globalMessage ? (
-          <div className="sceneSign">
-            <span>{resident.globalMessage}</span>
-          </div>
-        ) : null}
-        {featured ? (
-          <a className="shopSign" href={featured.url} target="_blank" rel="noopener noreferrer">
-            {featured.label}
-          </a>
-        ) : null}
-        <StitchLine notes={stitches.lineNotes} count={stitches.count} />
-      </div>
-
-      {/* WHO LIVES HERE */}
-      <div className="cardHead">
-        <div>
-          <h3>{resident.name}</h3>
-          <p className="cardAddress">
-            From {resident.hometown}
-            {resident.country ? `, ${resident.country}` : ""}. Now living at {resident.address}, {zone?.name}.
+      {/* WHOSE HOME THIS IS: the top of a person's page, not a
+          caption under a picture. Name first and large, the web
+          address as an address, then the personality chips. */}
+      <div className="cardIdentity">
+        {!isOwner ? <p className="cardEyebrow">A home on the web</p> : null}
+        <h3 className="cardName">{resident.name}</h3>
+        {resident.handle ? (
+          <p className="cardHandle">
+            @{resident.handle} · feltville.com/{resident.handle}
           </p>
-          {resident.handle ? (
-            <p className="cardHandle">
-              @{resident.handle} · feltville.com/{resident.handle}
-            </p>
-          ) : null}
-          {!isOwner ? (
-            <p className="cardMood">This is their home page. Wave, leave a stitch, or meet the neighbours.</p>
-          ) : null}
-          <p className="cardMood">{theme.mood}. Prop: {resident.prop}. Wearing a {resident.outfit}.</p>
-          {resident.seed ? (
-            <p className="cardMood">Founding cast. An invented neighbour, here while the village fills.</p>
-          ) : founderOf ? (
-            <p className="cardMood">Founder, {founderOf}. The first person from their town to move in.</p>
-          ) : null}
-          {resident.giftGiverName ? (
-            <p className="cardMood">This home was a gift from {resident.giftGiverName}.</p>
-          ) : null}
-          {plot.prestige ? <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p> : null}
+        ) : null}
+        <p className="cardAddress">
+          From {resident.hometown}
+          {resident.country ? `, ${resident.country}` : ""}. Now living at {resident.address}, {zone?.name}.
+        </p>
+        {resident.bio ? <p className="cardBio">{resident.bio}</p> : null}
+        <div className="traitChips">
+          <span className="traitChip">{theme.mood}</span>
+          {resident.prop ? <span className="traitChip">Prop: {resident.prop}</span> : null}
+          {resident.outfit ? <span className="traitChip">Wearing a {resident.outfit}</span> : null}
+          <span className="traitChip">
+            From {resident.hometown}
+            {resident.country ? `, ${resident.country}` : ""}
+          </span>
         </div>
+        {resident.seed ? (
+          <p className="cardMood">Founding cast. An invented neighbor, here while the village fills.</p>
+        ) : founderOf ? (
+          <p className="cardMood">Founder, {founderOf}. The first person from their town to move in.</p>
+        ) : null}
+        {resident.giftGiverName ? (
+          <p className="cardMood">This home was a gift from {resident.giftGiverName}.</p>
+        ) : null}
+        {plot.prestige ? <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p> : null}
       </div>
-
-      {resident.globalMessage ? null : (
-        <p className="cardMood">No sign yet over this puppet.</p>
-      )}
 
       {resident.dbClaim && resident.renderStatus === "proof_ready" && resident.renderId ? (
         <ProofPanel
@@ -163,24 +158,73 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
         />
       ) : null}
 
-      {/* THEIR LINKS: their work, one tap away. */}
-      {platform ? (
-        <a className="embedCard" href={resident.embedUrl} target="_blank" rel="noopener noreferrer">
-          <span className="embedVerb">{EMBED_VERB[platform]}</span>
-          <span className="embedHost">{platform} · tap to open</span>
-        </a>
-      ) : null}
-
-      {rest.length ? (
-        <div className="linkRows">
-          {rest.map((l, i) => (
-            <a key={`${l.url}-${i}`} href={l.url} target="_blank" rel="noopener noreferrer">
-              <span className="linkRowLabel">{l.label}</span>
-              <span className="linkRowHost">{linkHost(l.url)}</span>
+      {/* THEIR LINKS: every link in one headed block, the featured
+          one first. It keeps its twin in the scene as the shop
+          sign; here it is the first row, tagged Start here. */}
+      {hasLinks ? (
+        <div className="cardLinks">
+          <h4 className="cardLinksTitle">{firstName ? `${firstName}'s links` : "Their links"}</h4>
+          <div className="linkRows">
+            {featured ? (
+              <a className="featuredRow" href={featured.url} target="_blank" rel="noopener noreferrer">
+                <span className="linkRowLabel">{featured.label}</span>
+                <span className="linkRowRight">
+                  <span className="startHereTag">Start here</span>
+                  <span className="linkRowHost">{linkHost(featured.url)}</span>
+                </span>
+              </a>
+            ) : null}
+            {rest.map((l, i) => (
+              <a key={`${l.url}-${i}`} href={l.url} target="_blank" rel="noopener noreferrer">
+                <span className="linkRowLabel">{l.label}</span>
+                <span className="linkRowHost">{linkHost(l.url)}</span>
+              </a>
+            ))}
+          </div>
+          {platform ? (
+            <a className="embedCard" href={resident.embedUrl} target="_blank" rel="noopener noreferrer">
+              <span className="embedVerb">{EMBED_VERB[platform]}</span>
+              <span className="embedHost">{platform} · tap to open</span>
             </a>
-          ))}
+          ) : null}
         </div>
       ) : null}
+
+      {/* THE CREW PICTURE: a finished Crew Shot this resident
+          ordered hangs under their links, framed like the
+          keepsake it is. The wall renders nothing until a
+          picture exists. */}
+      {resident.dbClaim ? <CrewWall plotId={plot.id} /> : null}
+
+      {/* THE SCENE: you, as a puppet, on land that is yours. */}
+      <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
+        <SceneDressing zoneId={plot.zoneId} />
+        {plot.prestige ? null : <TentDressing />}
+        {resident.puppetImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={resident.puppetImageUrl} alt={`${resident.name} the puppet, made in the workshop`} className="sceneRender" />
+        ) : imgSrc ? (
+          <span className="sceneFaceRing">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imgSrc} alt={`${resident.name} the puppet`} className="sceneFace" />
+          </span>
+        ) : null}
+        {resident.globalMessage ? (
+          <div className="sceneSign">
+            <span>{resident.globalMessage}</span>
+          </div>
+        ) : null}
+        {featured ? (
+          <a className="shopSign" href={featured.url} target="_blank" rel="noopener noreferrer">
+            {featured.label}
+          </a>
+        ) : null}
+        <StitchLine notes={stitches.lineNotes} count={stitches.count} />
+      </div>
+
+      {resident.globalMessage ? null : (
+        <p className="cardMood">No sign yet over this puppet.</p>
+      )}
 
       {/* WAVES: the wordless hello. One tap, no form; a
           resident in this browser waves with their claim
@@ -200,7 +244,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       {/* THE BLOCK: your people around you. */}
       {neighbours.length ? (
         <div className="neighbourStrip">
-          <span className="neighbourTitle">Meet my neighbours</span>
+          <span className="neighbourTitle">Meet my neighbors</span>
           <div className="neighbourRow">
             {neighbours.map(({ resident: n, plot: np, imgSrc: nImg }) => (
               <button

@@ -255,12 +255,12 @@ export default function StitchesPanel({
   return (
     <div className="stitchesPanel">
       <p className="workshopTitle">Stitches</p>
-      <p className="placeholderNote">Leave a stitch. Say hi like a neighbour, not a comment.</p>
+      <p className="placeholderNote">Leave a stitch. Say hi like a neighbor, not a comment.</p>
       <p className="placeholderNote">A stitch is a short note a visitor sews onto a home page.</p>
 
       {isOwner ? (
         <div className="stitchOwnerBar">
-          <span>{doorOpen ? "Your door is open. Neighbours can leave a stitch." : "Your door is closed. No new stitches land."}</span>
+          <span>{doorOpen ? "Your door is open. Neighbors can leave a stitch." : "Your door is closed. No new stitches land."}</span>
           <button type="button" className="quietBtn" onClick={() => moveDoor(!doorOpen)} disabled={ownerBusy}>
             {doorOpen ? "Close my door" : "Open my door"}
           </button>
