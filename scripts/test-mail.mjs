@@ -585,7 +585,7 @@ function collect(mail) {
   includes("the welcome names the society", societyAsked.text, "The Feltville Society is coming");
   includes("the society ask names the paper", societyAsked.text, "the village paper every month");
   includes("the society ask names the wardrobe", societyAsked.text, "extra wardrobe for your puppet");
-  includes("the society ask names first pick of land", societyAsked.text, "first pick of new land");
+  includes("the society ask names first word on land", societyAsked.text, "first word on new land");
   includes("the founding rate is future, not a charge", societyAsked.text, "The founding rate will be $5 a month.");
   includes("the society ask says no payment today", societyAsked.text, "No payment today.");
   includes("the society tap is one plain action", societyAsked.text, `Count Me In: ${societyUrl}`);

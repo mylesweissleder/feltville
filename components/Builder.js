@@ -353,6 +353,8 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         <p className="gateNote">Start with your photo. We puppetize you.</p>
         {draft.usePhoto ? (
           <>
+            <p className="gateNote">Any clear photo of your face works. We build the body, the outfit, and the prop.</p>
+            <p className="gateNote">Your photo becomes your real puppet here, free.</p>
             <label className="field">
               <span>Your photo. A clear selfie works best, glasses, beard, big hair and all.</span>
               <input type="file" accept="image/*" onChange={onPhoto} />

@@ -543,7 +543,8 @@ export default function FeltvilleApp() {
       .filter(Boolean)
       .map((plot) => ({ plot, resident: residentByPlot[plot.id] || null }));
     const inCount = rows.filter((r) => r.resident).length;
-    return { block, rows, total: rows.length, inCount, left: rows.length - inCount };
+    const castCount = rows.filter((r) => r.resident && r.resident.seed).length;
+    return { block, rows, total: rows.length, inCount, castCount, left: rows.length - inCount };
   }, [residentByPlot]);
 
   // The ten Prestige homes with their live status, for the Founding
@@ -1106,6 +1107,9 @@ export default function FeltvilleApp() {
               <a href="#map" className="claimBtn">See the map</a>
             </>
           )}
+          <p className="sectionLede">
+            <strong>Every hometown needs a Founder. Be the first from yours.</strong>
+          </p>
         </section>
       ) : null}
 
@@ -1183,7 +1187,13 @@ export default function FeltvilleApp() {
           <div className="streetReport">
             <p className="streetReportHead">
               <strong>Maple Loop</strong>, {zoneById(mapleLoop.block.zoneId)?.name}. {mapleLoop.inCount} of{" "}
-              {mapleLoop.total} in.{" "}
+              {mapleLoop.total} in,{" "}
+              {mapleLoop.castCount === mapleLoop.inCount
+                ? "all founding cast"
+                : `${mapleLoop.castCount} founding cast and ${mapleLoop.inCount - mapleLoop.castCount} real resident${
+                    mapleLoop.inCount - mapleLoop.castCount === 1 ? "" : "s"
+                  }`}
+              .{" "}
               {mapleLoop.left === 0
                 ? "No doors left."
                 : `${DOOR_WORDS[mapleLoop.left] || mapleLoop.left} door${mapleLoop.left === 1 ? "" : "s"} left.`}
@@ -1639,7 +1649,7 @@ export default function FeltvilleApp() {
                   <p className="placeholderNote">
                     Want a little more magic? The Feltville Society is coming. It brings the village paper every
                     month and seasonal changes to your home. It brings extra wardrobe for your puppet, and first
-                    pick of new land. The founding rate will be $5 a month. We are making the list now. No
+                    word on new land. The founding rate will be $5 a month. We are making the list now. No
                     payment today.
                   </p>
                   <SocietyCountMeIn emailDefault={draft.email} />
@@ -1833,7 +1843,7 @@ export default function FeltvilleApp() {
       <section className="section">
         <h2>The Feltville Society</h2>
         <p className="sectionLede">
-          Members get the Gazette every month, seasonal changes to their home, extra wardrobe, first pick of
+          Members get the Gazette every month, seasonal changes to their home, extra wardrobe, first word on
           new land, and a vote on new district names.
         </p>
         <p className="sectionLede">The founding rate will be $5 a month.</p>
