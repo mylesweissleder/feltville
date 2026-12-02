@@ -8,12 +8,31 @@
 // client side redirect follows after a brief moment, with the link
 // as the no-JS path.
 
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PLOT_BY_ID } from "../../../lib/village";
 import { getPlotShare, shareTitle, shareDescription } from "../../../lib/plotResident";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { publicNotesFrom, listNotesForPlot, countVisibleNotes, patchColorFor } from "../../../lib/guestbook";
+import { normalizeHandleInput, handleFormatIssue, resolveHandle, handlesByPlotId } from "../../../lib/handles";
 import PlotRedirect from "../../../components/PlotRedirect";
+
+// /p/<handle> works too: the name on the door resolves at this
+// address as well as at the top level. A current handle sends
+// the visitor to the home's own /p/<plotId> page; an old
+// spelling sends them to the current spelling first. A segment
+// that is neither a plot nor a handle is a plain 404.
+async function redirectForHandle(segment) {
+  const name = normalizeHandleInput(segment);
+  if (!name || handleFormatIssue(name) || !dbConfigured) return null;
+  try {
+    await ensureSchema();
+    const resolved = await resolveHandle(getSql(), name);
+    if (!resolved || resolved.type === "none" || !resolved.plotId) return null;
+    return resolved.type === "alias" ? `/p/${resolved.handle}` : `/p/${resolved.plotId}`;
+  } catch {
+    return null;
+  }
+}
 
 // The stitches on this plot, read only: the count and the first
 // few patches for the landing strip. A register hiccup simply
@@ -25,7 +44,11 @@ async function stitchStripFor(plotId) {
     const sql = getSql();
     const [rows, count] = await Promise.all([listNotesForPlot(sql, plotId), countVisibleNotes(sql, plotId)]);
     if (!count) return null;
-    return { count, notes: publicNotesFrom(rows).slice(0, 3) };
+    const byPlot = await handlesByPlotId(sql).catch(() => new Map());
+    const notes = publicNotesFrom(rows)
+      .slice(0, 3)
+      .map((n) => ({ ...n, author_handle: n.author_plot_id ? byPlot.get(n.author_plot_id) || null : null }));
+    return { count, notes };
   } catch {
     return null;
   }
@@ -69,7 +92,11 @@ export async function generateMetadata({ params }) {
 
 export default async function PlotPage({ params }) {
   const { plotId } = await params;
-  if (!PLOT_BY_ID[plotId]) notFound();
+  if (!PLOT_BY_ID[plotId]) {
+    const target = await redirectForHandle(plotId);
+    if (target) redirect(target);
+    notFound();
+  }
   const share = await getPlotShare(plotId);
   const { plot, zone, resident, address } = share;
   const visitHref = `/?plot=${plotId}`;
@@ -132,7 +159,8 @@ export default async function PlotPage({ params }) {
                       {String(n.author_name || "?").charAt(0).toUpperCase()}
                     </span>
                     <span>
-                      <strong>{n.author_name}</strong> {n.body}
+                      <strong>{n.author_name}</strong>
+                      {n.author_handle ? <span> @{n.author_handle}</span> : null} {n.body}
                     </span>
                   </li>
                 ))}

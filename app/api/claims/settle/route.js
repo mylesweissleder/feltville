@@ -1,0 +1,115 @@
+// Settling in API: what a resident adds to their home after the
+// claim (the sign, the links, the song or video card, the dress
+// up), moved out of the builder by the funnel flip.
+//
+// POST accepts { plotId, email, message?, links?, embedUrl?,
+// puppet? }. The gate is the claim on the plot: the email must
+// own it, the same email match the Stitches door and the proof
+// gate run (ownerGateCheck in lib/guestbook.js). The level rules
+// are the claim's own, read off its stored tier_price and
+// giveaway flag by lib/settle.js: nothing here loosens a rule
+// the claims route enforces, and the same filter, clamping, and
+// allowlist functions clean what is written.
+
+import { NextResponse } from "next/server";
+import { PLOT_BY_ID } from "../../../../lib/village";
+import { dbConfigured, getSql, ensureSchema } from "../../../../lib/db";
+import { ownerGateCheck } from "../../../../lib/guestbook";
+import {
+  validateSettlePatch,
+  settleUpdatesForRow,
+  updateClaimSettled,
+  getClaimRowForSettle,
+} from "../../../../lib/settle";
+import { getHandleForEmail } from "../../../../lib/handles";
+
+export const dynamic = "force-dynamic";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function unavailable() {
+  return NextResponse.json(
+    { error: "The village register is not available right now." },
+    { status: 503 }
+  );
+}
+
+function publicClaim(r, handle) {
+  return {
+    id: r.id,
+    plot_id: r.plot_id,
+    resident_name: r.resident_name,
+    hometown: r.hometown,
+    country: r.country,
+    message: r.message,
+    tier_price: r.tier_price,
+    links: Array.isArray(r.links) ? r.links : [],
+    embed_url: r.embed_url || null,
+    puppet: r.puppet || null,
+    status: r.status,
+    gift_giver_name: r.gift_giver_name || null,
+    giveaway: Boolean(r.giveaway),
+    render_status: r.render_status || "none",
+    puppet_image_url: r.puppet_image_url || null,
+    handle: handle || null,
+    created_at: r.created_at,
+  };
+}
+
+export async function POST(request) {
+  if (!dbConfigured) return unavailable();
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "That change could not be read." }, { status: 400 });
+  }
+
+  const plotId = String(body?.plotId || "");
+  if (!PLOT_BY_ID[plotId]) {
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
+  }
+
+  const email = String(body?.email || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 120) {
+    return NextResponse.json(
+      { error: "Enter the email you claimed with, so we know this home is yours." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await ensureSchema();
+    const sql = getSql();
+
+    const claim = await getClaimRowForSettle(sql, plotId);
+    const gate = ownerGateCheck({ claim, email });
+    if (!gate.ok) {
+      return NextResponse.json(
+        { error: "Only the resident of this home can settle it in. The email must match the email on their claim." },
+        { status: 403 }
+      );
+    }
+
+    const patch = {};
+    for (const key of ["message", "links", "embedUrl", "puppet"]) {
+      if (Object.prototype.hasOwnProperty.call(body, key)) patch[key] = body[key];
+    }
+    const verdict = validateSettlePatch({ claim, patch });
+    if (!verdict.ok) {
+      return NextResponse.json(
+        { error: verdict.error, field: verdict.field },
+        { status: 400 }
+      );
+    }
+
+    const full = settleUpdatesForRow(claim, verdict.updates);
+    const updated = await updateClaimSettled(sql, claim.id, full);
+    if (!updated) return unavailable();
+    const handleRow = await getHandleForEmail(sql, email);
+    return NextResponse.json({ claim: publicClaim(updated, handleRow?.handle || null) });
+  } catch {
+    return unavailable();
+  }
+}

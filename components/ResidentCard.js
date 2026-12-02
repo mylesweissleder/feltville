@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import ProofPanel from "./ProofPanel";
+import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
 import { SceneDressing, StitchLine, TentDressing } from "./PlotScene";
 import StitchesPanel, { useStitches } from "./Stitches";
@@ -52,7 +53,7 @@ function linkHost(url) {
   }
 }
 
-export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null }) {
+export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, onDressUpSaved, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null }) {
   const [copied, setCopied] = useState(false);
   const stitches = useStitches(plot.id);
   const theme = zoneTheme(plot.zoneId);
@@ -103,6 +104,11 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
             From {resident.hometown}
             {resident.country ? `, ${resident.country}` : ""}. Now living at {resident.address}, {zone?.name}.
           </p>
+          {resident.handle ? (
+            <p className="cardHandle">
+              @{resident.handle} · feltville.com/{resident.handle}
+            </p>
+          ) : null}
           <p className="cardMood">{theme.mood}. Prop: {resident.prop}. Wearing a {resident.outfit}.</p>
           {resident.seed ? (
             <p className="cardMood">Founding cast. An invented neighbour, here while the village fills.</p>
@@ -129,6 +135,20 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
         />
       ) : resident.dbClaim && RENDER_STATUS_LINE[resident.renderStatus] ? (
         <p className="renderStatusNote">{RENDER_STATUS_LINE[resident.renderStatus]}</p>
+      ) : null}
+
+      {/* SETTLING IN: the owner's room. The sign, the links, the
+          dress up, and the name on the door live here now, behind
+          the claim email, not in the builder. */}
+      {isOwner && resident.dbClaim ? (
+        <SettleIn
+          key={resident.claimId || resident.id}
+          resident={resident}
+          plot={plot}
+          emailHint={emailHint}
+          onSaved={onRenderChanged}
+          onDressUpSaved={onDressUpSaved}
+        />
       ) : null}
 
       {/* THEIR LINKS: their work, one tap away. */}

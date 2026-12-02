@@ -16,6 +16,7 @@ import { BarePlotScene } from "./PlotScene";
 import CrewShotPanel from "./CrewShot";
 import ResidentCard from "./ResidentCard";
 import HoldPanel from "./HoldPanel";
+import HandlePicker from "./HandlePicker";
 
 const DEFAULT_DRAFT = {
   name: "",
@@ -57,6 +58,8 @@ function claimToResident(c) {
     renderId: c.render_id || null,
     proofUrl: c.proof_url || "",
     name: c.resident_name || "A New Neighbour",
+    handle: c.handle || null,
+    tierPrice: typeof c.tier_price === "number" ? c.tier_price : null,
     hometown: c.hometown || "Somewhere",
     country: c.country || "",
     plotId: c.plot_id,
@@ -614,6 +617,7 @@ export default function FeltvilleApp() {
     let persisted = false;
     let savedClaimId = null;
     let savedGiveaway = false;
+    let savedHandle = null;
 
     if (emailOk) {
       setClaimBusy(true);
@@ -686,6 +690,13 @@ export default function FeltvilleApp() {
             savedGiveaway = true;
             resident.giveaway = true;
           }
+          if (data?.claim?.handle) {
+            savedHandle = data.claim.handle;
+            resident.handle = savedHandle;
+          }
+          if (typeof data?.claim?.tier_price === "number") {
+            resident.tierPrice = data.claim.tier_price;
+          }
         }
       } catch {
         // Register unreachable: preview fallback below.
@@ -702,6 +713,7 @@ export default function FeltvilleApp() {
       persisted,
       fullTier: isGiftClaim ? true : levelFull,
       claimId: savedClaimId,
+      handle: savedHandle,
       giftGiverName: isGiftClaim ? giftArrival.giverName : null,
       giveaway: savedGiveaway || (isGiveawayClaim && !persisted),
     });
@@ -813,10 +825,13 @@ export default function FeltvilleApp() {
   };
 
   const inviteLink = claim ? `${origin}/?near=${claim.plot.id}` : "";
-  // The plot link is the shareable /p/<plotId> route: it carries the
-  // resident's own OG card into every share, and lands humans in the
-  // village on this plot. The deed shows it and the QR encodes it.
-  const plotLink = claim ? `${origin}/p/${claim.plot.id}` : "";
+  // The home link is the shareable address: the resident's handle
+  // when they hold one (feltville.com/<handle>, which lands on the
+  // same home), else the /p/<plotId> route. Both carry the
+  // resident's own OG card into every share, and land humans in
+  // the village on this plot. The deed shows it and the QR
+  // encodes it.
+  const plotLink = claim ? (claim.handle ? `${origin}/${claim.handle}` : `${origin}/p/${claim.plot.id}`) : "";
   const claimBlockComplete = claim?.plot?.block
     ? PLOTS.filter((p) => p.block === claim.plot.block).every((p) => residentByPlot[p.id])
     : false;
@@ -896,6 +911,21 @@ export default function FeltvilleApp() {
         </section>
       ) : null}
 
+      <section id="build" className="section">
+        <h2>Build your puppet</h2>
+        <p className="feltCute">Felt cute. Might move in.</p>
+        <p className="sectionLede">
+          Free to build. Start with a photo, see yourself in felt, then pick a home. Your sign and your links
+          wait inside it, once it is yours.
+        </p>
+        <Builder
+          draft={draft}
+          onChange={setDraft}
+          onSendPhoto={() => sendToWorkshop(null)}
+          photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
+        />
+      </section>
+
       <section className="section">
         <h2>Why would you do this?</h2>
         <ul className="whyGrid">
@@ -923,6 +953,29 @@ export default function FeltvilleApp() {
           &ldquo;I built Feltville because I miss the old web, when you knew your neighbors online.&rdquo;
           <span>Myles, founder</span>
         </p>
+        <h3 className="sectionSubhead">What living here comes with</h3>
+        <ul className="featureList">
+          <li>
+            <strong>Your sign</strong>
+            <span>Say it to the whole village.</span>
+          </li>
+          <li>
+            <strong>Your page</strong>
+            <span>Your home is your link in bio, with better neighbours.</span>
+          </li>
+          <li>
+            <strong>Stitches</strong>
+            <span>Leave a stitch. Say hi like a neighbour, not a comment.</span>
+          </li>
+          <li>
+            <strong>Crew Shot</strong>
+            <span>Get your crew on one street.</span>
+          </li>
+          <li>
+            <strong>Prestige</strong>
+            <span>The Castle is still available.</span>
+          </li>
+        </ul>
       </section>
 
       <section className="section">
@@ -966,32 +1019,6 @@ export default function FeltvilleApp() {
           <li>Three neighbours can hold the rest of their street for their crew, 14 days, with one invite link.</li>
         </ul>
         <p className="streetClose">You are not buying a page. You are picking your neighbours.</p>
-      </section>
-
-      <section className="section">
-        <h2>What living here comes with</h2>
-        <ul className="featureList">
-          <li>
-            <strong>Your sign</strong>
-            <span>Say it to the whole village.</span>
-          </li>
-          <li>
-            <strong>Your page</strong>
-            <span>Your home is your link in bio, with better neighbours.</span>
-          </li>
-          <li>
-            <strong>Stitches</strong>
-            <span>Leave a stitch. Say hi like a neighbour, not a comment.</span>
-          </li>
-          <li>
-            <strong>Crew Shot</strong>
-            <span>Get your crew on one street.</span>
-          </li>
-          <li>
-            <strong>Prestige</strong>
-            <span>The Castle is still available.</span>
-          </li>
-        </ul>
       </section>
 
       <section id="map" className="section">
@@ -1222,6 +1249,7 @@ export default function FeltvilleApp() {
             isOwner={Boolean(selectedResident.dbClaim && myResident && myResident.plotId === selectedPlot.id)}
             faceForPlotId={faceForPlotId}
             onRenderChanged={loadClaims}
+            onDressUpSaved={(puppet) => setDraft((d) => ({ ...d, ...puppet }))}
             block={BLOCK_BY_ID[BLOCK_BY_PLOT[selectedPlot.id]] || null}
             hold={holdByBlock[BLOCK_BY_PLOT[selectedPlot.id]] || null}
             blockClaimCount={blockClaimCounts[BLOCK_BY_PLOT[selectedPlot.id]] || 0}
@@ -1313,6 +1341,24 @@ export default function FeltvilleApp() {
                   your deed.
                 </p>
               )}
+              {claim.persisted ? (
+                <div className="welcomeHome">
+                  <p className="workshopTitle">Welcome home. Now pick your name before someone else does.</p>
+                  <p className="placeholderNote">
+                    Your name on the door is your short link: feltville.com/yourname. It comes with Make yourself
+                    at home, and it is first come, first served. Your sign, your links, and your dress up wait in
+                    your home: open it on the map and settle in.
+                  </p>
+                  <HandlePicker
+                    email={draft.email}
+                    currentHandle={claim.handle || null}
+                    onChanged={(h) => {
+                      setClaim((c) => (c ? { ...c, handle: h, resident: { ...c.resident, handle: h } } : c));
+                      loadClaims();
+                    }}
+                  />
+                </div>
+              ) : null}
               {claim.claimId ? (
                 <div className="workshopBox">
                   <p className="workshopTitle">Your puppet</p>
@@ -1396,26 +1442,6 @@ export default function FeltvilleApp() {
         ) : null}
       </section>
 
-      <section id="build" className="section">
-        <h2>Build your puppet</h2>
-        <p className="feltCute">Felt cute. Might move in.</p>
-        <p className="sectionLede">
-          Free to build. Simple choices, not a blank box. Your final puppet is made once, when you claim your home.
-        </p>
-        <Builder
-          draft={draft}
-          onChange={setDraft}
-          linkTierFull={
-            giveawayOpen && selectedPlot
-              ? selectedPlot.price >= 5
-              : draft.tier === "full" || (selectedPlot?.price ?? 0) >= 5
-          }
-          signFree={giveawayOpen}
-          onSendPhoto={() => sendToWorkshop(null)}
-          photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
-        />
-      </section>
-
       <section id="census" className="section">
         <h2>The Puppet Census</h2>
         <Census
@@ -1463,8 +1489,8 @@ export default function FeltvilleApp() {
         </p>
         <p className="sectionLede">
           <strong>Make yourself at home</strong>, $5: your sign with your message to the world, the dress up kit,
-          six links on your door with one big button, a song or video card, a QR code on your deed, and more tries
-          at your puppet.
+          six links on your door with one big button, a song or video card, a QR code on your deed, more tries
+          at your puppet, and your name on the door: a short link that is yours, like feltville.com/you.
         </p>
         <p className="sectionLede">
           <strong>The best addresses in town</strong>, $10 to $25, and Prestige at $100 to $1,000: the biggest

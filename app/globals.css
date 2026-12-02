@@ -717,6 +717,27 @@ input.fieldWarn {
 .plotVisitBtn:hover { opacity: 0.92; }
 .plotLandingNote { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
+/* The flip's new rooms: the subhead inside the Why section, the
+   handle on cards and in the Directory, the welcome step on the
+   deed, and the settling-in panel inside a resident's home. */
+.sectionSubhead { font-size: 21px; margin: 26px 0 10px; }
+.cardHandle { font-weight: 700; color: var(--accent); margin: 2px 0 0; }
+.handleBadge {
+  margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px;
+}
+.welcomeHome {
+  margin-top: 14px; border: 1px dashed var(--accent); border-radius: 10px;
+  padding: 12px 14px; background: var(--surface);
+}
+.handlePicker .field { margin: 8px 0; }
+.settlePanel {
+  margin-top: 14px; border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; background: var(--surface);
+}
+.settleHead { font-weight: 700; margin: 16px 0 4px; }
+.settleSaveRow { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   .ambientLayer { display: none; }

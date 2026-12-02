@@ -31,7 +31,9 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
           (r) =>
             r.name.toLowerCase().includes(q) ||
             r.hometown.toLowerCase().includes(q) ||
-            r.country.toLowerCase().includes(q)
+            r.country.toLowerCase().includes(q) ||
+            (r.handle && `@${r.handle}`.includes(q)) ||
+            (r.handle && r.handle.includes(q))
         )
       : residents;
     // Joined residents first, founding cast after. The sort is
@@ -81,6 +83,7 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
               <div className="directoryText">
                 <div className="directoryName">
                   {r.name}
+                  {r.handle ? <span className="handleBadge">@{r.handle}</span> : null}
                   {founderOf ? <span className="founderBadge">Founder, {founderOf}</span> : null}
                   {r.seed ? <span className="castBadge">Founding cast</span> : null}
                   {hasLinks ? <span className="linksBadge">Links on their home</span> : null}

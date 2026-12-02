@@ -23,6 +23,7 @@ import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { getActiveHold, openPlotIds } from "../../../lib/holds";
 import { GIFT_PRICE, giftClaimCheck, giftTierPrice, getGiftByToken, getUnclaimedGiftForPlot, markGiftClaimed } from "../../../lib/gifts";
 import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, giveawayClaimDecision, giveawayLevelForPlot, nextGiveawaySlot, publicGiveawayState } from "../../../lib/giveaway";
+import { listHandles, getHandleForEmail } from "../../../lib/handles";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function GET() {
     await ensureSchema();
     const sql = getSql();
     const rows = await sql`
-      SELECT c.id, c.plot_id, c.resident_name, c.hometown, c.country, c.message,
+      SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message,
              c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
              c.gift_giver_name, c.giveaway,
              c.render_status, c.puppet_image_url,
@@ -50,9 +51,15 @@ export async function GET() {
       FROM claims c
       ORDER BY c.created_at ASC
     `;
+    // Handles ride along by email, joined here and only here:
+    // the handle is public (it is the shareable name), the email
+    // behind it never leaves this function.
+    const handleRows = await listHandles(sql).catch(() => []);
+    const handleByEmail = new Map(handleRows.map((h) => [h.email, h.handle]));
     const claims = rows.map((r) => ({
       id: r.id,
       plot_id: r.plot_id,
+      handle: handleByEmail.get(r.email) || null,
       resident_name: r.resident_name,
       hometown: r.hometown,
       country: r.country,
@@ -396,11 +403,16 @@ export async function POST(request) {
         await sql`UPDATE holds SET released_at = now() WHERE id = ${activeHold.id} AND released_at IS NULL`;
       }
     }
+    // A returning resident claiming a second home may already
+    // hold a handle; it belongs to them, not to one claim, so it
+    // rides this claim's answer too.
+    const ownHandle = await getHandleForEmail(sql, email).catch(() => null);
     return NextResponse.json(
       {
         claim: {
           id: r.id,
           plot_id: r.plot_id,
+          handle: ownHandle?.handle || null,
           resident_name: r.resident_name,
           hometown: r.hometown,
           country: r.country,

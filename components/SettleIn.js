@@ -1,0 +1,254 @@
+"use client";
+
+import { useState } from "react";
+import {
+  FELT_COLORS,
+  HAIR_STYLES,
+  HAIR_COLORS,
+  OUTFITS,
+  PROPS,
+  POSES,
+  publishedTextIssue,
+  SIGN_PAINTER_COPY,
+  cleanEmbedUrl,
+  labelFromUrl,
+  MAX_LINKS,
+  BASIC_LINK_LIMIT,
+} from "../lib/village";
+import { claimLevel } from "../lib/settle";
+import { ChipRow } from "./Builder";
+import HandlePicker from "./HandlePicker";
+
+// Settling in: the inside of the home, after the claim.
+//
+// The flip moved the sign, the links, the song or video card, and
+// the dress up out of the builder. They live here now, on the
+// resident's own home card, behind the same gate as the Stitches
+// door: the claim email. The level rules are the claim's own,
+// read off its stored tier price by claimLevel in lib/settle.js
+// and enforced again on the server by /api/claims/settle; this
+// panel only shapes what the resident sees. The handle picker
+// sits at the top: the name on the door is the first thing a new
+// resident reaches for.
+
+export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDressUpSaved }) {
+  const level = claimLevel({ tier_price: resident.tierPrice, giveaway: resident.giveaway });
+  const [email, setEmail] = useState(emailHint || "");
+  const [message, setMessage] = useState(resident.globalMessage || "");
+  const [links, setLinks] = useState(() =>
+    (Array.isArray(resident.links) ? resident.links : []).map((l) => ({
+      label: l.label || "",
+      url: l.url || "",
+      featured: Boolean(l.featured),
+    }))
+  );
+  const [embedUrl, setEmbedUrl] = useState(resident.embedUrl || "");
+  const [puppet, setPuppet] = useState({
+    felt: resident.felt,
+    hair: resident.hair,
+    hairColor: resident.hairColor,
+    outfit: resident.outfit,
+    prop: resident.prop,
+    pose: resident.pose,
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  const messageIssue = publishedTextIssue(message);
+  const labelIssue = links.some((l) => publishedTextIssue(l.label || ""));
+  const setP = (patch) => setPuppet((p) => ({ ...p, ...patch }));
+
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      const res = await fetch("/api/claims/settle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plotId: plot.id,
+          email: email.trim().toLowerCase(),
+          message,
+          links,
+          embedUrl,
+          puppet,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error || "That could not be saved. Try again in a moment.");
+        return;
+      }
+      setDone("Saved. Your home wears it now.");
+      if (onDressUpSaved) onDressUpSaved(puppet);
+      if (onSaved) onSaved();
+    } catch {
+      setError("That could not be saved. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="settlePanel">
+      <p className="workshopTitle">Settle in</p>
+      <p className="placeholderNote">
+        This is your home from the inside. Add your sign, your links, and your dress up here, any time.
+      </p>
+      {!emailHint ? (
+        <label className="field">
+          <span>The email you claimed with. It works everything in this room.</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            maxLength={80}
+          />
+        </label>
+      ) : null}
+
+      <p className="settleHead">Your name on the door</p>
+      <HandlePicker email={email} currentHandle={resident.handle || null} onChanged={() => onSaved && onSaved()} />
+
+      <p className="settleHead">Your sign</p>
+      {level.signIncluded ? (
+        <label className="field">
+          <span>Your message to the world (about 90 characters). It hangs over your puppet, for the whole village.</span>
+          <input
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Be kind, it travels."
+            maxLength={90}
+            className={messageIssue && !messageIssue.mild ? "fieldWarn" : undefined}
+          />
+          <span className="charCount">
+            {message.length} / 90
+            {messageIssue && !messageIssue.mild
+              ? ` · ${SIGN_PAINTER_COPY}`
+              : messageIssue
+                ? " · one mild word there will be starred by the sign painter"
+                : ""}
+          </span>
+        </label>
+      ) : (
+        <p className="gateNote">
+          The sign comes with Make yourself at home. This home is not at that level, so the fence stays bare for
+          now.
+        </p>
+      )}
+
+      <p className="settleHead">Your links</p>
+      {level.fullTier ? (
+        <p className="echoNote">
+          Your home is your page. Add up to {MAX_LINKS} links: your shop, your social pages, your other home on
+          the web. Star one to make it the big button up top. Leave a label blank and we name it for you.
+          instagram.com becomes Instagram.
+        </p>
+      ) : (
+        <p className="echoNote">
+          Your home is your page, with {BASIC_LINK_LIMIT} links on your door. Make yourself at home carries the
+          full set: {MAX_LINKS} links, one big button, and a song or video card. Leave a label blank and we name
+          it for you. instagram.com becomes Instagram.
+        </p>
+      )}
+      {links.map((link, i) => (
+        <div className="linkRow" key={i}>
+          <input
+            className={publishedTextIssue(link.label || "") ? "linkLabelInput fieldWarn" : "linkLabelInput"}
+            value={link.label}
+            onChange={(e) => setLinks(links.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)))}
+            placeholder="Label"
+            maxLength={40}
+            aria-label={`Link ${i + 1} label`}
+          />
+          <input
+            className="linkUrlInput"
+            value={link.url}
+            onChange={(e) => setLinks(links.map((l, j) => (j === i ? { ...l, url: e.target.value } : l)))}
+            onBlur={(e) => {
+              if (!link.label.trim() && e.target.value.trim()) {
+                const auto = labelFromUrl(e.target.value.trim());
+                if (auto) setLinks(links.map((l, j) => (j === i ? { ...l, label: auto } : l)));
+              }
+            }}
+            placeholder="https://your-link.example"
+            inputMode="url"
+            maxLength={500}
+            aria-label={`Link ${i + 1} address`}
+          />
+          {level.fullTier ? (
+            <button
+              type="button"
+              className={link.featured ? "starBtn starActive" : "starBtn"}
+              aria-pressed={!!link.featured}
+              title={link.featured ? "Featured link" : "Feature this link"}
+              onClick={() =>
+                setLinks(links.map((l, j) => ({ ...l, featured: j === i ? !l.featured : false })))
+              }
+            >
+              {link.featured ? "★" : "☆"}
+            </button>
+          ) : null}
+          <button type="button" className="textBtn" onClick={() => setLinks(links.filter((_, j) => j !== i))}>
+            Remove
+          </button>
+        </div>
+      ))}
+      {labelIssue ? <p className="gateNote">{SIGN_PAINTER_COPY}</p> : null}
+      {links.length < level.linkLimit ? (
+        <button type="button" className="textBtn" onClick={() => setLinks([...links, { label: "", url: "" }])}>
+          Add a link
+        </button>
+      ) : (
+        <p className="gateNote">
+          {level.fullTier
+            ? `That is the full set of ${MAX_LINKS}. A short page beats a long one.`
+            : `That is your ${BASIC_LINK_LIMIT} links. Make yourself at home carries ${MAX_LINKS}.`}
+        </p>
+      )}
+      {level.fullTier ? (
+        <>
+          <label className="field">
+            <span>One song or video for your home page (optional): a YouTube, Spotify, or TikTok link.</span>
+            <input
+              value={embedUrl}
+              onChange={(e) => setEmbedUrl(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
+              inputMode="url"
+              maxLength={500}
+            />
+          </label>
+          {embedUrl && !cleanEmbedUrl(embedUrl) ? (
+            <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot go on your home page.</p>
+          ) : null}
+        </>
+      ) : (
+        <p className="gateNote">
+          The song or video card comes with Make yourself at home: one YouTube, Spotify, or TikTok link, right on
+          your home page.
+        </p>
+      )}
+
+      <p className="settleHead">Dress up</p>
+      <ChipRow label="Felt" options={FELT_COLORS} value={puppet.felt} onPick={(v) => setP({ felt: v })} swatch />
+      <ChipRow label="Hair" options={HAIR_STYLES} value={puppet.hair} onPick={(v) => setP({ hair: v })} />
+      <ChipRow label="Hair colour" options={HAIR_COLORS} value={puppet.hairColor} onPick={(v) => setP({ hairColor: v })} swatch />
+      <ChipRow label="Outfit" options={OUTFITS} value={puppet.outfit} onPick={(v) => setP({ outfit: v })} />
+      <ChipRow label="One signature prop" options={PROPS} value={puppet.prop} onPick={(v) => setP({ prop: v })} />
+      <ChipRow label="Pose" options={POSES} value={puppet.pose} onPick={(v) => setP({ pose: v })} />
+
+      <div className="settleSaveRow">
+        <button type="button" className="claimBtn" onClick={save} disabled={busy || !email.trim()}>
+          {busy ? "Saving..." : "Save my home"}
+        </button>
+        {!email.trim() ? <span className="gateNote">Add your claim email above to save.</span> : null}
+      </div>
+      {error ? <p className="placeholderNote">{error}</p> : null}
+      {done ? <p className="renderStatusNote">{done}</p> : null}
+    </div>
+  );
+}

@@ -214,6 +214,7 @@ export default function StitchesPanel({
         <div className="stitchCardMain">
           <p className="stitchMeta">
             <strong>{note.author_name}</strong>
+            {note.author_handle ? <span> · @{note.author_handle}</span> : null}
             {place ? <span> · {place}</span> : null}
             <span> · {stitchWhen(note.created_at)}</span>
             {note.pinned ? <span className="pinTag">pinned</span> : null}

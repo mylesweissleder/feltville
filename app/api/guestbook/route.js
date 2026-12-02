@@ -34,6 +34,7 @@ import {
   insertNote,
   getDoorOpen,
 } from "../../../lib/guestbook";
+import { handlesByPlotId } from "../../../lib/handles";
 
 export const dynamic = "force-dynamic";
 
@@ -62,8 +63,17 @@ export async function GET(request) {
       countVisibleNotes(sql, plotId),
       getDoorOpen(sql, plotId),
     ]);
+    // A stitch signed by a resident who holds a handle carries
+    // the handle as its signature: the join runs through the
+    // author's plot to their claim's handle, server side, and
+    // only the handle (public by design) joins the note.
+    const byPlot = await handlesByPlotId(sql).catch(() => new Map());
+    const notes = publicNotesFrom(rows).map((n) => ({
+      ...n,
+      author_handle: n.author_plot_id ? byPlot.get(n.author_plot_id) || null : null,
+    }));
     return NextResponse.json({
-      notes: publicNotesFrom(rows),
+      notes,
       count,
       doorOpen,
       dbConnected: true,
