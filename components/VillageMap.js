@@ -1286,8 +1286,8 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
       <p className="mapHint">
         Drag to wander. Zoom in close to see faces, signs, and prices. A small sign is a short peek: tap it to read the
         whole message and open the card. Pale dashed tiles are open homes. Gold tiles are Prestige homes. Rust tinted
-        tiles are held for a crew, and need their invite link. Gold tinted tiles are gift homes, waiting for their
-        person.
+        tiles are held for a crew, and need their invite link. Pale gold tiles with a gift tag are gift homes,
+        waiting for their person.
       </p>
     </div>
   );

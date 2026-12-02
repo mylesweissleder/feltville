@@ -7,10 +7,14 @@ import ProofPanel from "./ProofPanel";
 
 // Preview gating, client side for now and structured so a server can
 // enforce the same rules later against the resident record:
-// - One free puppetize preview per email entered (draft.previewEmail
-//   records the email that spent it, draft.previewsUsed counts spends).
-// - Re-rolls: the first re-roll is free (FREE_REROLLS), every re-roll
-//   beyond that requires the $5 tier (draft.tier === "full").
+// - Free puppetize previews per email, capped by the server at three
+//   a day (lib/renderCaps.js); this browser gate spends one in a
+//   visit (draft.previewEmail records the email that spent it,
+//   draft.previewsUsed counts spends).
+// - Shuffles of the drawn puppet: the first shuffle is free
+//   (FREE_REROLLS), every shuffle beyond that requires the $5 tier
+//   (draft.tier === "full"). These are shuffles, not the workshop's
+//   fresh makes of the photo puppet; the copy names them apart.
 // - No download and no share card exist before a claim. The share card
 //   is only rendered after claiming, in the deed area, on purpose.
 const FREE_REROLLS = 1;
@@ -318,11 +322,11 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
             </p>
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
-                ? `Try my puppet again${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free try left)`}`
-                : "More tries come with Make yourself at home ($5)"}
+                ? `Shuffle the look again${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free shuffle${freeRerollsLeft === 1 ? "" : "s"} left)`}`
+                : "More shuffles come with Make yourself at home ($5)"}
             </button>
             {canReroll && draft.tier !== "full" ? (
-              <p className="gateNote">Your first two tries are free. After that, more tries come with Make yourself at home ($5) and its dress up kit.</p>
+              <p className="gateNote">Your first two shuffles are free. After that, more shuffles come with Make yourself at home ($5) and its dress up kit.</p>
             ) : null}
           </div>
         </div>
@@ -347,7 +351,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                   below, or claim a home and it is made with your claim.
                 </p>
               ) : previewSpentHere ? (
-                <p className="gateNote">This email has used its free preview. Your full puppet comes with your claim.</p>
+                <p className="gateNote">This email has had a free preview in this visit. Your full puppet comes with your claim.</p>
               ) : (
                 <>
                   <label className="field">
@@ -363,15 +367,16 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                   <button type="button" className="claimBtn" onClick={doPuppetize} disabled={!canPuppetize}>
                     Get Felt Up!
                   </button>
-                  {!emailKey ? <p className="gateNote">Add your email to use your one free preview.</p> : null}
+                  {!emailKey ? <p className="gateNote">Add your email to use your free preview.</p> : null}
                 </>
               )}
             </div>
           </div>
         ) : null}
         <p className="gateNote">
-          One free preview per email. Your first two tries are free. More tries come with Make yourself at home ($5).
-          Nothing to download, and no share card, until you claim a home. A puppet needs somewhere to live first.
+          Up to three free previews a day for each email. The drawn puppet&apos;s first two shuffles are free; more
+          shuffles come with Make yourself at home ($5). Nothing to download, and no share card, until you claim a
+          home. A puppet needs somewhere to live first.
         </p>
         {onSendPhoto && (draft.photoUrl || activeRenderId) ? (
           <div className="workshopBox">
@@ -428,8 +433,9 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         </label>
         {draft.hometown.trim() ? (
           <p className="echoNote">
-            Your Feltville echo: <strong>{echo.name}</strong>. Your deed will read: From {draft.hometown}. Now living in Feltville.
-            First person from {draft.hometown} to claim becomes its Founder here.
+            Your Feltville echo: <strong>{echo.name}</strong>, the part of town your hometown sounds like. Its homes
+            are on the map below. Your deed will read: From {draft.hometown}. Now living at your new address in
+            Feltville. First person from {draft.hometown} to claim becomes its Founder here.
           </p>
         ) : null}
       </section>
@@ -444,16 +450,18 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
             <strong>Just the home</strong>
             <span>
-              Your puppet on your home, your name in the Directory, and {BASIC_LINK_LIMIT} links on your door,
-              added once you move in. No sign.
+              On homes under $5, this is the plain level: your puppet on your home, your name in the Directory,
+              and {BASIC_LINK_LIMIT} links on your door, added once you move in. No sign. Homes at $5 and up carry
+              the full set in their price either way.
             </span>
           </button>
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
             <strong>Make yourself at home</strong>
             <span>
-              Everything, plus your sign, the dress up kit, three tries at your puppet, {MAX_LINKS} links on your
-              door with one big button, a song or video card, a QR code on your deed, and your name on the door.
-              You set it all up once you move in.
+              Everything, plus your sign, the dress up kit, three fresh makes of your photo puppet if the proof is
+              not right, {MAX_LINKS} links on your door with one hung as a shop sign in your scene, a song or video
+              card, a QR code on your deed, and your name on the door. On a home under $5, add $4 and the level is
+              yours. On a $5 home and up, it is in the price. You set it all up once you move in.
             </span>
           </button>
         </div>

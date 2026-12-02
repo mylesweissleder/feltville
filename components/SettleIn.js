@@ -145,14 +145,14 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
       {level.fullTier ? (
         <p className="echoNote">
           Your home is your page. Add up to {MAX_LINKS} links: your shop, your social pages, your other home on
-          the web. Star one to make it the big button up top. Leave a label blank and we name it for you.
+          the web. Star one to hang it in your scene as your shop sign. Leave a label blank and we name it for you.
           instagram.com becomes Instagram.
         </p>
       ) : (
         <p className="echoNote">
           Your home is your page, with {BASIC_LINK_LIMIT} links on your door. Make yourself at home carries the
-          full set: {MAX_LINKS} links, one big button, and a song or video card. Leave a label blank and we name
-          it for you. instagram.com becomes Instagram.
+          full set: {MAX_LINKS} links, one shop sign in your scene, and a song or video card. Leave a label blank
+          and we name it for you. instagram.com becomes Instagram.
         </p>
       )}
       {links.map((link, i) => (

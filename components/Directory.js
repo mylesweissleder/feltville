@@ -89,7 +89,8 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
                   {hasLinks ? <span className="linksBadge">Links on their home</span> : null}
                 </div>
                 <div className="directoryAddr">
-                  {r.address}, {zoneById(r.zoneId)?.name} · From {r.hometown}, {r.country}
+                  {r.address}, {zoneById(r.zoneId)?.name} · From {r.hometown}
+                  {r.country ? `, ${r.country}` : ""}
                 </div>
                 {r.globalMessage ? <div className="directoryMessage">&ldquo;{r.globalMessage}&rdquo;</div> : null}
               </div>

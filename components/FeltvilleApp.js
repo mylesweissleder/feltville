@@ -557,6 +557,7 @@ export default function FeltvilleApp() {
   // step (the server enforces the cap against the real count);
   // full means the 100 are gone, the panel says so once, and the
   // home sells at its normal price.
+  const giveawayBefore = Boolean(giveaway && giveaway.phase === "before");
   const giveawayOpen = Boolean(giveaway && giveaway.phase === "open");
   const giveawayFull = Boolean(giveaway && giveaway.phase === "full");
   // What a gift of the selected plot costs: the flat $5 gift price
@@ -888,7 +889,7 @@ export default function FeltvilleApp() {
           Feltville is a global village of puppets. Upload your photo, become a puppet, claim your home, and live
           next to your people.
         </p>
-        <p className="heroPrice">Your puppet is free. You pay for the land. Homes from $1 at the desert edge to $25 on Park Avenue. The Castle on the Hill is $1,000.</p>
+        <p className="heroPrice">Your puppet is free. You pay for the land. Homes from $1 at the desert edge to $25 on Park Avenue, with ten one of one Prestige homes at $100 to $1,000.</p>
         <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
         <p className="heroMicro">Free to become a puppet. Homes from $1.</p>
       </section>
@@ -967,7 +968,7 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>You pick your neighbours.</strong>
-            <span>Claim the home next to your best friend, or gift it to them for $5.</span>
+            <span>Claim the home next to your best friend, or gift it to them: $5 for most homes.</span>
           </li>
           <li>
             <strong>You get to say your piece.</strong>
@@ -976,8 +977,8 @@ export default function FeltvilleApp() {
           <li>
             <strong>Early counts.</strong>
             <span>
-              The first person from any hometown is that town&apos;s Founder here. Residents pick first when new
-              land opens.
+              The first person from any hometown is that town&apos;s Founder here. When new land opens, residents
+              pick first. That is the plan.
             </span>
           </li>
         </ul>
@@ -1001,7 +1002,7 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>Crew Shot</strong>
-            <span>Get your crew on one street.</span>
+            <span>Coming soon: your crew in one portrait.</span>
           </li>
           <li>
             <strong>Prestige</strong>
@@ -1048,7 +1049,8 @@ export default function FeltvilleApp() {
         ) : null}
         <ul className="streetRules">
           <li>A full street stays full.</li>
-          <li>Three neighbours can hold the rest of their street for their crew, 14 days, with one invite link.</li>
+          <li>Each street is a block. A block is the homes on one street.</li>
+          <li>Three neighbours can hold the rest of their block for their crew, 14 days, with one invite link.</li>
         </ul>
         <p className="streetClose">You are not buying a page. You are picking your neighbours.</p>
       </section>
@@ -1152,8 +1154,8 @@ export default function FeltvilleApp() {
                       {giftCopied ? "Copied" : "Copy reveal link"}
                     </button>
                     <p className="placeholderNote">
-                      One step left: pay the ${giftDone.price} through Stripe. Your gift is saved, and the home is
-                      spoken for while your friend is on their way.
+                      Your gift is saved. One step left: pay the ${giftDone.price} through Stripe to finish it.
+                      Until you pay, the home is held for your friend, and the gift is not paid for yet.
                     </p>
                     {checkoutUrlFor(giftDone.price) ? (
                       <p className="placeholderNote">
@@ -1205,6 +1207,12 @@ export default function FeltvilleApp() {
                       : `This home is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
                   </p>
                 ) : null}
+                {giveawayBefore ? (
+                  <p className="holdNote">
+                    From December 7, the first 100 homes are free in the founding giveaway. This home sells at its
+                    normal price until then.
+                  </p>
+                ) : null}
                 {giveawayFull ? (
                   <p className="holdNote">All 100 founding homes are claimed. This home is its normal price now.</p>
                 ) : null}
@@ -1222,7 +1230,9 @@ export default function FeltvilleApp() {
                     Home price ${selectedPlot.price}.{" "}
                     {draft.tier === "full"
                       ? `Make yourself at home (your sign and the dress up kit): $${total} all in.`
-                      : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
+                      : selectedPlot.price >= 5
+                        ? "This home carries the full set in its price: your sign and the dress up kit come with it."
+                        : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
                   </p>
                 )}
                 {giveawayOpen ? (
@@ -1339,7 +1349,7 @@ export default function FeltvilleApp() {
               {!claim.persisted ? (
                 <p className="placeholderNote">
                   We could not save this claim, so this deed is just a preview. The home is not held for you. Add
-                  your email above and claim again to save it.
+                  your email in the builder, then pick this home on the map and claim it again to save it.
                 </p>
               ) : null}
               {claim.persisted && !claim.giveaway && !claim.giftGiverName && deedPayStep ? (
@@ -1370,7 +1380,7 @@ export default function FeltvilleApp() {
                 </p>
               ) : null}
               <p>
-                Home {claim.plot.id} · {claim.giveaway ? "Founding giveaway, free" : `$${claim.total}`} ·{" "}
+                Home · {claim.giveaway ? "Founding giveaway, free" : `$${claim.total}`} ·{" "}
                 {claim.giveaway
                   ? claim.resident.hasSign
                     ? "With your sign"
@@ -1497,7 +1507,7 @@ export default function FeltvilleApp() {
               >
                 {copied ? "Copied" : "Copy invite link"}
               </button>
-              <p className="placeholderNote">When three neighbours move in next to you, you earn Founder of the Block status. Status, never cash.</p>
+              <p className="placeholderNote">When three homes on your block are claimed by real residents, one of you can hold the rest of the block for your crew.</p>
             </div>
           </div>
           {claim.persisted ? (
@@ -1568,8 +1578,10 @@ export default function FeltvilleApp() {
         </p>
         <p className="sectionLede">
           <strong>Make yourself at home</strong>, $5: your sign with your message to the world, the dress up kit,
-          six links on your door with one big button, a song or video card, a QR code on your deed, three tries
-          at your puppet, and your name on the door: a short link that is yours, like feltville.com/you.
+          six links on your door with one hung as a shop sign in your scene, a song or video card, a QR code on
+          your deed, three fresh makes of your photo puppet if the proof is not right, and your name on the door:
+          a short link that is yours, like feltville.com/you. On a home under $5, add $4 to reach this level. On
+          a $5 home and up, it is in the price.
         </p>
         <p className="sectionLede">
           <strong>The best addresses in town</strong>, $10 to $25, and Prestige at $100 to $1,000: the biggest
@@ -1641,15 +1653,12 @@ export default function FeltvilleApp() {
           is open now: the map above.
         </p>
         <p className="sectionLede">
-          When a district is about 80 percent full, the next one opens beside it. Residents get two days to pick
-          one home first, at the normal price. Half of the new district&apos;s best homes wait for the public
-          opening.
+          When a district is about 80 percent full, the next one opens beside it. The plan for new land: residents
+          get two days to pick one home first, at the normal price, and we email a link when a district opens.
+          Half of the new district&apos;s best homes wait for the public opening.
         </p>
         <p className="sectionLede">A full street stays full, for good.</p>
-        <p className="sectionLede">
-          No passwords. Your email is who you are here. When new land opens, we email you a link for your first
-          pick.
-        </p>
+        <p className="sectionLede">No passwords. Your email is who you are here.</p>
       </section>
 
       <footer className="siteFooter">

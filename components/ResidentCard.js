@@ -17,7 +17,7 @@ const RENDER_STATUS_LINE = {
   queued: "Puppet in the workshop",
   proof_ready: "Your proof is ready",
   reroll_requested: "Your puppet is being made again, with your change",
-  approved: "Proof approved. Your puppet is being finished and moved in.",
+  approved: "Proof approved. Your puppet is in. This is the face your home wears.",
   live: "Puppet moved in",
 };
 
@@ -127,7 +127,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       </div>
 
       {resident.globalMessage ? null : (
-        <p className="cardMood">No sign over this puppet. They picked a home on its own.</p>
+        <p className="cardMood">No sign yet over this puppet.</p>
       )}
 
       {resident.dbClaim && resident.renderStatus === "proof_ready" && resident.renderId ? (

@@ -11,27 +11,27 @@ export default function CrewShotPanel({ variant = "commission", blockName = null
         <>
           <h3>Crew Shot: your block, together</h3>
           <p>
-            {blockName ? `${blockName} is fully claimed, so its Crew Shot is unlocked. ` : "Your block is fully claimed, so its Crew Shot is unlocked. "}
-            One group portrait of every puppet on the block, standing on your own street, with their props and their
-            signs. It is the block&apos;s keepsake. The next crew will wish it was theirs.
+            When Crew Shots open, this block is first in line. One group portrait of every puppet on the block,
+            standing on your own street, with their props and their signs. It is the block&apos;s keepsake. The
+            next crew will wish it was theirs.
           </p>
         </>
       ) : variant === "directory" ? (
         <>
           <h3>Crew Shot: get your people in one picture</h3>
           <p>
-            Any crew in this Directory can order a Crew Shot: a family spread across the map, the founders of one
-            hometown, the neighbours on one street. It is one group portrait of your puppets together in Feltville. It
-            is made from your finished puppets, so everyone looks like themselves.
+            When Crew Shots open, any crew in this Directory can order one: a family spread across the map, the
+            founders of one hometown, the neighbours on one street. It is one group portrait of your puppets
+            together in Feltville. It is made from your finished puppets, so everyone looks like themselves.
           </p>
         </>
       ) : (
         <>
           <h3>Crew Shot: your crew, one portrait</h3>
           <p>
-            When a crew claims a whole block, the block Crew Shot comes with it. Any crew can also order one on its
-            own: your people, together, in front of your street. One group portrait, made from your finished puppets,
-            so everyone looks like themselves.
+            When Crew Shots open, a crew that claims a whole block gets the block shot with it, and any crew can
+            order one on its own: your people, together, in front of your street. One group portrait, made from
+            your finished puppets, so everyone looks like themselves.
           </p>
         </>
       )}

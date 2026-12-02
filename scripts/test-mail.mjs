@@ -131,6 +131,12 @@ function collect(mail) {
     welcomeMail({ to: "jo@example.com", name: "Jo", plotId: plot.id, handle: null, kind: "paid", nameLevel: false })
   );
   excludes("a basic claim gets no name step", basic.text, "Pick your name on the door");
+  excludes("a basic claim gets no sign step its level refuses", basic.text, "Set the sign by your door.");
+  includes(
+    "a basic claim is sent to its links instead",
+    basic.text,
+    "Add your links to your door, so your people can find your other pages."
+  );
   includes("a basic claim links by plot page", basic.text, `https://feltville.com/p/${plot.id}`);
   includes("a basic claim still gets three steps", basic.text, "Meet the street.");
 }
@@ -157,7 +163,14 @@ function collect(mail) {
   includes("a gift with no named giver still says gift", giftAnon.text, "This home came as a gift.");
 
   const giveaway = collect(
-    welcomeMail({ to: "ana@example.com", name: "Ana", plotId: plot.id, kind: "giveaway", nameLevel: false })
+    welcomeMail({
+      to: "ana@example.com",
+      name: "Ana",
+      plotId: plot.id,
+      kind: "giveaway",
+      nameLevel: false,
+      signLevel: true,
+    })
   );
   includes(
     "a giveaway welcome says how the home came",
@@ -165,6 +178,9 @@ function collect(mail) {
     "This home was free. It is one of the first 100 founding giveaway homes."
   );
   excludes("a giveaway welcome is not a gift letter", giveaway.text, "came as a gift");
+  includes("a giveaway claim keeps the sign step it carries", giveaway.text, "Set the sign by your door.");
+  excludes("a giveaway claim under the level gets no name step", giveaway.text, "Pick your name on the door");
+  excludes("a giveaway claim is not sent to links first", giveaway.text, "Add your links to your door");
 }
 
 // ---- The stitch alert decision: an owner is told, unless

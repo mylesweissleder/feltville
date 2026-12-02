@@ -323,7 +323,7 @@ export default function StitchesPanel({
           ) : null}
           {myResident && emailHint ? null : (
             <label className="field">
-              <span>Email, never shown. It just keeps the line neighbourly.</span>
+              <span>Email, never shown. It is how we count one stitch a day, so one voice cannot fill the fence.</span>
               <input
                 type="email"
                 value={email}

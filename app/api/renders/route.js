@@ -129,7 +129,7 @@ export async function POST(request) {
   const email = String(body?.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 120) {
     return NextResponse.json(
-      { error: "A valid email is needed so your proof can find its way back to you." },
+      { error: "A valid email is needed. It is how we know the puppet is yours." },
       { status: 400 }
     );
   }

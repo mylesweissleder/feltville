@@ -42,8 +42,8 @@ export default function PrivacyPage() {
         <h2>What we collect, and why</h2>
         <ul>
           <li>
-            <strong>Your email.</strong> It saves your claim, proves the home is yours, and lets your puppet proof
-            find its way back to you.
+            <strong>Your email.</strong> It saves your claim, proves the home is yours, and lets us match your
+            puppet proof to you.
           </li>
           <li>
             <strong>Your photo and puppet choices.</strong> If you send a photo to be puppetized, we keep the photo

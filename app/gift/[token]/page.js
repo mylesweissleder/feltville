@@ -102,7 +102,8 @@ export default async function GiftPage({ params }) {
         Your home is in {zone?.name}. {zone?.blurb}.
       </p>
       <p className="plotLandingSub">
-        Add your photo and we will make your puppet. Pick your message for your sign. Then come meet your street.
+        Add your photo and we will make your puppet. Claim your home, then write your sign inside it and come meet
+        your street.
       </p>
       <a className="plotVisitBtn" href={giftBuilderPath(gift)}>
         Make my puppet

@@ -219,7 +219,7 @@ export async function POST(request) {
   }
   if (!fullTier && rawLinks.some((l) => l && typeof l === "object" && l.featured)) {
     return NextResponse.json(
-      { error: "A big button link comes with Make yourself at home." },
+      { error: "A shop sign link comes with Make yourself at home." },
       { status: 400 }
     );
   }
@@ -422,6 +422,7 @@ export async function POST(request) {
       kind: welcomeKindForClaim({ gift: Boolean(gift), giveaway: Boolean(r.giveaway) }),
       giverName: gift ? gift.giver_name || null : null,
       nameLevel: Number(tierPrice) >= HANDLE_LEVEL_PRICE,
+      signLevel: Number(tierPrice) >= 5 || Boolean(r.giveaway),
     });
     return NextResponse.json(
       {
