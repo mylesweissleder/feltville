@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ZONES, normalizeHometownKey } from "../lib/village";
+import { ZONES, normalizeHometownKey, blockCounts } from "../lib/village";
 
 // The Puppet Census. Public momentum is local life and local scarcity:
 // blocks completed and how few landmark plots are left. There is
@@ -42,6 +42,13 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
   const current = messengers[msgIdx % Math.max(messengers.length, 1)];
   const prestigeNow = prestige[prestigeIdx % Math.max(prestige.length, 1)];
   const prestigeResident = prestigeNow ? residentByPlot[prestigeNow.id] : null;
+  // Street lines are computed from the same merged residents the
+  // rest of the Census counts, never written by hand: a street is
+  // named fully claimed only when real claims hold every home on
+  // it, and Clover Court reports its true count either way.
+  const streets = blockCounts(residentByPlot);
+  const fullStreet = streets.find((s) => s.fullyClaimed) || null;
+  const cloverCourt = streets.find((s) => s.block.name === "Clover Court") || null;
 
   return (
     <div className="census">
@@ -92,7 +99,10 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
 
       <p className="censusScarcity">
         Founding District: Park Avenue homes still open: {openCount(pa)} of {pa.length}. Waterfront homes still open: {openCount(wf)} of {wf.length}.
-        Clover Court is fully claimed, banner up.
+        {fullStreet ? ` ${fullStreet.block.name} is fully claimed.` : ""}
+        {cloverCourt && (!fullStreet || fullStreet.block.name !== "Clover Court")
+          ? ` Clover Court: ${cloverCourt.livedOn} of ${cloverCourt.total} homes lived on.`
+          : ""}
       </p>
     </div>
   );

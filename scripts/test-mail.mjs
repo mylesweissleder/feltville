@@ -18,12 +18,14 @@ import {
   DIGEST_STITCH_QUOTES,
   addressForPlot,
   permanentLink,
+  consentUrl,
   welcomeKindForClaim,
   welcomeMail,
   stitchAlertDecision,
   stitchAlertMail,
   proofReadyDecision,
   proofReadyMail,
+  proofLinkFor,
   digestWindow,
   digestForOwner,
   digestMail,
@@ -266,6 +268,47 @@ function collect(mail) {
   includes("and still carries the one link", anon.text, "See your puppet: https://feltville.com");
 }
 
+// ---- Where the proof ready letter lands: on the proof
+// itself, never just the front door when the letter knows
+// where the proof waits. A claim render's proof is on the
+// home card; a preview's is in the builder, found by its
+// render id; no facts at all falls back to the front door.
+{
+  eq(
+    "a claim proof links to the home",
+    proofLinkFor({ plotId: "harbour-15" }),
+    "https://feltville.com/p/harbour-15"
+  );
+  eq(
+    "a preview proof links to the builder",
+    proofLinkFor({ renderId: 42 }),
+    "https://feltville.com/?render=42#build"
+  );
+  eq("a proof with no facts links to the front door", proofLinkFor({}), "https://feltville.com");
+  eq("a bad render id falls back to the front door", proofLinkFor({ renderId: "abc" }), "https://feltville.com");
+  eq(
+    "a claim beats a render id when both ride along",
+    proofLinkFor({ plotId: "harbour-15", renderId: 42 }),
+    "https://feltville.com/p/harbour-15"
+  );
+
+  const claimMail = collect(proofReadyMail({ to: "maya@example.com", name: "Maya Chen", plotId: "harbour-15" }));
+  includes("the claim letter lands on the home", claimMail.text, "See your puppet: https://feltville.com/p/harbour-15");
+  includes("the claim letter says where the proof is", claimMail.text, "Your proof is on your home card, near the top.");
+
+  const previewMail = collect(proofReadyMail({ to: "new@example.com", name: null, renderId: 7 }));
+  includes(
+    "the preview letter lands in the builder",
+    previewMail.text,
+    "See your puppet: https://feltville.com/?render=7#build"
+  );
+  includes(
+    "the preview letter says where the proof is",
+    previewMail.text,
+    "Your proof is in the builder, right where you made it."
+  );
+}
+
 // ---- The digest window: the watermark rules, and the first
 // run looks back one week.
 {
@@ -399,6 +442,75 @@ function collect(mail) {
   );
   includes("a lone wave is named alone", wavesOnly.text, "1 new wave on your homes.");
   excludes("no stitches are invented", wavesOnly.text, "A few of the stitches:");
+}
+
+// ---- The Gazette ask in the welcome, and the way out in
+// the roundup: the two consent links the letters carry. The
+// claim email is identity, never consent, so the paper is
+// asked for out loud, and the roundup (service mail about a
+// resident's own home) always carries its stop link.
+{
+  const token = "a".repeat(32);
+  const askUrl = consentUrl(token, "in");
+  eq(
+    "the ask link is well formed",
+    askUrl,
+    `https://feltville.com/api/consent?t=${token}&a=in`
+  );
+  const outUrl = consentUrl(token, "out");
+  eq(
+    "the stop link is well formed",
+    outUrl,
+    `https://feltville.com/api/consent?t=${token}&a=out`
+  );
+
+  const asked = collect(
+    welcomeMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      kind: "paid",
+      gazetteAskUrl: askUrl,
+    })
+  );
+  includes("the welcome names the paper", asked.text, "the Gazette");
+  includes("the welcome says the paper is free", asked.text, "It is free");
+  includes("the welcome says when the paper is sent", asked.text, "only when there is news worth sending");
+  includes("the ask is one tap", asked.text, `Yes, send me the Gazette: ${askUrl}`);
+  includes("no tap means no paper", asked.text, "No tap, no paper.");
+
+  const unasked = collect(
+    welcomeMail({ to: "maya@example.com", name: "Maya Chen", plotId: plot.id, kind: "paid" })
+  );
+  excludes("no token, no ask is printed", unasked.text, "Gazette");
+
+  const roundup = collect(
+    digestMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      news: {
+        stitchCount: 1,
+        waveCount: 0,
+        homeCount: 1,
+        stitches: [{ body: "Hi from next door.", authorName: "Sam", plotId: plot.id }],
+      },
+      unsubscribeUrl: outUrl,
+    })
+  );
+  includes("the roundup carries its way out", roundup.text, `Stop the village roundup: ${outUrl}`);
+
+  const noOut = collect(
+    digestMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      news: { stitchCount: 1, waveCount: 0, homeCount: 1, stitches: [] },
+    })
+  );
+  excludes("no token, no stop link is printed", noOut.text, "Stop the village roundup");
 }
 
 // ---- Against the real village: every home can be welcomed

@@ -100,10 +100,12 @@ export async function POST(request) {
     // reroll: the limit rides the claim's tier.
     let limit = BASIC_REROLL_LIMIT;
     let claimName = null;
+    let claimPlotId = null;
     if (render.claim_id !== null && render.claim_id !== undefined) {
-      const claims = await sql`SELECT tier_price, resident_name FROM claims WHERE id = ${render.claim_id}`;
+      const claims = await sql`SELECT tier_price, resident_name, plot_id FROM claims WHERE id = ${render.claim_id}`;
       if (claims.length && Number(claims[0].tier_price) >= 5) limit = FULL_REROLL_LIMIT;
       if (claims.length) claimName = claims[0].resident_name || null;
+      if (claims.length) claimPlotId = claims[0].plot_id || null;
     }
     if (Number(render.rerolls) >= limit) {
       return NextResponse.json(
@@ -147,7 +149,14 @@ export async function POST(request) {
           RETURNING id
         `;
         if (moved.length) {
-          queueProofReadyMail({ to: render.email, name: claimName, fromStatus: "reroll_requested", source: "reroll" });
+          queueProofReadyMail({
+            to: render.email,
+            name: claimName,
+            fromStatus: "reroll_requested",
+            source: "reroll",
+            plotId: claimPlotId,
+            renderId: id,
+          });
         }
         finalStatus = "proof_ready";
         if (render.claim_id !== null && render.claim_id !== undefined) {

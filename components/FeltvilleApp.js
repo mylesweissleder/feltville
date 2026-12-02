@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCKS, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId, prestigeStatus } from "../lib/village";
-import { checkoutUrlFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
+import { PLOTS, PLOT_BY_ID, RESIDENTS, ZONES, zoneById, zoneTheme, cleanMessage, cleanLinks, cleanEmbedUrl, MAX_LINKS, BASIC_LINK_LIMIT, BLOCKS, BLOCK_BY_ID, BLOCK_BY_PLOT, founderByResidentId, prestigeStatus, publishedTextIssue, SIGN_PAINTER_COPY } from "../lib/village";
+import { checkoutUrlFor, payStepFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import { holdDaysLeft } from "../lib/holds";
 import { giftPriceForPlot } from "../lib/gifts";
 import VillageMap from "./VillageMap";
@@ -163,6 +163,11 @@ export default function FeltvilleApp() {
   // Angeles date and the real register count; the client only
   // reads it. Null until it loads: no section, normal claim panel.
   const [giveaway, setGiveaway] = useState(null);
+  // A preview render a proof ready letter pointed back at, its
+  // id carried in the page address (?render=<id>): the builder
+  // picks the proof up and shows it where it was made, since a
+  // visitor who has not claimed has no home card to find it on.
+  const [recoverRenderId, setRecoverRenderId] = useState(null);
 
   const rememberMyPlot = useCallback((plotId) => {
     if (!plotId) return;
@@ -314,6 +319,11 @@ export default function FeltvilleApp() {
     // is the recipient's key. Its public state (giver name, plot,
     // still waiting or already claimed) comes from the register;
     // the token itself is kept and sent with the recipient's claim.
+    const renderParam = params.get("render");
+    if (renderParam) {
+      const rid = Number(renderParam);
+      if (Number.isInteger(rid) && rid > 0) setRecoverRenderId(rid);
+    }
     const giftTok = params.get("gift");
     if (giftTok) {
       fetch(`/api/gifts?token=${encodeURIComponent(giftTok)}`)
@@ -344,6 +354,13 @@ export default function FeltvilleApp() {
   useEffect(() => {
     if (invite?.blockId && invite?.token) rememberHoldToken(invite.blockId, invite.token);
   }, [invite, rememberHoldToken]);
+
+  // A proof ready letter's link lands on the builder, where a
+  // preview proof actually waits.
+  useEffect(() => {
+    if (!recoverRenderId) return;
+    document.getElementById("build")?.scrollIntoView({ behavior: "smooth" });
+  }, [recoverRenderId]);
 
   const residentByPlot = useMemo(
     () => Object.fromEntries(residents.map((r) => [r.plotId, r])),
@@ -526,7 +543,15 @@ export default function FeltvilleApp() {
     return best;
   }, [selectedPlot, selectedResident, residents]);
   const total = claimTotal(selectedPlot, draft.tier);
-  const checkoutUrl = selectedPlot ? checkoutUrlFor(total) || checkoutUrlFor(selectedPlot.price) : null;
+  // The pay step for the claim panel and the deed: the Stripe
+  // link that exists for this claim, with the amount that link
+  // charges (lib/checkout.js payStepFor keeps the two honest
+  // together). Null only when no link exists at all.
+  const payStep = selectedPlot ? payStepFor({ total, plotPrice: selectedPlot.price }) : null;
+  // The giveaway sign field's filter state, mirrored client side
+  // exactly as the builder mirrors it: the server enforces the
+  // same rules on the claim itself.
+  const signIssue = publishedTextIssue(draft.globalMessage);
   // The founding giveaway, as the claim panel reads it: open
   // means a claim here is a free founding home with no payment
   // step (the server enforces the cap against the real count);
@@ -832,6 +857,12 @@ export default function FeltvilleApp() {
   // the village on this plot. The deed shows it and the QR
   // encodes it.
   const plotLink = claim ? (claim.handle ? `${origin}/${claim.handle}` : `${origin}/p/${claim.plot.id}`) : "";
+  // The deed's pay step, for a saved claim on the paid path: the
+  // same Stripe link the panel offered, shown again here until
+  // the home is paid. Gift and giveaway claims owe nothing and
+  // never see it; the gate lives at the render, this is just the
+  // link and its true amount.
+  const deedPayStep = claim ? payStepFor({ total: claim.total, plotPrice: claim.plot.price }) : null;
   const claimBlockComplete = claim?.plot?.block
     ? PLOTS.filter((p) => p.block === claim.plot.block).every((p) => residentByPlot[p.id])
     : false;
@@ -923,6 +954,7 @@ export default function FeltvilleApp() {
           onChange={setDraft}
           onSendPhoto={() => sendToWorkshop(null)}
           photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
+          recoverRenderId={recoverRenderId}
         />
       </section>
 
@@ -1193,6 +1225,27 @@ export default function FeltvilleApp() {
                       : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
                   </p>
                 )}
+                {giveawayOpen ? (
+                  <label className="field">
+                    <span>Your sign. It comes with your free home: write it now, or later inside your home.</span>
+                    <input
+                      type="text"
+                      value={draft.globalMessage}
+                      onChange={(e) => setDraft({ ...draft, globalMessage: e.target.value })}
+                      placeholder="Be kind, it travels."
+                      maxLength={90}
+                      className={signIssue && !signIssue.mild ? "fieldWarn" : undefined}
+                    />
+                    <span className="charCount">
+                      {(draft.globalMessage || "").length} / 90
+                      {signIssue && !signIssue.mild
+                        ? ` · ${SIGN_PAINTER_COPY}`
+                        : signIssue
+                          ? " · one mild word there will be starred by the sign painter"
+                          : ""}
+                    </span>
+                  </label>
+                ) : null}
                 <label className="field">
                   <span>Your email. No password needed. It saves your claim and proves the home is yours.</span>
                   <input
@@ -1203,6 +1256,19 @@ export default function FeltvilleApp() {
                     maxLength={80}
                   />
                 </label>
+                {giveawayOpen || !payStep ? null : (
+                  <>
+                    <p className="placeholderNote">
+                      Two steps: pay at Stripe, then claim here. The pay button opens Stripe. Come back and press
+                      Claim this home, and your deed shows here.
+                    </p>
+                    <p>
+                      <a className="claimBtn payBtn" href={payStep.url} target="_blank" rel="noreferrer">
+                        Pay ${payStep.amount} at Stripe
+                      </a>
+                    </p>
+                  </>
+                )}
                 <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
                   {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
                 </button>
@@ -1210,15 +1276,7 @@ export default function FeltvilleApp() {
                 <p className="placeholderNote">
                   By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
                 </p>
-                {giveawayOpen ? null : selectedPlot.prestige && !checkoutUrl ? (
-                  <p className="placeholderNote">
-                    You cannot pay for a Prestige home yet, so this claim is just a preview. No money is taken. The
-                    normal home links below do work.
-                  </p>
-                ) : (
-                  <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>
-                )}
-                {giveawayOpen || !checkoutUrl ? null : <p className="placeholderNote">Checkout: {checkoutUrl}</p>}
+                {giveawayOpen ? null : <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>}
                 <button
                   type="button"
                   className="giftToggle"
@@ -1267,9 +1325,13 @@ export default function FeltvilleApp() {
             <div className={claim.plot.prestige ? "deed deedGold" : "deed"}>
               <p className="deedEyebrow">
                 {claim.persisted
-                  ? claim.plot.prestige
-                    ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. No payment taken`
-                    : "Feltville deed. Your claim is saved. No payment taken"
+                  ? claim.giveaway || claim.giftGiverName
+                    ? claim.plot.prestige
+                      ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. No payment taken`
+                      : "Feltville deed. Your claim is saved. No payment taken"
+                    : claim.plot.prestige
+                      ? `Feltville gold deed for ${claim.plot.prestige}. Your claim is saved. It is yours once the payment lands`
+                      : "Feltville deed. Your claim is saved. It is yours once the payment lands"
                   : claim.plot.prestige
                     ? `Feltville gold deed for ${claim.plot.prestige}. Preview claim. No payment taken`
                     : "Feltville deed. Preview claim. No payment taken"}
@@ -1279,6 +1341,18 @@ export default function FeltvilleApp() {
                   We could not save this claim, so this deed is just a preview. The home is not held for you. Add
                   your email above and claim again to save it.
                 </p>
+              ) : null}
+              {claim.persisted && !claim.giveaway && !claim.giftGiverName && deedPayStep ? (
+                <>
+                  <p className="placeholderNote">
+                    Still to pay: paying is its own step, at Stripe. The home is yours once the payment lands.
+                  </p>
+                  <p>
+                    <a className="claimBtn payBtn" href={deedPayStep.url} target="_blank" rel="noreferrer">
+                      Pay ${deedPayStep.amount} at Stripe
+                    </a>
+                  </p>
+                </>
               ) : null}
               <h3>{claim.resident.name}</h3>
               <p>
@@ -1300,7 +1374,7 @@ export default function FeltvilleApp() {
                 {claim.giveaway
                   ? claim.resident.hasSign
                     ? "With your sign"
-                    : "Home only"
+                    : "With your sign, ready to write inside your home"
                   : claim.resident.hasSign
                     ? "With your sign and dress up kit"
                     : "Home only"}
@@ -1503,7 +1577,7 @@ export default function FeltvilleApp() {
         </p>
         <p className="sectionLede">Pay once. No rent. No subscriptions.</p>
         <p className="sectionLede">
-          If your crew claims every home on one block, your block gets its own banner.
+          If your crew claims every home on one block, the Census names your block as fully claimed.
         </p>
         <p className="sectionLede">
           Prestige: ten named homes, one of one, from The Oasis in Barstow at $100 to The Castle on the Hill at

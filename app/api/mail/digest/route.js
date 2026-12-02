@@ -14,11 +14,18 @@
 // match RENDER_ADMIN_TOKEN, the same pattern as the renders
 // admin. When the token is not set, the route answers 503 and
 // the roundup stays unrun.
+//
+// Consents (lib/consents.js) bind the run: an owner whose
+// standing is opted_out is skipped whole, and every letter
+// that does go out carries its own one tap stop link plus a
+// List-Unsubscribe header built from the same address. The
+// summary answers the Gazette opt-in count beside the run's
+// own numbers.
 
 import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../../lib/db";
 import { listHandles } from "../../../../lib/handles";
-import { digestWindow, digestForOwner, digestMail } from "../../../../lib/mailTemplates";
+import { digestWindow, digestForOwner, digestMail, consentUrl } from "../../../../lib/mailTemplates";
 import {
   sendMail,
   getLastDigestRun,
@@ -27,6 +34,7 @@ import {
   listStitchesInWindow,
   listWavesInWindow,
 } from "../../../../lib/mail";
+import { listConsents, ensureConsentAsked, digestEligible, countOptIns } from "../../../../lib/consents";
 
 export const dynamic = "force-dynamic";
 
@@ -63,13 +71,21 @@ export async function POST(request) {
     const sinceIso = new Date(sinceMs).toISOString();
     const untilIso = new Date(untilMs).toISOString();
 
-    const [claims, stitches, waves, handleRows] = await Promise.all([
+    const [claims, stitches, waves, handleRows, consentRows] = await Promise.all([
       listClaimsForDigest(sql),
       listStitchesInWindow(sql, sinceIso, untilIso),
       listWavesInWindow(sql, sinceIso, untilIso),
       listHandles(sql).catch(() => []),
+      listConsents(sql).catch(() => []),
     ]);
     const handleByEmail = new Map(handleRows.map((h) => [h.email, h.handle]));
+    // Consent standings, read once for the whole run. The
+    // roundup is service mail about an owner's own home, so a
+    // missing row never blocks it; an opted_out row always
+    // does (lib/consents.js, digestEligible).
+    const consentByEmail = new Map(
+      consentRows.filter((c) => c.kind === "gazette").map((c) => [c.email, c])
+    );
 
     // Group the register by owner: the email is the resident,
     // and their earliest claim is the home their link lands on.
@@ -86,6 +102,12 @@ export async function POST(request) {
     let ownersMailed = 0;
     let skipped = 0;
     for (const owner of owners.values()) {
+      // An opt-out stops the roundup before any news is read:
+      // their standing is the whole decision.
+      if (!digestEligible(consentByEmail.get(owner.email) || null)) {
+        skipped++;
+        continue;
+      }
       const news = digestForOwner({
         ownerEmail: owner.email,
         plotIds: owner.plotIds,
@@ -98,14 +120,40 @@ export async function POST(request) {
         skipped++;
         continue;
       }
+      // Every roundup carries its own way out, so the owner's
+      // consent row is readied here when they have none yet
+      // (born 'asked', source 'roundup'; an existing row keeps
+      // its status untouched). The stop link and the
+      // List-Unsubscribe header carry the same address.
+      let unsubscribeUrl = null;
+      try {
+        const row =
+          consentByEmail.get(owner.email) ||
+          (await ensureConsentAsked(sql, { email: owner.email, kind: "gazette", source: "roundup" }));
+        if (row && row.token) unsubscribeUrl = consentUrl(row.token, "out");
+      } catch {
+        // A letter without its stop link does not go out at
+        // all: the way out is part of the letter, not a garnish.
+        skipped++;
+        continue;
+      }
+      if (!unsubscribeUrl) {
+        skipped++;
+        continue;
+      }
       const mail = digestMail({
         to: owner.email,
         name: owner.name,
         plotId: owner.firstPlotId,
         handle: handleByEmail.get(owner.email) || null,
         news: { ...news, homeCount: owner.plotIds.length },
+        unsubscribeUrl,
       });
-      const result = await sendMail({ kind: "digest", ...mail });
+      const result = await sendMail({
+        kind: "digest",
+        ...mail,
+        headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
+      });
       if (result.status === "sent") ownersMailed++;
       else skipped++;
     }
@@ -114,9 +162,15 @@ export async function POST(request) {
     // moves to this run's end, so the next run starts here.
     await recordDigestRun(sql, { windowStartIso: sinceIso, windowEndIso: untilIso, ownersMailed });
 
+    // The Gazette count rides along, so one trigger answers
+    // both questions: what the roundup did, and how many
+    // residents have said yes to the paper.
+    const gazetteOptIns = await countOptIns(sql, "gazette").catch(() => 0);
+
     return NextResponse.json({
       ownersMailed,
       skipped,
+      gazetteOptIns,
       windowStart: sinceIso,
       windowEnd: untilIso,
       dbConnected: true,

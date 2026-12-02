@@ -164,8 +164,9 @@ export async function POST(request) {
     const sql = getSql();
 
     let claimName = null;
+    let claimPlotId = null;
     if (claimId !== null) {
-      const claims = await sql`SELECT id, email, resident_name FROM claims WHERE id = ${claimId}`;
+      const claims = await sql`SELECT id, email, resident_name, plot_id FROM claims WHERE id = ${claimId}`;
       if (!claims.length) {
         return NextResponse.json({ error: "That claim does not exist in the register." }, { status: 400 });
       }
@@ -176,6 +177,7 @@ export async function POST(request) {
         );
       }
       claimName = claims[0].resident_name || null;
+      claimPlotId = claims[0].plot_id || null;
     }
 
     // Free preview caps (lib/renderCaps.js): a render with no
@@ -274,7 +276,14 @@ export async function POST(request) {
           RETURNING id
         `;
         if (moved.length) {
-          queueProofReadyMail({ to: email, name: claimName, fromStatus: "queued", source: "auto" });
+          queueProofReadyMail({
+            to: email,
+            name: claimName,
+            fromStatus: "queued",
+            source: "auto",
+            plotId: claimPlotId,
+            renderId,
+          });
         }
         console.log(`[renders] id=${renderId} gen_step=proof_ready`);
         status = "proof_ready";

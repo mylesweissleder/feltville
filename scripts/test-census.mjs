@@ -8,12 +8,14 @@
 
 import {
   PLOTS,
+  BLOCKS,
   RESIDENTS,
   RESIDENT_BY_PLOT,
   GLOBAL_MESSAGES,
   publishedTextIssue,
   normalizeHometownKey,
   founderByResidentId,
+  blockCounts,
 } from "../lib/village.js";
 
 let checks = 0;
@@ -141,6 +143,58 @@ eq("the cast is 40", RESIDENTS.length, 40);
     claim("claim-buyer", castTown, "2026-12-01T09:00:00Z"),
   ]);
   eq("a real buyer takes Founder over the cast", withBuyer.get("claim-buyer"), castTown);
+}
+
+// ---- Street counts for the Census: computed from the blocks
+// and whoever lives on them, never written by hand. Clover
+// Court's true count is 1 of 12 (the stranger pass caught the
+// Census announcing it as fully claimed). A street is fully
+// claimed only when real claims hold every home on it: a street
+// full of founding cast is lived on, not claimed.
+{
+  const counts = blockCounts(RESIDENT_BY_PLOT);
+  eq("one count row per block", counts.length, BLOCKS.length);
+
+  const clover = counts.find((s) => s.block.name === "Clover Court");
+  check("Clover Court is counted", Boolean(clover));
+  eq("Clover Court has 12 homes", clover.total, 12);
+  eq("Clover Court has 1 home lived on", clover.livedOn, 1);
+  eq("Clover Court has no real claims", clover.realClaimed, 0);
+  check("Clover Court is not fully claimed", !clover.fullyClaimed);
+  check("no seeded street is fully claimed", counts.every((s) => !s.fullyClaimed));
+  eq(
+    "lived on totals match the cast",
+    counts.reduce((n, s) => n + s.livedOn, 0),
+    RESIDENTS.length
+  );
+
+  const loop = BLOCKS.find((b) => b.name === "Maple Loop");
+  const byReal = {};
+  for (const id of loop.plotIds) byReal[id] = { seed: false, dbClaim: true };
+  const realRow = blockCounts(byReal).find((s) => s.block.name === "Maple Loop");
+  eq("a block of real claims counts them all", realRow.realClaimed, loop.plotIds.length);
+  check("a block of real claims is fully claimed", realRow.fullyClaimed);
+
+  const byCast = {};
+  for (const id of loop.plotIds) byCast[id] = { seed: true, dbClaim: false };
+  const castRow = blockCounts(byCast).find((s) => s.block.name === "Maple Loop");
+  eq("a cast block is fully lived on", castRow.livedOn, loop.plotIds.length);
+  eq("a cast block holds no real claims", castRow.realClaimed, 0);
+  check("a cast block is not fully claimed", !castRow.fullyClaimed);
+
+  const mixed = { ...byReal };
+  delete mixed[loop.plotIds[0]];
+  const mixedRow = blockCounts(mixed).find((s) => s.block.name === "Maple Loop");
+  check("one open home breaks fully claimed", !mixedRow.fullyClaimed);
+
+  check(
+    "an empty village counts zero everywhere",
+    blockCounts({}).every((s) => s.livedOn === 0 && s.realClaimed === 0 && !s.fullyClaimed)
+  );
+  check(
+    "a missing map counts zero everywhere",
+    blockCounts().every((s) => s.livedOn === 0 && s.realClaimed === 0 && !s.fullyClaimed)
+  );
 }
 
 console.log(`test-census: all ${checks} checks passed`);

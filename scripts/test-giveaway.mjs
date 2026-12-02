@@ -5,7 +5,7 @@
 // No test runner in this repo; this script is the runner. It exits
 // non zero on the first failed check and says what failed.
 
-import { PLOTS, PLOT_BY_ID } from "../lib/village.js";
+import { PLOTS, PLOT_BY_ID, cleanMessage, publishedTextIssue } from "../lib/village.js";
 import {
   GIVEAWAY_TOTAL,
   GIVEAWAY_OPEN_DATE,
@@ -218,6 +218,31 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
     giveawayStoredFields({ plot: PLOT_BY_ID["barstow-1"], claimedCount: 0 }).giveaway === true &&
       countsTowardGiveawayCap({ giveaway: false, tier_price: 1 }) === false
   );
+}
+
+// ---- The giveaway sign, captured in the claim panel: the
+// panel offers the field while the giveaway is open, and what
+// the claim writes is the typed sign passed through the same
+// cleaning and the same painter the rest of the village uses.
+// A clean sign is written as typed; one mild word is starred
+// and the sign still goes up; a hard trip (contact info, a
+// banned word) is refused by the painter, never written.
+{
+  const sign = "Be kind, it travels.";
+  eq("a clean giveaway sign passes the painter", publishedTextIssue(sign), null);
+  eq("a clean giveaway sign is written as typed", cleanMessage(sign), sign);
+
+  const mild = publishedTextIssue("damn good neighbours");
+  check("one mild word is only borderline", Boolean(mild) && mild.mild === true);
+  eq("a mild sign is starred and still written", cleanMessage("damn good neighbours"), "*** good neighbours");
+
+  const contact = publishedTextIssue("call me at 555-123-4567");
+  check("contact info on a sign is a hard trip", Boolean(contact) && contact.mild === false);
+  const hard = publishedTextIssue("this sign is shit");
+  check("a banned word on a sign is a hard trip", Boolean(hard) && hard.mild === false);
+
+  eq("an empty sign writes no sign", cleanMessage(""), "");
+  eq("a blank sign writes no sign", cleanMessage("   "), "");
 }
 
 console.log(`test-giveaway: all ${checks} checks passed`);

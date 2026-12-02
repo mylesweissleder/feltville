@@ -10,7 +10,7 @@ import { useState } from "react";
 // render before anything changes. Approve moves the puppet in. Ask
 // for one change re-runs the making with the same spec.
 
-export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChanged }) {
+export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChanged, emailLabel }) {
   const [email, setEmail] = useState(emailHint);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -70,7 +70,7 @@ export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChang
         <img src={proofUrl} alt="Your puppet proof" className="proofImg" />
       ) : null}
       <label className="field">
-        <span>The email you claimed with. It is how we know this proof is yours.</span>
+        <span>{emailLabel || "The email you claimed with. It is how we know this proof is yours."}</span>
         <input
           type="email"
           value={email}

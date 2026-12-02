@@ -1,7 +1,9 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY, BASIC_LINK_LIMIT, MAX_LINKS } from "../lib/village";
 import Puppet from "./Puppet";
+import ProofPanel from "./ProofPanel";
 
 // Preview gating, client side for now and structured so a server can
 // enforce the same rules later against the resident record:
@@ -82,7 +84,123 @@ function capturePhotoData(file, done) {
   }
 }
 
-export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
+// A preview render's proof, shown right in the workshop box
+// where it was made. A puppet made before claiming has no home
+// card yet, so the builder is where its proof lives: this fetches
+// the render by its id and the email that owns it (the renders
+// route checks the two against each other, the same credential
+// as everywhere in Feltville), and the proof panel below it
+// carries the approve and one change controls, usable before any
+// claim exists. It serves two arrivals: a puppet made in this
+// visit, whose id rides in on photoSend, and a returning visitor
+// whose proof ready letter linked here with the render id in the
+// page address.
+function WorkshopProof({ renderId, email }) {
+  const [mail, setMail] = useState(email || "");
+  const [render, setRender] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const triedFor = useRef("");
+
+  const fetchProof = useCallback(
+    async (addr) => {
+      const em = (addr || "").trim().toLowerCase();
+      if (!renderId || !em) return;
+      triedFor.current = em;
+      setBusy(true);
+      setError("");
+      try {
+        const res = await fetch(`/api/renders?id=${renderId}&email=${encodeURIComponent(em)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setRender(null);
+          setError(data?.error || "That proof could not be found. Check the email and try again.");
+          return;
+        }
+        setRender(data.render || null);
+      } catch {
+        setRender(null);
+        setError("That proof could not be found. Try again in a moment.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [renderId]
+  );
+
+  // The email from the builder is the one the puppet was made
+  // under: fetch as soon as it is known, and keep the field below
+  // in step with it.
+  useEffect(() => {
+    if (email) setMail(email);
+    const em = (email || "").trim().toLowerCase();
+    if (em && triedFor.current !== em) fetchProof(em);
+  }, [email, renderId, fetchProof]);
+
+  if (render && render.status === "proof_ready") {
+    return (
+      <div>
+        <p className="renderStatusNote">
+          Here is your proof. If it feels like you, claim your home and it moves in with you.
+        </p>
+        <ProofPanel
+          renderId={renderId}
+          proofUrl={render.result_data || render.result_url || ""}
+          emailHint={mail}
+          emailLabel="The email you used for this puppet. It is how we know this proof is yours."
+          onChanged={() => fetchProof(mail)}
+        />
+      </div>
+    );
+  }
+  if (render && render.status === "approved") {
+    return (
+      <p className="renderStatusNote">
+        You approved this proof. Claim your home and it moves in with you.
+      </p>
+    );
+  }
+  if (render && render.status === "live") {
+    return <p className="renderStatusNote">This puppet is finished and live.</p>;
+  }
+  if (render) {
+    return (
+      <div>
+        <p className="renderStatusNote">
+          Your puppet is in the workshop. You approve the proof before your puppet moves in, and we email you
+          when it is ready.
+        </p>
+        <button type="button" className="rerollBtn" onClick={() => fetchProof(mail)} disabled={busy || !mail.trim()}>
+          {busy ? "Checking..." : "Check for your proof"}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <p className="gateNote">
+        You have a proof waiting from the workshop. It waits right here, not on a home card: you do not have one
+        yet.
+      </p>
+      <label className="field">
+        <span>The email you used for your puppet. It is how we find your proof.</span>
+        <input
+          type="email"
+          value={mail}
+          onChange={(e) => setMail(e.target.value)}
+          placeholder="you@example.com"
+          maxLength={80}
+        />
+      </label>
+      <button type="button" className="claimBtn" onClick={() => fetchProof(mail)} disabled={busy || !mail.trim()}>
+        {busy ? "Looking..." : "Find my proof"}
+      </button>
+      {error ? <p className="gateNote">{error}</p> : null}
+    </div>
+  );
+}
+
+export default function Builder({ draft, onChange, onSendPhoto, photoSend, recoverRenderId }) {
   const set = (patch) => onChange({ ...draft, ...patch });
   const echo = zoneById(echoZoneFor(draft.hometown));
   // Published text filter, mirrored client side so a field is
@@ -100,6 +218,11 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
   };
 
   const emailKey = (draft.email || "").trim().toLowerCase();
+  // The preview render this visitor can be shown a proof for:
+  // one made in this visit (its id rides in on photoSend), or one
+  // a proof ready letter pointed back at, its id carried in the
+  // page address and handed down by the app.
+  const activeRenderId = photoSend?.renderId || recoverRenderId || null;
   const previewSpentHere = !!emailKey && draft.previewEmail === emailKey;
   const canPuppetize = draft.usePhoto && !!draft.photoUrl && !!emailKey && !previewSpentHere && !draft.puppetized;
   const doPuppetize = () => {
@@ -212,16 +335,16 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
         {draft.usePhoto && draft.photoUrl ? (
           <div className="previewBox">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={draft.photoUrl} alt="Your photo with a felt treatment, preview only" className="photoPreview" />
+            <img src={draft.photoUrl} alt="Your photo with a felt tint, preview only" className="photoPreview" />
             <div>
               <p className="previewCaption">
-                Your photo in felt, just a preview. Your real puppet is made from this photo once, when you claim
-                your home. It looks like you, in felt: your glasses, your beard, your big hair. Never a copy of
-                your skin.
+                Your photo, with a felt tint. This is a preview, not your puppet. Your real puppet is made in the
+                workshop below, with the Make my puppet button.
               </p>
               {draft.puppetized ? (
                 <p className="gateNote">
-                  Preview made for {draft.previewEmail}. Your finished puppet comes with your claim.
+                  That was your free look, made for {draft.previewEmail}. Make the real puppet in the workshop
+                  below, or claim a home and it is made with your claim.
                 </p>
               ) : previewSpentHere ? (
                 <p className="gateNote">This email has used its free preview. Your full puppet comes with your claim.</p>
@@ -250,7 +373,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
           One free preview per email. Your first two tries are free. More tries come with Make yourself at home ($5).
           Nothing to download, and no share card, until you claim a home. A puppet needs somewhere to live first.
         </p>
-        {onSendPhoto && draft.photoUrl ? (
+        {onSendPhoto && (draft.photoUrl || activeRenderId) ? (
           <div className="workshopBox">
             <p className="workshopTitle">The puppet workshop</p>
             <p className="gateNote">
@@ -258,29 +381,28 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
               glasses, your beard, your hair. It takes about half a minute. Your proof shows up here, and we
               email you when it is ready. Nothing moves in until you say it feels like you.
             </p>
-            {photoSend?.state === "queued" ? (
-              <p className="renderStatusNote">
-                Your puppet is being made. You approve the proof before your puppet moves in.
-              </p>
-            ) : photoSend?.state === "proof_ready" ? (
-              <p className="renderStatusNote">
-                Your proof is ready. Find it on your home card and approve it there, or ask for one change.
-              </p>
+            {photoSend?.state === "sending" ? (
+              <>
+                <button type="button" className="claimBtn" disabled>
+                  Making your puppet...
+                </button>
+                <p className="renderStatusNote">
+                  The workshop is making your puppet. This takes about half a minute.
+                </p>
+              </>
+            ) : activeRenderId ? (
+              <WorkshopProof renderId={activeRenderId} email={draft.email} />
             ) : (
               <>
                 <button
                   type="button"
                   className="claimBtn"
                   onClick={onSendPhoto}
-                  disabled={photoSend?.state === "sending" || !draft.photoData || !emailKey}
+                  disabled={!draft.photoData || !emailKey}
                 >
-                  {photoSend?.state === "sending" ? "Making your puppet..." : "Make my puppet"}
+                  Make my puppet
                 </button>
-                {photoSend?.state === "sending" ? (
-                  <p className="renderStatusNote">
-                    The workshop is making your puppet. This takes about half a minute.
-                  </p>
-                ) : !draft.photoData ? (
+                {!draft.photoData ? (
                   <p className="gateNote">Your photo is still being prepared for the workshop. One moment.</p>
                 ) : !emailKey ? (
                   <p className="gateNote">Add your email above. We email you when your proof is ready.</p>
