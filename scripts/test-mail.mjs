@@ -34,6 +34,8 @@ import {
   digestMail,
   giveawayOpenMail,
   crewFailureAlertMail,
+  partyAnnouncementMail,
+  mailDateLabel,
 } from "../lib/mailTemplates.js";
 import { giveawayAlertDue, giveawayAlertStanding } from "../lib/consents.js";
 
@@ -145,6 +147,63 @@ function collect(mail) {
   );
   includes("a basic claim links by plot page", basic.text, `https://feltville.com/p/${plot.id}`);
   includes("a basic claim still gets three steps", basic.text, "Meet the street.");
+}
+
+// ---- Second homes: the handle lives at the main home, so
+// a second home's welcome points at its own plot page and
+// names it a second home. A main home's welcome, one of
+// several claims or the only one, keeps the handle link.
+{
+  const plot2 = PLOTS[1];
+  const plot2Address = `${plot2.number} ${plot2.street}`;
+
+  const main = collect(
+    welcomeMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      kind: "paid",
+      nameLevel: true,
+      secondHome: false,
+    })
+  );
+  includes("a main home's welcome keeps the handle link", main.text, "Visit your home: https://feltville.com/maya");
+  excludes("a main home's welcome has no second home wording", main.text, "second home");
+
+  const second = collect(
+    welcomeMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot2.id,
+      handle: "maya",
+      kind: "paid",
+      nameLevel: true,
+      secondHome: true,
+    })
+  );
+  includes("a second home's welcome names the new address", second.text, plot2Address);
+  includes(
+    "a second home's welcome calls it a second home",
+    second.text,
+    `This is your second home, at ${plot2Address}, Feltville.`
+  );
+  excludes("a second home's welcome drops the you live at line", second.text, "You live at");
+  includes(
+    "a second home's page is its own",
+    second.text,
+    "Your second home has a page of its own. It holds your puppet, your sign, and your links. Neighbors can wave and leave a stitch when they visit. It is this home's permanent link. It never moves. Put it in your bio:"
+  );
+  excludes("a second home's welcome never calls it the home page", second.text, "Your home page holds");
+  includes("a second home's bio link is its plot page", second.text, `https://feltville.com/p/${plot2.id}`);
+  includes(
+    "a second home's visit button lands on its plot page",
+    second.text,
+    `Visit your home: https://feltville.com/p/${plot2.id}`
+  );
+  includes("a second home's html twin carries the plot link", second.html, `href="https://feltville.com/p/${plot2.id}"`);
+  excludes("the handle link is never this home's address", second.text, "https://feltville.com/maya");
+  excludes("the handle link stays out of the html twin too", second.html, 'href="https://feltville.com/maya"');
 }
 
 // ---- The gift and giveaway wordings.
@@ -560,6 +619,23 @@ function collect(mail) {
     })
   );
   excludes("no token, no stop link is printed", noOut.text, "Stop the village roundup");
+
+  // Block party lines ride the roundup when the digest run
+  // hands them over, under their own head; without them the
+  // letter is exactly what it was before parties existed.
+  const withParty = collect(
+    digestMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      news: { stitchCount: 1, waveCount: 0, homeCount: 1, stitches: [] },
+      unsubscribeUrl: outUrl,
+      partyLines: ["Maple Loop held the first block party in Feltville."],
+    })
+  );
+  includes("the roundup names its street news", withParty.text, "News from the streets:");
+  includes("the roundup carries the party line", withParty.text, "Maple Loop held the first block party in Feltville.");
+  excludes("no party lines, no street news block", noOut.text, "News from the streets:");
 }
 
 // ---- The giveaway open letter: the one email the doorbell
@@ -702,6 +778,63 @@ function collect(mail) {
     includes("a later button is a stitched outline", digest.html, "border: 2px dashed #B4552D; background-color: #FFFDF6");
     includes("the stop line is a small quiet link", digest.html, "font-size: 13px; color: #6F6455");
   }
+}
+
+// ---- The block party announcement: the letter that tells a
+// street its block filled up. It states the street, the week,
+// that the portrait is the prize and free, the day the
+// portrait will be made, and the one tap that leaves a
+// resident out of the portrait only.
+{
+  eq("a letter date reads like a letter", mailDateLabel(Date.UTC(2026, 11, 7)), "Monday, December 7");
+  eq("a letter date takes a Date too", mailDateLabel(new Date(Date.UTC(2026, 11, 14))), "Monday, December 14");
+  eq("a bad date reads as nothing", mailDateLabel("not a date"), "");
+
+  const optOutUrl = "https://feltville.com/api/parties/opt-out?t=" + "p".repeat(32);
+  const wallUrl = "https://feltville.com/party?block=suburbs-maple-loop";
+  const mail = collect(
+    partyAnnouncementMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      street: "Maple Loop",
+      startsOn: new Date(Date.UTC(2026, 11, 7)),
+      endsOn: new Date(Date.UTC(2026, 11, 14)),
+      portraitOn: new Date(Date.UTC(2026, 11, 10)),
+      optOutUrl,
+      wallUrl,
+    })
+  );
+  eq("the party letter goes to the resident", mail.to, "maya@example.com");
+  eq("the party subject is plain", mail.subject, "Your street is having a block party");
+  includes("the greeting uses the resident's name", mail.text, "Hi Maya Chen,");
+  includes("the letter says the street filled up", mail.text, "Your street filled up.");
+  includes("the letter names the street", mail.text, "Maple Loop is having a block party.");
+  includes("the letter states the week", mail.text, "from Monday, December 7 to Monday, December 14");
+  includes("the wall call to action is plain", mail.text, `Visit the party wall: ${wallUrl}`);
+  includes("the portrait is the prize", mail.text, "The prize is a portrait of every puppet on the street");
+  includes("the portrait is free", mail.text, "It is free.");
+  includes("the portrait date is stated up front", mail.text, "The portrait will be made on Thursday, December 10");
+  includes("the resident is in by default", mail.text, "you are in it");
+  includes("the opt out tap is plain", mail.text, `Keep me out of the portrait: ${optOutUrl}`);
+  includes("the opt out is portrait only", mail.text, "That tap is about the portrait only.");
+  includes("the party stays theirs either way", mail.text, "The party, the wall, and your home are yours either way.");
+  includes("the html twin carries the opt out", mail.html, "Keep me out of the portrait");
+  excludes("the party subject is not the locked hero", mail.subject, "The internet lost its neighborhoods");
+  excludes("the party letter never says gated", mail.text, "gated");
+  excludes("the party letter never says exclusive", mail.text, "exclusive");
+
+  const bare = collect(
+    partyAnnouncementMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      street: "Maple Loop",
+      startsOn: new Date(Date.UTC(2026, 11, 7)),
+      endsOn: new Date(Date.UTC(2026, 11, 14)),
+      portraitOn: new Date(Date.UTC(2026, 11, 10)),
+    })
+  );
+  excludes("no opt out url, no opt out tap is printed", bare.text, "Keep me out of the portrait");
+  excludes("no wall url, no wall tap is printed", bare.text, "Visit the party wall");
 }
 
 // ---- The scan: no em dash, in any subject, body, or HTML

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ZONES, zoneById, mulberry32 } from "../lib/village";
+import { ZONES, BLOCKS, zoneById, mulberry32 } from "../lib/village";
 import { FACES } from "../lib/facesData";
 import { assignFaces } from "../lib/faces";
 
@@ -141,6 +141,102 @@ function streetPath(group) {
     ]);
   }
   return pts.length >= 2 ? smoothOpen(pts) : "";
+}
+
+// A block's street points, binned the way streetPath bins
+// them, returned as points: the party bunting hangs along
+// the same gentle line the street itself is drawn on.
+function blockStreetPoints(group) {
+  if (group.length < 2) return [];
+  const xs = group.map((p) => p.x);
+  const ys = group.map((p) => p.y);
+  const vertical = Math.max(...ys) - Math.min(...ys) >= Math.max(...xs) - Math.min(...xs);
+  const sorted = [...group].sort((a, b) => (vertical ? a.y - b.y : a.x - b.x));
+  const binCount = Math.min(5, Math.max(2, Math.floor(sorted.length / 3)));
+  const pts = [];
+  for (let b = 0; b < binCount; b++) {
+    const slice = sorted.slice(
+      Math.floor((b * sorted.length) / binCount),
+      Math.floor(((b + 1) * sorted.length) / binCount)
+    );
+    if (!slice.length) continue;
+    pts.push([
+      Math.round(slice.reduce((s, p) => s + p.x, 0) / slice.length),
+      Math.round(slice.reduce((s, p) => s + p.y, 0) / slice.length),
+    ]);
+  }
+  return pts;
+}
+
+// The party dressing: bunting strung over one street and one
+// small party sign for the whole block. Felt flag colors, the
+// village palette's bright end. The sign is one sign per
+// block, never one per home, so the sign crowding rules the
+// resident boards live under are untouched. It hangs only
+// while the party is live (the caller passes live parties
+// only) and only at street zoom, where a street reads as a
+// street. Tapping the sign goes to the party page and its wall.
+const PARTY_FLAG_COLORS = ["#b4552d", "#d9a441", "#7d9b76", "#5b8e99", "#a2678a"];
+
+function PartyDressing({ party, pts }) {
+  if (!pts || pts.length < 2) return null;
+  // The bunting line rides above the street, sagging a
+  // little between its anchor points the way strung felt does.
+  const line = [];
+  pts.forEach(([x, y], i) => {
+    line.push([x, y - 17]);
+    if (i < pts.length - 1) {
+      const [nx, ny] = pts[i + 1];
+      line.push([(x + nx) / 2, (y + ny) / 2 - 10]);
+    }
+  });
+  const flags = [];
+  for (let i = 0; i < line.length - 1; i++) {
+    const [x1, y1] = line[i];
+    const [x2, y2] = line[i + 1];
+    for (const t of [0.3, 0.62]) {
+      flags.push({
+        x: x1 + (x2 - x1) * t,
+        y: y1 + (y2 - y1) * t,
+        color: PARTY_FLAG_COLORS[flags.length % PARTY_FLAG_COLORS.length],
+      });
+    }
+  }
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const topY = Math.min(...pts.map((p) => p[1]));
+  const signW = Math.max(86, party.street.length * 7.4 + 22);
+  const signX = Math.max(48, Math.min(1152 - signW, cx - signW / 2));
+  const signY = Math.max(16, topY - 66);
+  return (
+    <g className="partyDressing" aria-hidden="false">
+      <path d={smoothOpen(line)} fill="none" stroke="#8a6b45" strokeWidth="1.4" strokeLinecap="round" />
+      {flags.map((f, i) => (
+        <path
+          key={i}
+          d={`M ${f.x - 4.4} ${f.y} L ${f.x + 4.4} ${f.y} L ${f.x} ${f.y + 8.5} Z`}
+          fill={f.color}
+          stroke="#2e2620"
+          strokeOpacity="0.25"
+          strokeWidth="0.6"
+        />
+      ))}
+      <a href={`/party?block=${encodeURIComponent(party.blockId)}`} aria-label={`Block party on ${party.street}. Visit the party wall.`}>
+        <g transform={`translate(${signX + signW / 2} ${signY})`} style={{ cursor: "pointer" }}>
+          <line x1={-signW / 2 + 12} y1="24" x2={-signW / 2 + 12} y2="34" stroke="#8a6b45" strokeWidth="2.4" />
+          <line x1={signW / 2 - 12} y1="24" x2={signW / 2 - 12} y2="34" stroke="#8a6b45" strokeWidth="2.4" />
+          <rect x={-signW / 2} y="0" width={signW} height="26" rx="5" fill="#fffdf4" stroke="#b4552d" strokeWidth="1.6" />
+          <rect x={-signW / 2 + 3} y="3" width={signW - 6} height="20" rx="3.5" fill="none" stroke="#b4552d" strokeWidth="0.8" strokeDasharray="3 2.4" opacity="0.65" />
+          <text textAnchor="middle" y="12" fontSize="9.5" fontWeight="800" fill="#b4552d" letterSpacing="0.4">
+            BLOCK PARTY!
+          </text>
+          <text textAnchor="middle" y="21.5" fontSize="8" fontWeight="700" fill="#4a4234">
+            {party.street}
+          </text>
+          <title>{`Block party on ${party.street} this week. Tap for the party wall.`}</title>
+        </g>
+      </a>
+    </g>
+  );
 }
 
 // The main road: one route through the whole village. Barstow in the
@@ -620,7 +716,7 @@ function FaceMarker({ src, ring, ringWidth = 1.4 }) {
   );
 }
 
-export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, focusPlot = null, holdByPlot = {}, giftByPlot = {} }) {
+export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, focusPlot = null, holdByPlot = {}, giftByPlot = {}, partyByBlock = {} }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const [hoverPlotId, setHoverPlotId] = useState(null);
   const drag = useRef(null);
@@ -649,6 +745,22 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     [plots, residentByPlot, selectedPlotId, nearPlotId, hoverPlotId, anchorX, anchorY, vpX0, vpY0, vpX1, vpY1]
   );
   const prestigeLabels = useMemo(() => placePrestigeLabels(plots), [plots]);
+  // Party dressing geometry: for each block with a live
+  // party, the binned street points its bunting hangs along.
+  // Ended parties dress nothing: the week is over and the
+  // street goes back to being a street, lazily, by the phase
+  // the register already computed.
+  const partyDressing = useMemo(() => {
+    const out = [];
+    for (const block of BLOCKS) {
+      const party = partyByBlock[block.id];
+      if (!party || party.phase !== "live") continue;
+      const group = plots.filter((p) => block.plotIds.includes(p.id));
+      const pts = blockStreetPoints(group);
+      if (pts.length >= 2) out.push({ party, pts });
+    }
+    return out;
+  }, [plots, partyByBlock]);
   const faceByResident = useMemo(() => {
     const plotById = Object.fromEntries(plots.map((p) => [p.id, p]));
     const residents = plots.map((p) => residentByPlot[p.id]).filter(Boolean);
@@ -1252,6 +1364,15 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
               </g>
             );
           })}
+
+          {/* Block party dressing: bunting and one party sign
+              per celebrating street, street zoom only, drawn
+              over the faces so the street reads dressed. It
+              takes its week from the party register: when the
+              phase turns ended, this renders nothing. */}
+          {streetZoom
+            ? partyDressing.map(({ party, pts }) => <PartyDressing key={party.id} party={party} pts={pts} />)
+            : null}
 
           {/* Prestige names: placed to never collide at wide zoom. */}
           {plots.map((plot) => {

@@ -13,8 +13,12 @@ import CrewShotPanel from "./CrewShot";
 // first real claimant from any town is that town's Founder in
 // Feltville; the title is computed over real claims only (see
 // founderByResidentId in lib/village.js) and the cast never
-// carries it. Every row, cast or joined, opens that resident's
-// card through onOpenResident, the same card the map opens. The
+// carries it. A person with more than one home has a row per
+// home: the main home's row wears their @handle badge, and a
+// second home's row is badged Second home instead (the handle
+// lands on the main home, lib/mainHome.js). Every row, cast or
+// joined, opens that resident's card through onOpenResident,
+// the same card the map opens. The
 // list starts short (PREVIEW_COUNT rows) so the page does not
 // scroll forever; a button opens the full list. Each row wears
 // the resident's felt face, the same one the map gives them.
@@ -83,7 +87,8 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
               <div className="directoryText">
                 <div className="directoryName">
                   {r.name}
-                  {r.handle ? <span className="handleBadge">@{r.handle}</span> : null}
+                  {r.handle && r.isMain !== false ? <span className="handleBadge">@{r.handle}</span> : null}
+                  {r.dbClaim && r.isMain === false ? <span className="secondHomeBadge">Second home</span> : null}
                   {founderOf ? <span className="founderBadge">Founder, {founderOf}</span> : null}
                   {r.seed ? <span className="castBadge">Founding cast</span> : null}
                   {hasLinks ? <span className="linksBadge">Links on their home</span> : null}

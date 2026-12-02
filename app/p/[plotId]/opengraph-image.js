@@ -252,6 +252,19 @@ export default async function PlotOgImage({ params }) {
                 {`${firstName(resident.name)} holds ${plot.prestige}, one of one.`}
               </div>
             ) : null}
+            {resident && resident.secondHome ? (
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: 27,
+                  fontWeight: 700,
+                  color: ACCENT,
+                  marginTop: 20,
+                }}
+              >
+                {`A second home of ${firstName(resident.name)}.`}
+              </div>
+            ) : null}
           </div>
         </div>
 

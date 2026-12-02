@@ -324,7 +324,7 @@ export default function StitchesPanel({
           ) : null}
           {myResident && emailHint ? null : (
             <label className="field">
-              <span>Email, never shown. It is how we count one stitch a day, so one voice cannot fill the fence.</span>
+              <span>Email, never shown. No account, no password. Your email is just how we know it is you. It is how we count one stitch a day, so one voice cannot fill the fence.</span>
               <input
                 type="email"
                 value={email}

@@ -18,6 +18,7 @@ import CrewShotPanel from "./CrewShot";
 import ResidentCard from "./ResidentCard";
 import HoldPanel from "./HoldPanel";
 import HandlePicker from "./HandlePicker";
+import MainHomePanel from "./MainHomePanel";
 
 const DEFAULT_DRAFT = {
   name: "",
@@ -60,6 +61,12 @@ function claimToResident(c) {
     proofUrl: c.proof_url || "",
     name: c.resident_name || "A New Neighbor",
     handle: c.handle || null,
+    // Second homes (lib/mainHome.js), resolved server side
+    // where the claim email is known: is this the person's
+    // main home, which plot is, and how many homes they hold.
+    isMain: c.is_main !== false,
+    mainPlotId: c.main_plot_id || c.plot_id,
+    homeCount: typeof c.home_count === "number" ? c.home_count : 1,
     tierPrice: typeof c.tier_price === "number" ? c.tier_price : null,
     hometown: c.hometown || "Somewhere",
     country: c.country || "",
@@ -147,7 +154,7 @@ function SocietyCountMeIn({ emailDefault = "" }) {
   return (
     <div>
       <label className="field">
-        <span>Your email, for the list. Nothing else is taken.</span>
+        <span>Your email, for the list. No account, no password. Your email is just how we know it is you. Nothing else is taken.</span>
         <input
           type="email"
           value={email}
@@ -219,6 +226,7 @@ export default function FeltvilleApp() {
   // email or a token), the gift this visitor arrived with, and the
   // give this plot panel state.
   const [gifts, setGifts] = useState([]);
+  const [parties, setParties] = useState([]);
   const [giftArrival, setGiftArrival] = useState(null);
   const [giftNotice, setGiftNotice] = useState("");
   const [giftMode, setGiftMode] = useState(false);
@@ -327,6 +335,27 @@ export default function FeltvilleApp() {
   useEffect(() => {
     loadGifts();
   }, [loadGifts]);
+
+  // Block parties from the register, public shape only. The
+  // read is also the trigger: the parties route runs the lazy
+  // sweep that schedules a party when a block fills, so a
+  // claim that completes a street is followed by this read
+  // and the party appears. Any failure leaves the village
+  // standing with no parties shown.
+  const loadParties = useCallback(async () => {
+    try {
+      const res = await fetch("/api/parties");
+      if (!res.ok) return;
+      const data = await res.json();
+      setParties(Array.isArray(data?.parties) ? data.parties : []);
+    } catch {
+      // No parties list is a fine village too.
+    }
+  }, []);
+
+  useEffect(() => {
+    loadParties();
+  }, [loadParties]);
 
   // The founding giveaway's public state. Any failure leaves the
   // village standing with no giveaway shown: the section hides and
@@ -542,6 +571,30 @@ export default function FeltvilleApp() {
     }
     return out;
   }, [gifts]);
+  // Parties by block, latest per block: the map's dressing,
+  // the Census lines, and the home cards all read from this.
+  const partyByBlock = useMemo(() => {
+    const out = {};
+    for (const p of parties) {
+      if (p && p.blockId) out[p.blockId] = p;
+    }
+    return out;
+  }, [parties]);
+  // The selected home's own party, and the nearest party on a
+  // neighboring street (same part of town, another block):
+  // the two lines a home card can carry during a party week.
+  const selectedParty = selectedPlot ? partyByBlock[BLOCK_BY_PLOT[selectedPlot.id]] || null : null;
+  const selectedNearbyParty = useMemo(() => {
+    if (!selectedPlot || selectedParty) return null;
+    const ownBlock = BLOCK_BY_ID[BLOCK_BY_PLOT[selectedPlot.id]];
+    if (!ownBlock) return null;
+    for (const p of parties) {
+      if (!p || p.phase !== "live" || p.blockId === ownBlock.id) continue;
+      const other = BLOCK_BY_ID[p.blockId];
+      if (other && other.zoneId === ownBlock.zoneId) return p;
+    }
+    return null;
+  }, [selectedPlot, selectedParty, parties]);
   // Real claims per block: saved register claims only. The seeded
   // founding cast never counts toward starting a hold.
   const blockClaimCounts = useMemo(() => {
@@ -798,6 +851,13 @@ export default function FeltvilleApp() {
             savedHandle = data.claim.handle;
             resident.handle = savedHandle;
           }
+          // Where this home stands among the person's homes
+          // (lib/mainHome.js): a first live claim is their main
+          // home; a later one is a second home, and the deed
+          // says which this is.
+          if (typeof data?.claim?.is_main === "boolean") resident.isMain = data.claim.is_main;
+          if (data?.claim?.main_plot_id) resident.mainPlotId = data.claim.main_plot_id;
+          if (typeof data?.claim?.home_count === "number") resident.homeCount = data.claim.home_count;
           if (data?.claim?.payment_status) {
             savedPaymentStatus = data.claim.payment_status;
           }
@@ -835,6 +895,9 @@ export default function FeltvilleApp() {
       fullTier: isGiftClaim ? true : levelFull,
       claimId: savedClaimId,
       handle: savedHandle,
+      isMain: resident.isMain !== false,
+      mainPlotId: resident.mainPlotId || plot.id,
+      homeCount: resident.homeCount || 1,
       paymentStatus: savedPaymentStatus,
       giftGiverName: isGiftClaim ? giftArrival.giverName : null,
       giveaway: savedGiveaway || (isGiveawayClaim && !persisted),
@@ -843,6 +906,14 @@ export default function FeltvilleApp() {
     // A claim can fill a held block (which releases its hold) or be
     // the claim that makes a block ready to hold. Refresh either way.
     if (persisted) loadHolds();
+    // A saved claim also refreshes the register's residents, so
+    // every home of a returning resident reads its main home and
+    // home count as they now stand (lib/mainHome.js).
+    if (persisted) loadClaims();
+    // A saved claim can also fill a block, and filling a block
+    // starts its party: the parties read runs the sweep that
+    // schedules it, so the dressing and the Census line land.
+    if (persisted) loadParties();
     // A saved giveaway claim moves the public count.
     if (persisted && savedGiveaway) loadGiveaway();
     // A saved gift claim completes the gift: the banner and the map
@@ -1097,7 +1168,7 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <strong>Crew Shot</strong>
-            <span>Get your people in one picture. $10, once.</span>
+            <span>Get your people in one picture.</span>
           </li>
           <li>
             <strong>Prestige</strong>
@@ -1162,6 +1233,7 @@ export default function FeltvilleApp() {
           nearPlotId={nearPlotId}
           holdByPlot={holdByPlotId}
           giftByPlot={giftByPlotId}
+          partyByBlock={partyByBlock}
           focusPlot={focusPlot}
           onSelectPlot={(p) => {
             setSelectedPlot(p);
@@ -1202,7 +1274,7 @@ export default function FeltvilleApp() {
                   and your puppet from your photo.
                 </p>
                 <label className="field">
-                  <span>Your email. No password needed. It saves your claim and proves the home is yours.</span>
+                  <span>Your email. No account, no password. Your email is just how we know it is you. It saves your claim and proves the home is yours.</span>
                   <input
                     type="email"
                     value={draft.email}
@@ -1275,7 +1347,7 @@ export default function FeltvilleApp() {
                       />
                     </label>
                     <label className="field">
-                      <span>Your email. No password needed. It proves the gift is yours.</span>
+                      <span>Your email. No account, no password. Your email is just how we know it is you. It proves the gift is yours.</span>
                       <input
                         type="email"
                         value={giftEmail}
@@ -1353,7 +1425,7 @@ export default function FeltvilleApp() {
                   </label>
                 ) : null}
                 <label className="field">
-                  <span>Your email. No password needed. It saves your claim and proves the home is yours.</span>
+                  <span>Your email. No account, no password. Your email is just how we know it is you. It saves your claim and proves the home is yours.</span>
                   <input
                     type="email"
                     value={draft.email}
@@ -1416,6 +1488,8 @@ export default function FeltvilleApp() {
             onDressUpSaved={(puppet) => setDraft((d) => ({ ...d, ...puppet }))}
             block={BLOCK_BY_ID[BLOCK_BY_PLOT[selectedPlot.id]] || null}
             hold={holdByBlock[BLOCK_BY_PLOT[selectedPlot.id]] || null}
+            party={selectedParty}
+            nearbyParty={selectedNearbyParty}
             blockClaimCount={blockClaimCounts[BLOCK_BY_PLOT[selectedPlot.id]] || 0}
             holdToken={tokenForBlock(BLOCK_BY_PLOT[selectedPlot.id])}
             onHoldChanged={(h) => {
@@ -1492,6 +1566,17 @@ export default function FeltvilleApp() {
                     ? "With your sign and dress up kit"
                     : "Home only"}
               </p>
+              {claim.persisted && claim.homeCount > 1 ? (
+                <MainHomePanel
+                  plotId={claim.plot.id}
+                  email={draft.email}
+                  isMain={claim.isMain}
+                  onChanged={() => {
+                    setClaim((c) => (c ? { ...c, isMain: true, mainPlotId: claim.plot.id } : c));
+                    loadClaims();
+                  }}
+                />
+              ) : null}
               {claim.giveaway ? (
                 <p className="deedMessage">A founding giveaway home. It cost nothing, and it is yours for good.</p>
               ) : null}
@@ -1662,6 +1747,7 @@ export default function FeltvilleApp() {
           plots={PLOTS}
           residents={residents}
           residentByPlot={residentByPlot}
+          parties={parties}
           giftedPlotIds={Object.keys(giftByPlotId)}
           onOpenResident={(r) => {
             const p = PLOT_BY_ID[r.plotId];
@@ -1693,12 +1779,14 @@ export default function FeltvilleApp() {
         <ul className="priceList">
           <li>
             <span>
+              <span className="eyebrow priceEyebrow">Entry level</span>
               <strong>A little place of your own</strong> · Your puppet, your address, three links on your door.
             </span>
             <span>$1 to $3</span>
           </li>
           <li>
             <span>
+              <span className="eyebrow priceEyebrow">The $5 level</span>
               <strong>Make yourself at home</strong> · Your sign, the dress up kit, six links, your name on the
               door. On a home under $5, add $4.
             </span>
@@ -1706,6 +1794,7 @@ export default function FeltvilleApp() {
           </li>
           <li>
             <span>
+              <span className="eyebrow priceEyebrow">Top level</span>
               <strong>The best addresses in town</strong> · The biggest homes on the map, the full set in the
               price.
             </span>

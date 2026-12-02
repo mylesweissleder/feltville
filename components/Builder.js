@@ -217,7 +217,7 @@ function WorkshopProof({ renderId, email, giveawayPhase = null, onMissing }) {
           renderId={renderId}
           proofUrl={img}
           emailHint={mail}
-          emailLabel="The email you used for this puppet. It is how we know this proof is yours."
+          emailLabel="The email you used for this puppet. No account, no password. Your email is just how we know it is you. It is how we know this proof is yours."
           onChanged={() => fetchProof()}
         />
         {giveawayPhase === "before" ? <GiveawayDoorbell renderId={renderId} email={mail} /> : null}
@@ -434,7 +434,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
               ) : (
                 <>
                   <label className="field">
-                    <span>Email for your free try. It is how we count your free daily tries, and how we reach you when your proof is ready. No password.</span>
+                    <span>Email for your free try. No account, no password. Your email is just how we know it is you. It is how we count your free daily tries, and how we reach you when your proof is ready.</span>
                     <input
                       type="email"
                       value={draft.email}

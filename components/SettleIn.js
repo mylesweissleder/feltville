@@ -18,6 +18,7 @@ import {
 import { claimLevel, BIO_MAX } from "../lib/settle";
 import { ChipRow } from "./Builder";
 import HandlePicker from "./HandlePicker";
+import MainHomePanel from "./MainHomePanel";
 
 // Settling in: the inside of the home, after the claim.
 //
@@ -103,7 +104,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
       </p>
       {!emailHint ? (
         <label className="field">
-          <span>The email you claimed with. It works everything in this room.</span>
+          <span>The email you claimed with. No account, no password. Your email is just how we know it is you. It works everything in this room.</span>
           <input
             type="email"
             value={email}
@@ -112,6 +113,21 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
             maxLength={80}
           />
         </label>
+      ) : null}
+
+      {/* MAIN HOME: only a resident with more than one home has
+          a main home to name. The switch moves the flag, and
+          the handle follows it (lib/mainHome.js). */}
+      {resident.homeCount > 1 ? (
+        <>
+          <p className="settleHead">Your main home</p>
+          <MainHomePanel
+            plotId={plot.id}
+            email={email}
+            isMain={resident.isMain !== false}
+            onChanged={() => onSaved && onSaved()}
+          />
+        </>
       ) : null}
 
       <p className="settleHead">Your name on the door</p>

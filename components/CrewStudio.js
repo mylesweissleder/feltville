@@ -193,7 +193,7 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
   return (
     <div className="crewStudio">
       <label className="field">
-        <span>Your email. It must be the email on your home here: Crew Shots are ordered by residents.</span>
+        <span>Your email. No account, no password. Your email is just how we know it is you. It must be the email on your home here: Crew Shots are ordered by residents.</span>
         <input
           type="email"
           value={email}

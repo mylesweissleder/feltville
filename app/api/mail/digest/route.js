@@ -35,6 +35,7 @@ import {
   listWavesInWindow,
 } from "../../../../lib/mail";
 import { listConsents, ensureConsentAsked, digestEligible, countOptIns } from "../../../../lib/consents";
+import { listParties, digestPartyLines } from "../../../../lib/parties";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,14 @@ export async function POST(request) {
       listConsents(sql).catch(() => []),
     ]);
     const handleByEmail = new Map(handleRows.map((h) => [h.email, h.handle]));
+    // Block party news for this window, computed from the
+    // whole party register (lib/parties.js): a street that
+    // held its party inside the window earns its line, and
+    // the village's first party is named as the first. The
+    // lines ride every letter this run sends; they never
+    // earn a letter of their own, the way waves never do.
+    const partyRows = await listParties(sql).catch(() => []);
+    const partyLines = digestPartyLines(partyRows, { sinceMs, untilMs });
     // Consent standings, read once for the whole run. The
     // roundup is service mail about an owner's own home, so a
     // missing row never blocks it; an opted_out row always
@@ -148,6 +157,7 @@ export async function POST(request) {
         handle: handleByEmail.get(owner.email) || null,
         news: { ...news, homeCount: owner.plotIds.length },
         unsubscribeUrl,
+        partyLines,
       });
       const result = await sendMail({
         kind: "digest",

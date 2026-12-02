@@ -21,6 +21,7 @@ export default async function ConsentPage({ searchParams }) {
   const state = params.state === "in" || params.state === "out" ? params.state : null;
   const doorbell = params.list === "doorbell";
   const society = params.list === "society";
+  const party = params.list === "party";
 
   return (
     <>
@@ -88,7 +89,20 @@ export default async function ConsentPage({ searchParams }) {
             </p>
           </>
         )}
-        {state === "out" && !doorbell && !society && (
+        {state === "out" && party && (
+          <>
+            <h1>You are out of the portrait.</h1>
+            <p>
+              The workshop will leave you out of your street's block party portrait. That tap is about the
+              portrait only.
+            </p>
+            <p>
+              You are still in the party. The wall, the week, and your home are yours either way, and letters
+              about your own home still come.
+            </p>
+          </>
+        )}
+        {state === "out" && !doorbell && !society && !party && (
           <>
             <h1>It is stopped.</h1>
             <p>

@@ -70,7 +70,7 @@ export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChang
         <img src={proofUrl} alt="Your puppet proof" className="proofImg" />
       ) : null}
       <label className="field">
-        <span>{emailLabel || "The email you claimed with. It is how we know this proof is yours."}</span>
+        <span>{emailLabel || "The email you claimed with. No account, no password. Your email is just how we know it is you. It is how we know this proof is yours."}</span>
         <input
           type="email"
           value={email}

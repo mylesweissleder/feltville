@@ -45,6 +45,7 @@ import {
   countLiveClaimsForEmail,
   releaseStaleUnpaidClaims,
 } from "../../../lib/claimCaps";
+import { claimBornMain, getMainClaimForEmail, mainHomeByClaimId } from "../../../lib/mainHome";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +99,7 @@ export async function GET() {
     const rows = await sql`
       SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message, c.bio,
              c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
-             c.gift_giver_name, c.giveaway, c.payment_status,
+             c.gift_giver_name, c.giveaway, c.payment_status, c.is_main,
              c.render_status, c.puppet_image_url,
              (SELECT r.id FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS render_id,
              (SELECT COALESCE(r.result_url, r.result_data) FROM renders r WHERE r.claim_id = c.id ORDER BY r.created_at DESC LIMIT 1) AS proof_url
@@ -111,10 +112,29 @@ export async function GET() {
     // behind it never leaves this function.
     const handleRows = await listHandles(sql).catch(() => []);
     const handleByEmail = new Map(handleRows.map((h) => [h.email, h.handle]));
+    // Second homes (lib/mainHome.js): each person's live claims
+    // resolve to exactly one main home, the flagged claim or
+    // their earliest live one. The answer rides each claim as
+    // is_main, main_plot_id, and home_count, computed here
+    // where the email is known; the email itself still never
+    // leaves this function.
+    const rowsByEmail = new Map();
+    for (const r of liveRows) {
+      const key = String(r.email || "").toLowerCase();
+      if (!rowsByEmail.has(key)) rowsByEmail.set(key, []);
+      rowsByEmail.get(key).push(r);
+    }
+    const mainByClaimId = new Map();
+    for (const group of rowsByEmail.values()) {
+      for (const [claimId, info] of mainHomeByClaimId(group)) mainByClaimId.set(claimId, info);
+    }
     const claims = liveRows.map((r) => ({
       id: r.id,
       plot_id: r.plot_id,
       handle: handleByEmail.get(r.email) || null,
+      is_main: mainByClaimId.get(r.id)?.isMain ?? true,
+      main_plot_id: mainByClaimId.get(r.id)?.mainPlotId ?? r.plot_id,
+      home_count: mainByClaimId.get(r.id)?.homeCount ?? 1,
       resident_name: r.resident_name,
       hometown: r.hometown,
       country: r.country,
@@ -318,6 +338,13 @@ export async function POST(request) {
       return NextResponse.json({ error: CLAIM_CAP_IP_COPY }, { status: 429 });
     }
 
+    // Second homes (lib/mainHome.js): a person's first live
+    // claim is born flagged as their main home, on every path
+    // in (paid, gift, giveaway alike; a gift recipient's first
+    // claim is their main, like anyone's). Later claims are
+    // second homes until the owner moves the flag.
+    const bornMain = claimBornMain({ liveCountBefore: liveCount });
+
     // Gift gate, in both directions. A claim carrying a gift token
     // must match a real gift for this plot, still waiting: the
     // recipient then claims at the full tier under their own email
@@ -427,12 +454,12 @@ export async function POST(request) {
     // stored tier_price is the home's own price (set above from
     // giveawayLevelForPlot), truthful beside the giveaway marker.
     const insertGiveaway = (count) => sql`
-      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status, source_ip)
+      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status, source_ip, is_main)
       SELECT ${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
              ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
-             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}, ${sourceIp}
+             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}, ${sourceIp}, ${bornMain}
       WHERE (SELECT COUNT(*) FROM claims WHERE giveaway) < ${GIVEAWAY_TOTAL}
-      RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
+      RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, is_main, created_at
     `;
 
     let rows;
@@ -471,13 +498,13 @@ export async function POST(request) {
       }
     } else {
       rows = await sql`
-        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status, source_ip)
+        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status, source_ip, is_main)
         VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
                 ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
                 ${gift ? gift.giver_name || null : null},
                 ${paymentStatusForClaim({ gift: Boolean(gift) })},
-                ${sourceIp})
-        RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, created_at
+                ${sourceIp}, ${bornMain})
+        RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, is_main, created_at
       `;
     }
     const r = rows[0];
@@ -578,6 +605,21 @@ export async function POST(request) {
     // hold a handle; it belongs to them, not to one claim, so it
     // rides this claim's answer too.
     const ownHandle = await getHandleForEmail(sql, email).catch(() => null);
+    // Where this claim stands in the person's homes: born main
+    // (their first live claim) or a second home, and which plot
+    // is the main one, so the deed can say which this is.
+    const mainClaim = await getMainClaimForEmail(sql, email).catch(() => null);
+    const mainPlotId = mainClaim ? mainClaim.plot_id : plotId;
+    // A second home for the welcome letter (lib/mainHome.js):
+    // this claim is live (it was just written and holds its
+    // home), the person already held a live claim before it
+    // (liveCount), and the main home stands on another plot.
+    // The letter for such a claim points at this home's own
+    // plot page, never at the handle, which lives at the main
+    // home. If the main home read failed above, mainPlotId
+    // falls back to this plot and the letter reads as a main
+    // home's, as it always has.
+    const secondHome = liveCount >= 1 && mainPlotId !== plotId;
     // The deed welcome rides out after this response (lib/mail.js
     // queues it behind Next's after()): the letter is the
     // outbox's business, and a mail failure never touches the
@@ -592,6 +634,7 @@ export async function POST(request) {
       giverName: gift ? gift.giver_name || null : null,
       nameLevel: Number(tierPrice) >= HANDLE_LEVEL_PRICE,
       signLevel: Number(tierPrice) >= 5 || Boolean(r.giveaway),
+      secondHome,
     });
     return NextResponse.json(
       {
@@ -611,6 +654,9 @@ export async function POST(request) {
           status: r.status,
           gift_giver_name: r.gift_giver_name || null,
           giveaway: Boolean(r.giveaway),
+          is_main: mainPlotId === plotId,
+          main_plot_id: mainPlotId,
+          home_count: liveCount + 1,
           payment_status: paymentStatus,
           render_status: attachedRenderStatus,
           puppet_image_url: attachedPuppetImageUrl,

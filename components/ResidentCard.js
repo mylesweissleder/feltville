@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { zoneById, zoneTheme, embedPlatform } from "../lib/village";
+import { PLOT_BY_ID, zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import ProofPanel from "./ProofPanel";
 import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
@@ -36,7 +36,8 @@ const RENDER_STATUS_LINE = {
 //               (the zone mood, their prop, their outfit, where
 //               they are from). The honesty lines live here too:
 //               founding cast, Founder of a town, a gifted home,
-//               prestige.
+//               prestige, and a second home, with the way to the
+//               main home it belongs to.
 //   THE OWNER'S machinery next, for owners only: the proof panel
 //               or render status, the news line, and SettleIn.
 //   THEIR LINKS one headed block with every link in it: the
@@ -73,7 +74,7 @@ function linkHost(url) {
   }
 }
 
-export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, onDressUpSaved, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null }) {
+export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, onDressUpSaved, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null, party = null, nearbyParty = null }) {
   const [copied, setCopied] = useState(false);
   const stitches = useStitches(plot.id);
   const waves = useWaves(plot.id);
@@ -87,6 +88,14 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
   // wears its own vignette, a settled in resident's home is a
   // house in the zone's style, and everyone else starts as a tent.
   const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
+  // A second home (lib/mainHome.js): this person lives at
+  // their main home, and this is their other place. The main
+  // home's plot is what the line below links to.
+  const mainPlot =
+    resident.dbClaim && resident.isMain === false && resident.mainPlotId
+      ? PLOT_BY_ID[resident.mainPlotId] || null
+      : null;
+  const mainAddress = mainPlot ? `${mainPlot.number} ${mainPlot.street}` : "";
   const firstName = String(resident.name || "").trim().split(/\s+/)[0] || "";
   const hasLinks = Boolean(featured || rest.length || platform);
 
@@ -129,6 +138,14 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
         ) : null}
         {resident.giftGiverName ? (
           <p className="cardMood">This home was a gift from {resident.giftGiverName}.</p>
+        ) : null}
+        {mainPlot ? (
+          <p className="cardMood">
+            A second home of {resident.name}.{" "}
+            <button type="button" className="censusAddrLink" onClick={() => onOpenPlot && onOpenPlot(mainPlot)}>
+              They live at {mainAddress}.
+            </button>
+          </p>
         ) : null}
         {plot.prestige ? <p className="prestigeNote">{plot.prestige}. The only one of its kind, and it has its resident.</p> : null}
       </div>
@@ -200,6 +217,24 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
           keepsake it is. The wall renders nothing until a
           picture exists. */}
       {resident.dbClaim ? <CrewWall plotId={plot.id} /> : null}
+
+      {/* BLOCK PARTY: while this home's street is celebrating,
+          one small line says so and points at the party wall.
+          A party on a neighboring street in the same part of
+          town earns the friendly version of the same line.
+          Both arrive as public party shapes from the parent;
+          ended parties render nothing. */}
+      {party && party.phase === "live" ? (
+        <p className="cardMood">
+          Block party on {party.street} this week.{" "}
+          <a href={`/party?block=${encodeURIComponent(party.blockId)}`}>Visit the party wall</a>
+        </p>
+      ) : nearbyParty && nearbyParty.phase === "live" ? (
+        <p className="cardMood">
+          There is a block party on {nearbyParty.street} this week.{" "}
+          <a href={`/party?block=${encodeURIComponent(nearbyParty.blockId)}`}>Visit the party wall</a>
+        </p>
+      ) : null}
 
       {/* THE SCENE: you, as a puppet, on land that is yours. */}
       <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>

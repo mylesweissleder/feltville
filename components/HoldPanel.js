@@ -117,7 +117,7 @@ export default function HoldPanel({ block, hold, realClaimCount = 0, emailDefaul
           />
         </label>
         <label className="field">
-          <span>Your email. It must match the email on your claim.</span>
+          <span>Your email. No account, no password. Your email is just how we know it is you. It must match the email on your claim.</span>
           <input
             type="email"
             value={email}

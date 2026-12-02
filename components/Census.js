@@ -10,7 +10,7 @@ import { ZONES, normalizeHometownKey, blockCounts } from "../lib/village";
 // joined (real people who claimed a plot) and the founding cast
 // (invented neighbors who live on the map while the village fills,
 // never counted as buyers).
-export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [], onOpenResident, onVisitAddress }) {
+export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [], onOpenResident, onVisitAddress, parties = [] }) {
   // Gifted plots that still wait for their person are spoken for:
   // not open, and not residents either, until the recipient claims
   // and becomes a resident like anyone else.
@@ -68,6 +68,19 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
       <p className="censusScarcity">
         Counts are by district; land that has not opened is not counted.
       </p>
+
+      {/* Block parties, named while they run: a street that
+          filled up is celebrating this week, and the Census
+          says so in the same plain voice as its other lines.
+          The parties arrive in public shape from the register;
+          only live ones are named. */}
+      {(Array.isArray(parties) ? parties : [])
+        .filter((p) => p && p.phase === "live")
+        .map((p) => (
+          <p className="censusScarcity" key={p.id}>
+            {p.street} is holding a block party this week.
+          </p>
+        ))}
 
       {current ? (
         <p className="censusMessage">

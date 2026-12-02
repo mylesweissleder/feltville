@@ -229,6 +229,10 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted);
   border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px;
 }
+.secondHomeBadge {
+  margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px;
+}
 .directoryAddr { color: var(--muted); font-size: 14px; }
 .directoryMessage { font-size: 15px; margin-top: 2px; }
 .showMore {
@@ -241,6 +245,7 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   display: flex; justify-content: space-between; gap: 16px;
   padding: 8px 2px; border-bottom: 1px solid var(--line);
 }
+.priceList .priceEyebrow { display: block; margin: 0 0 2px; }
 
 .deedGold {
   border: 1.5px solid #c9a227; border-style: solid; background: #fdf6dd;
@@ -823,6 +828,8 @@ input.fieldWarn {
   padding: 12px 14px; background: var(--surface);
 }
 .settleHead { font-weight: 700; margin: 16px 0 4px; }
+.mainHomePanel { margin: 4px 0 8px; }
+.mainHomeLine { font-weight: 600; margin: 10px 0 6px; }
 .settleSaveRow { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
 
 /* Crew Shots: the studio (picker, pay step, proof gate), the
@@ -878,6 +885,23 @@ input.fieldWarn {
 }
 .crewMemberList { margin-top: 18px; }
 .crewMemberList a { color: var(--accent); }
+
+/* Block parties: the party page's own pieces. The wall
+   itself wears the stitch classes; these cover the page's
+   frame: the week's dates line and the portrait, hung the
+   way the Crew Wall hangs its pictures. */
+.stitchBlock {
+  margin-top: 14px; border: 1px dashed var(--accent); border-radius: 10px;
+  padding: 12px 14px; background: var(--surface);
+}
+.stitchEmpty { color: var(--muted); font-size: 14.5px; margin: 8px 0; }
+.partyMeta p { font-size: 16.5px; }
+.partyPortrait { margin: 14px 0; }
+.partyPortrait img {
+  width: 100%; border-radius: 8px; display: block;
+  border: 6px solid #fffdf6; box-shadow: 0 2px 10px rgba(46, 38, 32, 0.18);
+}
+.partyPortrait figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
