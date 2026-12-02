@@ -165,17 +165,45 @@ const RIVER =
   "M 314 40 C 306 140, 316 240, 314 330 C 313 400, 330 448, 400 456 " +
   "C 500 466, 620 458, 700 470 C 745 478, 752 560, 762 640 " +
   "C 768 695, 782 730, 796 752";
-// The bay and the east coast. One water shape: a shore that curves
-// along the bottom of the Harbour and a coast running up the east
-// edge of the map, so the village ends in water like a real place.
+// ============================================================
+// THE MAP, SEWN. The whole village wears the appliqué
+// treatment: three layers over the flat vector shapes.
+//   1. Felt grain: fibre speckle (the feltGrainDark and
+//      feltGrainLight filters in defs) laid over every zone's
+//      ground and over all the water, bay and river alike.
+//   2. Stitched seams: dashed thread binding the whole
+//      shoreline (a cream stitch on the water side, a
+//      charcoal stitch on the land side), down the centre of
+//      every street and the boardwalk, and just inside every
+//      zone border, echoing the dashed stitch ring on the
+//      logo.
+//   3. Hand-cut edge: the shore walked point by point with a
+//      hand jitter of a few units, so no stretch of coast
+//      runs true and the water's edge looks cut from cloth.
+// The river keeps its drawn line: it is a stroked ribbon, not
+// a cut edge, and jittering its centreline would wander it
+// into the plots it passes. Its banks take the grain instead.
+// ============================================================
+
+// The shore walked point by point with a hand jitter of a few
+// units, so no stretch runs true. Smoothed by the same curve
+// helper the streets use.
+const SHORE_PTS = [
+  [1187, 428], [1181, 478], [1185, 528], [1180, 578], [1184, 628],
+  [1181, 678], [1187, 714], [1184, 738], [1173, 752], [1148, 746],
+  [1136, 753], [1090, 744], [1041, 743], [995, 750], [941, 755],
+  [905, 749], [853, 753], [833, 746], [820, 750], [806, 751],
+  [793, 765],
+];
+const SHORE = smoothOpen(SHORE_PTS);
+// The bay and the east coast, drawn on the cut edge: one water
+// shape, a shore that curves along the bottom of the Harbour
+// and a coast running up the east edge of the map, so the
+// village ends in water like a real place.
 const WATER =
-  "M 1200 428 L 1186 428 C 1180 540, 1182 640, 1186 716 " +
-  "C 1188 744, 1172 754, 1136 750 C 1040 740, 940 758, 852 750 " +
-  "C 820 747, 800 752, 792 766 L 788 800 L 1200 800 Z";
-const SHORE =
-  "M 1186 428 C 1180 540, 1182 640, 1186 716 " +
-  "C 1188 744, 1172 754, 1136 750 C 1040 740, 940 758, 852 750 " +
-  "C 820 747, 800 752, 792 766";
+  "M 1200 428 L 1187 428" +
+  SHORE.slice(SHORE.indexOf(" C")) +
+  " L 786 800 L 1200 800 Z";
 
 // Patchwork fields for the Farms, clipped inside the farms blob.
 const FARM_FIELDS = [
@@ -751,6 +779,19 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
             <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" />
             <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0" />
           </filter>
+          {/* Felt grain filters: fibre speckle, dark and light,
+              masked to the shape they are laid over. One pair
+              serves the whole map. */}
+          <filter id="feltGrainDark" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" stitchTiles="stitch" />
+            <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0" />
+            <feComposite operator="in" in2="SourceAlpha" />
+          </filter>
+          <filter id="feltGrainLight" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="29" stitchTiles="stitch" />
+            <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 0" />
+            <feComposite operator="in" in2="SourceAlpha" />
+          </filter>
         </defs>
 
         <rect x="0" y="0" width="1200" height="800" fill="#f1e8d2" />
@@ -789,10 +830,11 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
           <circle cx="600" cy="287" r="7" fill="#a9ccd6" stroke="#fffdf4" strokeWidth="1.5" />
           <circle cx="600" cy="287" r="3" fill="#8fbecf" />
 
-          {/* Water: the bay, the coast, and the river over the land. */}
+          {/* Water: the bay, the coast, and the river over the
+              land. The bay wears its hand-cut edge; the old flat
+              shore highlight strokes are gone, replaced by the
+              stitched seam binding in the sewn overlay below. */}
           <path d={WATER} fill="url(#waterGrad)" />
-          <path d={SHORE} fill="none" stroke="#efe3c2" strokeWidth="3.5" />
-          <path d={SHORE} fill="none" stroke="#ffffff" strokeWidth="1.1" opacity="0.5" />
           <path d={RIVER} fill="none" stroke="#9ec4d2" strokeWidth="13" strokeLinecap="round" />
           <path d={RIVER} fill="none" stroke="#b7d7df" strokeWidth="8.5" strokeLinecap="round" />
 
@@ -822,6 +864,93 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
             <path d={MAIN_ROAD} fill="none" stroke="#e7d6ab" strokeWidth="1.6" strokeDasharray="10 8" strokeLinecap="round" />
           ) : null}
           <path d={BOARDWALK} fill="none" stroke="#dcbc8d" strokeWidth="5" strokeLinecap="round" opacity="0.95" />
+
+          {/* The sewn overlay: grain and thread over the whole
+              terrain. Grain first (the bay, the river, then
+              every zone's ground), then the seams: the seam
+              binding along the whole shore, a stitch just
+              inside every zone border, and thread down the
+              centre of every street and the boardwalk.
+              Decoration only: never takes a click, sits under
+              the set dressing, titles, tiles, faces, and signs. */}
+          <g className="feltSewn" pointerEvents="none" aria-hidden="true">
+            <path d={WATER} filter="url(#feltGrainDark)" opacity="0.13" />
+            <path d={WATER} filter="url(#feltGrainLight)" opacity="0.1" />
+            <path
+              d={RIVER}
+              fill="none"
+              stroke="#000000"
+              strokeWidth="13"
+              strokeLinecap="round"
+              filter="url(#feltGrainDark)"
+              opacity="0.1"
+            />
+            <path
+              d={RIVER}
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="13"
+              strokeLinecap="round"
+              filter="url(#feltGrainLight)"
+              opacity="0.08"
+            />
+            {ZONES.map((z) => (
+              <g key={`grain-${z.id}`}>
+                <path d={blobPath(ZONE_BLOBS[z.id])} filter="url(#feltGrainDark)" opacity="0.1" />
+                <path d={blobPath(ZONE_BLOBS[z.id])} filter="url(#feltGrainLight)" opacity="0.08" />
+              </g>
+            ))}
+            <path
+              d={SHORE}
+              transform="translate(4 4)"
+              fill="none"
+              stroke="#fff6e3"
+              strokeWidth="2.2"
+              strokeDasharray="7 5"
+              opacity="0.9"
+            />
+            <path
+              d={SHORE}
+              transform="translate(-5 -5)"
+              fill="none"
+              stroke="#2e2620"
+              strokeWidth="1.8"
+              strokeDasharray="7 5"
+              opacity="0.45"
+            />
+            {ZONES.map((z) => (
+              <path
+                key={`seam-${z.id}`}
+                d={blobPath(ZONE_BLOBS[z.id], 0.965)}
+                fill="none"
+                stroke="#2e2620"
+                strokeWidth="1.6"
+                strokeDasharray="6 5"
+                opacity="0.4"
+              />
+            ))}
+            {terrain.streets.map((s) => (
+              <path
+                key={`stitch-${s.key}`}
+                d={s.d}
+                fill="none"
+                stroke="#2e2620"
+                strokeWidth="1.7"
+                strokeDasharray="6 4.5"
+                strokeLinecap="round"
+                opacity="0.38"
+              />
+            ))}
+            <path
+              d={BOARDWALK}
+              fill="none"
+              stroke="#2e2620"
+              strokeWidth="1.7"
+              strokeDasharray="6 4.5"
+              strokeLinecap="round"
+              opacity="0.45"
+            />
+          </g>
 
           {/* Set dressing: forest mass, trees, scrub, lanterns.
               The boats live in the ambient layer below. */}
