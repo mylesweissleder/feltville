@@ -11,6 +11,7 @@ import {
   crewFirstNames,
   CREW_CAST_COPY,
   CREW_NO_PUPPET_COPY,
+  CREW_SNAG_COPY,
 } from "../lib/crew";
 
 // The Crew Shot studio: pick your people, pay, save the
@@ -231,6 +232,7 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
         <div className="crewProof">
           <p className="proofTitle">Crew Shot #{active.id}</p>
           <p className="gateNote">{STATUS_LINE[active.status] || ""}</p>
+          {active.workshopSnag ? <p className="gateNote">{CREW_SNAG_COPY}</p> : null}
           {active.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={active.image} alt="Your Crew Shot" className="crewProofImg" />

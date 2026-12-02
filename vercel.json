@@ -1,0 +1,1 @@
+{"crons":[{"path":"/api/mail/giveaway-open-scheduled","schedule":"0 15 * * *"}]}

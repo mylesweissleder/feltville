@@ -14,9 +14,16 @@
 // No test runner in this repo; this script is the runner. It
 // exits non zero on the first failed check and says what failed.
 
-import { BLOCKS, BLOCK_BY_PLOT, PLOT_BY_ID } from "../lib/village.js";
+import { register } from "node:module";
+register("./_esm-loader.mjs", import.meta.url);
+
+import { BLOCKS, BLOCK_BY_PLOT, PLOT_BY_ID, PLOTS, RESIDENT_BY_PLOT } from "../lib/village.js";
 import { PAYMENT_LINKS } from "../lib/checkout.js";
 import { buildCrewPrompt } from "../lib/renderProvider.js";
+
+// lib/crewCompose.js imports its neighbors the Next way,
+// without extensions, so it loads through the test loader.
+const { runCrewGeneration } = await import("../lib/crewCompose.js");
 import {
   CREW_PRICE,
   CREW_MIN,
@@ -36,6 +43,7 @@ import {
   crewMemberSnapshot,
   publicCrewOrder,
   crewFirstNames,
+  CREW_SNAG_COPY,
 } from "../lib/crew.js";
 
 let checks = 0;
@@ -348,6 +356,120 @@ check(
   check("the prompt puts them on a Feltville street", /Feltville/i.test(prompt));
   check("the prompt bans text", /no text/i.test(prompt));
   check("the prompt holds the puppet bar", /not people/i.test(prompt) || /no photoreal/i.test(prompt));
+}
+
+// ----------------------------------------------------------
+// The snag line: when a stored failure stands on an order,
+// the orderer's own read carries the flag that shows it, and
+// the public read never does. The error's words ride neither.
+
+{
+  eq(
+    "the snag copy is the honest line",
+    CREW_SNAG_COPY,
+    "The workshop hit a snag with your picture. We know, and we are on it."
+  );
+  const failedRow = {
+    id: 5,
+    status: "queued",
+    members: [],
+    member_plot_ids: [],
+    provider_error: "The maker timed out.",
+  };
+  check(
+    "the orderer's read carries the snag flag",
+    publicCrewOrder(failedRow, { includeImage: true }).workshopSnag === true
+  );
+  check("the public read never carries the snag flag", publicCrewOrder(failedRow).workshopSnag === false);
+  check(
+    "no stored failure, no snag flag",
+    publicCrewOrder({ ...failedRow, provider_error: null }, { includeImage: true }).workshopSnag === false
+  );
+  check(
+    "the error's words ride no public shape",
+    !JSON.stringify(publicCrewOrder(failedRow, { includeImage: true })).includes("timed out")
+  );
+}
+
+// ----------------------------------------------------------
+// The compose run's safeguard: a failed making fires the ops
+// alert, a made picture does not. The register is a stub
+// that answers the claims read with one resident row per
+// pick and records the order updates; the provider and the
+// alerter are injected, the seams lib/crewCompose.js offers.
+
+{
+  const openIds = PLOTS.filter((p) => !RESIDENT_BY_PLOT[p.id])
+    .slice(0, 2)
+    .map((p) => p.id);
+  check("two open plots exist for the compose checks", openIds.length === 2);
+
+  function fakeSql({ puppetImage = "data:image/png;base64,AAAA" } = {}) {
+    const sql = async (strings) => {
+      const text = strings.join(" ");
+      if (text.includes("FROM claims")) {
+        return [
+          {
+            resident_name: "Test Resident",
+            payment_status: "paid",
+            created_at: new Date(),
+            puppet_image: puppetImage,
+          },
+        ];
+      }
+      return [];
+    };
+    return sql;
+  }
+  const order = { id: 42, status: "queued", member_plot_ids: openIds };
+  const collect = (alerts) => async (info) => {
+    alerts.push(info);
+  };
+
+  {
+    const alerts = [];
+    const status = await runCrewGeneration(fakeSql(), order, {
+      generate: async () => ({ ok: false, error: "The maker timed out." }),
+      alert: collect(alerts),
+    });
+    eq("a failed compose leaves the order in its status", status, "queued");
+    eq("a failed compose fires one alert", alerts.length, 1);
+    eq("the alert names the order", alerts[0].orderId, 42);
+    eq("the alert names the crew size", alerts[0].crewSize, 2);
+    eq("the alert carries the provider error", alerts[0].error, "The maker timed out.");
+  }
+
+  {
+    const alerts = [];
+    await runCrewGeneration(fakeSql(), order, {
+      generate: async () => {
+        throw new Error("socket went away");
+      },
+      alert: collect(alerts),
+    });
+    eq("a thrown compose fires one alert", alerts.length, 1);
+    check("the thrown alert carries the throw", String(alerts[0].error).includes("socket went away"));
+  }
+
+  {
+    const alerts = [];
+    await runCrewGeneration(fakeSql({ puppetImage: null }), order, {
+      generate: async () => ({ ok: true, resultData: "data:image/png;base64,BBBB" }),
+      alert: collect(alerts),
+    });
+    eq("a crew without two puppets fires one alert", alerts.length, 1);
+    check("the missing puppet alert says why", String(alerts[0].error).includes("two finished puppets"));
+  }
+
+  {
+    const alerts = [];
+    const status = await runCrewGeneration(fakeSql(), order, {
+      generate: async () => ({ ok: true, resultData: "data:image/png;base64,BBBB" }),
+      alert: collect(alerts),
+    });
+    eq("a made picture lands as proof ready", status, "proof_ready");
+    eq("a made picture fires no alert", alerts.length, 0);
+  }
 }
 
 console.log(`test-crew: all ${checks} checks passed`);

@@ -10,7 +10,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { PLOT_BY_ID } from "../../../lib/village";
-import { getPlotShare, shareTitle, shareDescription } from "../../../lib/plotResident";
+import { getPlotShare, plotShareMetadata } from "../../../lib/plotResident";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { publicNotesFrom, listNotesForPlot, countVisibleNotes, patchColorFor } from "../../../lib/guestbook";
 import { normalizeHandleInput, handleFormatIssue, resolveHandle, handlesByPlotId } from "../../../lib/handles";
@@ -62,32 +62,7 @@ export async function generateMetadata({ params }) {
     return { title: "Feltville, a global village of puppets" };
   }
   const share = await getPlotShare(plotId);
-  const title = shareTitle(share);
-  const description = shareDescription(share);
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      siteName: "Feltville",
-      type: "website",
-      images: [
-        {
-          url: `/p/${plotId}/opengraph-image`,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [`/p/${plotId}/opengraph-image`],
-    },
-  };
+  return plotShareMetadata(plotId, share);
 }
 
 export default async function PlotPage({ params }) {

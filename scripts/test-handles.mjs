@@ -6,6 +6,9 @@
 // No test runner in this repo; this script is the runner. It exits
 // non zero on the first failed check and says what failed.
 
+import { register } from "node:module";
+register("./_esm-loader.mjs", import.meta.url);
+
 import { cleanMessage, cleanLinks, BASIC_LINK_LIMIT, MAX_LINKS, SIGN_PAINTER_COPY } from "../lib/village.js";
 import { ownerGateCheck } from "../lib/guestbook.js";
 import {
@@ -32,6 +35,11 @@ import {
   BIO_MAX,
   cleanBio,
 } from "../lib/settle.js";
+import { PLOT_BY_ID, zoneById } from "../lib/village.js";
+
+// lib/plotResident.js imports its neighbors the Next way,
+// without extensions, so it loads through the test loader.
+const { plotShareMetadata } = await import("../lib/plotResident.js");
 
 let checks = 0;
 function check(name, cond) {
@@ -43,6 +51,9 @@ function check(name, cond) {
 }
 function eq(name, a, b) {
   check(`${name} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`, a === b);
+}
+function includes(name, text, part) {
+  check(`${name} (missing ${JSON.stringify(part)})`, String(text || "").includes(part));
 }
 
 // ---- Format: small letters, numbers, hyphens, 3 to 20, and a
@@ -334,6 +345,48 @@ const link = (label, extra = {}) => ({ label, url: `https://${label.toLowerCase(
   const claimRow = { email: "owner@example.com" };
   check("the owner passes the gate a bio rides through", ownerGateCheck({ claim: claimRow, email: "owner@example.com" }).ok);
   check("a non-owner is stopped at that gate", !ownerGateCheck({ claim: claimRow, email: "someoneelse@example.com" }).ok);
+}
+
+// ---- The share card a handle carries: the handle page's
+// generateMetadata serves the plot's own metadata (the
+// shared builder in lib/plotResident.js), so a link pasted
+// as feltville.com/<handle> previews with the same card as
+// /p/<plotId>: the resident's title and words, and the
+// plot's own OG image route as the picture.
+{
+  const plot = Object.values(PLOT_BY_ID).find((p) => !p.prestige);
+  const share = {
+    plot,
+    zone: zoneById(plot.zoneId),
+    address: `${plot.number} ${plot.street}`,
+    resident: {
+      name: "Maya Chen",
+      hometown: "Fresno",
+      country: "",
+      message: "I count stars, not worries.",
+      bio: null,
+      puppetImageUrl: null,
+      felt: "#b4552d",
+      tierPrice: plot.price,
+      seed: false,
+      founderOf: null,
+    },
+  };
+  const meta = plotShareMetadata(plot.id, share);
+  eq("the card title is the resident at their address", meta.title, `Maya at ${share.address}, Feltville`);
+  includes("the card words carry the resident's sign", meta.description, "I count stars, not worries.");
+  eq("the og image is the plot's own image route", meta.openGraph.images[0].url, `/p/${plot.id}/opengraph-image`);
+  eq("the og image is card sized, wide", meta.openGraph.images[0].width, 1200);
+  eq("the og image is card sized, tall", meta.openGraph.images[0].height, 630);
+  eq("the og alt is the title", meta.openGraph.images[0].alt, meta.title);
+  eq("the twitter card is the large image kind", meta.twitter.card, "summary_large_image");
+  eq("the twitter image is the same plot route", meta.twitter.images[0], `/p/${plot.id}/opengraph-image`);
+  eq("the og title matches the page title", meta.openGraph.title, meta.title);
+  eq("the og description matches the page description", meta.openGraph.description, meta.description);
+
+  const openMeta = plotShareMetadata(plot.id, { ...share, resident: null });
+  eq("an open home's card names the open home", openMeta.title, `An open home at ${share.address}, Feltville`);
+  eq("an open home still points at the plot's image", openMeta.openGraph.images[0].url, `/p/${plot.id}/opengraph-image`);
 }
 
 console.log(`test-handles: all ${checks} checks passed`);

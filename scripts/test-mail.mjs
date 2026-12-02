@@ -2,7 +2,8 @@
 // welcome's recipient and permanent link, the gift and
 // giveaway wordings, the stitch alert decisions, the digest
 // window and inclusion rules, the giveaway open letter and
-// the doorbell list's once only rule (lib/consents.js), and
+// the doorbell list's once only rule (lib/consents.js), the
+// ops alert for a failed Crew Shot, and
 // a scan that no em dash appears in any letter the outbox
 // can write.
 //
@@ -32,6 +33,7 @@ import {
   digestForOwner,
   digestMail,
   giveawayOpenMail,
+  crewFailureAlertMail,
 } from "../lib/mailTemplates.js";
 import { giveawayAlertDue, giveawayAlertStanding } from "../lib/consents.js";
 
@@ -622,6 +624,47 @@ function collect(mail) {
   eq("the list still counts the yeses", second.listed, 2);
   eq("both are now marked mailed", second.alreadyMailed, 2);
   eq("a second run mails nothing new", second.due, 0);
+
+  // The run itself, walked the way runGiveawayOpenMail walks
+  // it: a pass mails exactly the rows the due rule names and
+  // stamps each as it goes. The first pass mails the due
+  // list; a second pass over the stamped rows mails nothing.
+  const register = [yes(11), yes(12), yes(13, { alert_sent_at: new Date(NOW) })];
+  const mailPass = (rows) => {
+    const mailedTo = [];
+    for (const row of rows) {
+      if (!giveawayAlertDue(row)) continue;
+      mailedTo.push(row.email);
+      row.alert_sent_at = new Date(NOW);
+    }
+    return mailedTo;
+  };
+  eq(
+    "the first pass mails the due list, and only the due list",
+    JSON.stringify(mailPass(register)),
+    JSON.stringify(["fan11@example.com", "fan12@example.com"])
+  );
+  eq("the second pass mails nothing new", mailPass(register).length, 0);
+}
+
+// ---- The ops alert: a Crew Shot that could not be made is
+// heard about. The note goes to the workshop's own inbox and
+// names the order, the size of the crew, and what the maker
+// said, in plain words.
+{
+  const mail = collect(crewFailureAlertMail({ orderId: 42, crewSize: 4, error: "The maker timed out." }));
+  eq("the ops alert goes to the workshop inbox", mail.to, "hello@feltville.com");
+  eq("the ops alert subject names the order", mail.subject, "Crew Shot order #42 could not be made");
+  includes("the alert says what happened", mail.text, "A Crew Shot could not be made.");
+  includes("the alert names the order", mail.text, "Order #42.");
+  includes("the alert names the crew size", mail.text, "The crew has 4 people.");
+  includes("the alert carries the maker's words", mail.text, "What the maker said: The maker timed out.");
+  includes("the alert says the order waits in the queue", mail.text, "still in the workshop queue");
+  includes("the alert says the orderer was told", mail.text, "hit a snag and that we are on it");
+
+  const solo = collect(crewFailureAlertMail({ orderId: 7, crewSize: 1, error: "" }));
+  includes("a crew of one reads as one person", solo.text, "The crew has 1 person.");
+  includes("no reason given still reads plainly", solo.text, "The maker gave no reason.");
 }
 
 // ---- Against the real village: every home can be welcomed

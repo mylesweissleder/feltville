@@ -19,6 +19,7 @@ import {
   nextGiveawaySlot,
   giveawayStoredFields,
   publicGiveawayState,
+  scheduledDoorbellDecision,
 } from "../lib/giveaway.js";
 
 let checks = 0;
@@ -98,6 +99,34 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
       (n) => giveawayClaimDecision({ now: LATER, claimedCount: n }).ok && nextGiveawaySlot(n) <= GIVEAWAY_TOTAL
     )
   );
+}
+
+// ---- The scheduled doorbell run: the morning cron fires
+// only while the giveaway stands open. Before opening day a
+// call mails nothing, because the decision says no; on the
+// morning itself it says yes; once the hundred are gone it
+// says no again, because the letter's promise would no
+// longer be true.
+{
+  const before = scheduledDoorbellDecision({ now: BEFORE, claimedCount: 0 });
+  check("the cron does not fire before opening day", !before.fire);
+  eq("the cron's closed answer names the phase", before.phase, "before");
+  check(
+    "the cron does not fire the night before in LA either",
+    !scheduledDoorbellDecision({ now: new Date("2026-12-07T07:59:59Z"), claimedCount: 0 }).fire
+  );
+
+  const morning = scheduledDoorbellDecision({ now: OPENING, claimedCount: 0 });
+  check("the cron fires on opening morning", morning.fire);
+  eq("the cron's open answer names the phase", morning.phase, "open");
+  check(
+    "the cron still fires weeks later while homes last",
+    scheduledDoorbellDecision({ now: LATER, claimedCount: 42 }).fire
+  );
+
+  const full = scheduledDoorbellDecision({ now: LATER, claimedCount: 100 });
+  check("the cron does not fire once the hundred are gone", !full.fire);
+  eq("the cron's full answer names the phase", full.phase, "full");
 }
 
 // ---- The count is real giveaway claims only. The founding cast
