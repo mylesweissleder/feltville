@@ -1371,8 +1371,8 @@ export default function FeltvilleApp() {
                   ) : draft.photoData ? (
                     <>
                       <p className="placeholderNote">
-                        Send your photo now. The proof comes back here, and you approve it before your puppet moves
-                        in.
+                        Make your puppet right here. It takes about half a minute, your proof shows up on this
+                        page, and we email you when it is ready. You approve it before your puppet moves in.
                       </p>
                       <button
                         type="button"
@@ -1381,16 +1381,21 @@ export default function FeltvilleApp() {
                         disabled={photoSend.state === "sending"}
                       >
                         {photoSend.state === "sending" && photoSend.claimId === claim.claimId
-                          ? "Sending to the workshop..."
-                          : "Send my photo to be puppetized"}
+                          ? "Making your puppet..."
+                          : "Make my puppet"}
                       </button>
+                      {photoSend.state === "sending" && photoSend.claimId === claim.claimId ? (
+                        <p className="renderStatusNote">
+                          The workshop is making your puppet. This takes about half a minute.
+                        </p>
+                      ) : null}
                       {photoSend.state === "error" && photoSend.claimId === claim.claimId ? (
                         <p className="placeholderNote">{photoSend.message}</p>
                       ) : null}
                     </>
                   ) : (
                     <p className="placeholderNote">
-                      Add a photo in the builder above and send it to the workshop. You approve the proof before
+                      Add a photo in the builder above, then make your puppet here. You approve the proof before
                       your puppet moves in.
                     </p>
                   )}
@@ -1489,7 +1494,7 @@ export default function FeltvilleApp() {
         </p>
         <p className="sectionLede">
           <strong>Make yourself at home</strong>, $5: your sign with your message to the world, the dress up kit,
-          six links on your door with one big button, a song or video card, a QR code on your deed, more tries
+          six links on your door with one big button, a song or video card, a QR code on your deed, three tries
           at your puppet, and your name on the door: a short link that is yours, like feltville.com/you.
         </p>
         <p className="sectionLede">

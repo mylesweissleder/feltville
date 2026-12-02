@@ -36,6 +36,7 @@
 import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { providerConfigured, generatePuppet } from "../../../lib/renderProvider";
+import { queueProofReadyMail } from "../../../lib/mail";
 import { publishedTextIssue, SIGN_PAINTER_COPY } from "../../../lib/village";
 import {
   ADMIN_REROLL_LIMIT,
@@ -162,8 +163,9 @@ export async function POST(request) {
     await ensureSchema();
     const sql = getSql();
 
+    let claimName = null;
     if (claimId !== null) {
-      const claims = await sql`SELECT id, email FROM claims WHERE id = ${claimId}`;
+      const claims = await sql`SELECT id, email, resident_name FROM claims WHERE id = ${claimId}`;
       if (!claims.length) {
         return NextResponse.json({ error: "That claim does not exist in the register." }, { status: 400 });
       }
@@ -173,6 +175,7 @@ export async function POST(request) {
           { status: 403 }
         );
       }
+      claimName = claims[0].resident_name || null;
     }
 
     // Free preview caps (lib/renderCaps.js): a render with no
@@ -258,10 +261,21 @@ export async function POST(request) {
         `;
       }
       if (gen?.ok) {
-        await sql`
+        // The status change itself is the proof letter's guard:
+        // the update only lands on a row not already sitting at
+        // proof_ready, and the letter is queued only when a row
+        // comes back, so a doubled write can never mail twice
+        // (the decision rules live in lib/mailTemplates.js). The
+        // letter rides out after this response, and a mail
+        // failure never touches the render.
+        const moved = await sql`
           UPDATE renders SET status = 'proof_ready', result_data = ${gen.resultData}, provider_error = NULL, gen_step = 'proof_ready', updated_at = now()
-          WHERE id = ${renderId}
+          WHERE id = ${renderId} AND status <> 'proof_ready'
+          RETURNING id
         `;
+        if (moved.length) {
+          queueProofReadyMail({ to: email, name: claimName, fromStatus: "queued", source: "auto" });
+        }
         console.log(`[renders] id=${renderId} gen_step=proof_ready`);
         status = "proof_ready";
         if (claimId !== null) {

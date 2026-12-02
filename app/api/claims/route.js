@@ -23,7 +23,9 @@ import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { getActiveHold, openPlotIds } from "../../../lib/holds";
 import { GIFT_PRICE, giftClaimCheck, giftTierPrice, getGiftByToken, getUnclaimedGiftForPlot, markGiftClaimed } from "../../../lib/gifts";
 import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, giveawayClaimDecision, giveawayLevelForPlot, nextGiveawaySlot, publicGiveawayState } from "../../../lib/giveaway";
-import { listHandles, getHandleForEmail } from "../../../lib/handles";
+import { listHandles, getHandleForEmail, HANDLE_LEVEL_PRICE } from "../../../lib/handles";
+import { welcomeKindForClaim } from "../../../lib/mailTemplates";
+import { queueWelcomeMail } from "../../../lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -407,6 +409,20 @@ export async function POST(request) {
     // hold a handle; it belongs to them, not to one claim, so it
     // rides this claim's answer too.
     const ownHandle = await getHandleForEmail(sql, email).catch(() => null);
+    // The deed welcome rides out after this response (lib/mail.js
+    // queues it behind Next's after()): the letter is the
+    // outbox's business, and a mail failure never touches the
+    // claim it celebrates. Paid, gift, and giveaway claims each
+    // get their own wording from the templates module.
+    queueWelcomeMail({
+      to: email,
+      name,
+      plotId,
+      handle: ownHandle?.handle || null,
+      kind: welcomeKindForClaim({ gift: Boolean(gift), giveaway: Boolean(r.giveaway) }),
+      giverName: gift ? gift.giver_name || null : null,
+      nameLevel: Number(tierPrice) >= HANDLE_LEVEL_PRICE,
+    });
     return NextResponse.json(
       {
         claim: {

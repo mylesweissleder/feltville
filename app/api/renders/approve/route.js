@@ -20,6 +20,7 @@
 import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../../lib/db";
 import { providerConfigured, generatePuppet } from "../../../../lib/renderProvider";
+import { queueProofReadyMail } from "../../../../lib/mail";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -98,9 +99,11 @@ export async function POST(request) {
 
     // reroll: the limit rides the claim's tier.
     let limit = BASIC_REROLL_LIMIT;
+    let claimName = null;
     if (render.claim_id !== null && render.claim_id !== undefined) {
-      const claims = await sql`SELECT tier_price FROM claims WHERE id = ${render.claim_id}`;
+      const claims = await sql`SELECT tier_price, resident_name FROM claims WHERE id = ${render.claim_id}`;
       if (claims.length && Number(claims[0].tier_price) >= 5) limit = FULL_REROLL_LIMIT;
+      if (claims.length) claimName = claims[0].resident_name || null;
     }
     if (Number(render.rerolls) >= limit) {
       return NextResponse.json(
@@ -133,10 +136,19 @@ export async function POST(request) {
       const spec = render.spec && typeof render.spec === "object" ? render.spec : {};
       const gen = await generatePuppet({ photoData: render.photo_data, spec });
       if (gen.ok) {
-        await sql`
+        // A fresh proof is a fresh letter, under the same guard
+        // as the first one: the update lands only on a row not
+        // already at proof_ready (this one sits at
+        // reroll_requested), and the letter is queued only when
+        // the row moves. It rides out after this response.
+        const moved = await sql`
           UPDATE renders SET status = 'proof_ready', result_data = ${gen.resultData}, provider_error = NULL, updated_at = now()
-          WHERE id = ${id}
+          WHERE id = ${id} AND status <> 'proof_ready'
+          RETURNING id
         `;
+        if (moved.length) {
+          queueProofReadyMail({ to: render.email, name: claimName, fromStatus: "reroll_requested", source: "reroll" });
+        }
         finalStatus = "proof_ready";
         if (render.claim_id !== null && render.claim_id !== undefined) {
           await sql`

@@ -196,10 +196,10 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
             <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
               {canReroll
                 ? `Try my puppet again${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free try left)`}`
-                : "More tries come with Make yourself at home"}
+                : "More tries come with Make yourself at home ($5)"}
             </button>
             {canReroll && draft.tier !== "full" ? (
-              <p className="gateNote">One free try. After that, more tries come with Make yourself at home and its dress up kit.</p>
+              <p className="gateNote">Your first two tries are free. After that, more tries come with Make yourself at home ($5) and its dress up kit.</p>
             ) : null}
           </div>
         </div>
@@ -247,16 +247,16 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
           </div>
         ) : null}
         <p className="gateNote">
-          One free preview per email, and one free second try. More tries come with Make yourself at home.
+          One free preview per email. Your first two tries are free. More tries come with Make yourself at home ($5).
           Nothing to download, and no share card, until you claim a home. A puppet needs somewhere to live first.
         </p>
         {onSendPhoto && draft.photoUrl ? (
           <div className="workshopBox">
             <p className="workshopTitle">The puppet workshop</p>
             <p className="gateNote">
-              Send your photo in. We make your puppet in felt, with the things that make you you: your glasses,
-              your beard, your hair. The proof comes back to you, and nothing moves in until you say it feels
-              like you.
+              We make your puppet right here on this page, in felt, with the things that make you you: your
+              glasses, your beard, your hair. It takes about half a minute. Your proof shows up here, and we
+              email you when it is ready. Nothing moves in until you say it feels like you.
             </p>
             {photoSend?.state === "queued" ? (
               <p className="renderStatusNote">
@@ -274,12 +274,16 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
                   onClick={onSendPhoto}
                   disabled={photoSend?.state === "sending" || !draft.photoData || !emailKey}
                 >
-                  {photoSend?.state === "sending" ? "Sending to the workshop..." : "Send my photo to be puppetized"}
+                  {photoSend?.state === "sending" ? "Making your puppet..." : "Make my puppet"}
                 </button>
-                {!draft.photoData ? (
+                {photoSend?.state === "sending" ? (
+                  <p className="renderStatusNote">
+                    The workshop is making your puppet. This takes about half a minute.
+                  </p>
+                ) : !draft.photoData ? (
                   <p className="gateNote">Your photo is still being prepared for the workshop. One moment.</p>
                 ) : !emailKey ? (
-                  <p className="gateNote">Add your email above so your proof can find its way back to you.</p>
+                  <p className="gateNote">Add your email above. We email you when your proof is ready.</p>
                 ) : null}
                 {photoSend?.state === "error" ? <p className="gateNote">{photoSend.message}</p> : null}
               </>
@@ -325,7 +329,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend }) {
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
             <strong>Make yourself at home</strong>
             <span>
-              Everything, plus your sign, the dress up kit, more tries at your puppet, {MAX_LINKS} links on your
+              Everything, plus your sign, the dress up kit, three tries at your puppet, {MAX_LINKS} links on your
               door with one big button, a song or video card, a QR code on your deed, and your name on the door.
               You set it all up once you move in.
             </span>

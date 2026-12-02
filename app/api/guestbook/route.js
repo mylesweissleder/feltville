@@ -34,7 +34,9 @@ import {
   insertNote,
   getDoorOpen,
 } from "../../../lib/guestbook";
-import { handlesByPlotId } from "../../../lib/handles";
+import { handlesByPlotId, getHandleForEmail } from "../../../lib/handles";
+import { stitchAlertDecision } from "../../../lib/mailTemplates";
+import { queueStitchAlertMail } from "../../../lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -177,6 +179,38 @@ export async function POST(request) {
       authorHometown: identity.authorHometown,
       body: prepared.body,
     });
+
+    // The stitch alert rides out after this response, when the
+    // home has a real owner who is not the author (the decision
+    // is the templates module's; cast homes have no claim and
+    // never alert). Its own try wraps it: a mail failure is the
+    // mail_log's business and never fails the stitch.
+    try {
+      const ownerClaim = await getClaimForPlot(sql, plotId);
+      const decision = stitchAlertDecision({ claim: ownerClaim, authorEmail: email, note: row });
+      if (decision.send) {
+        // The author as the village shows them: their @handle
+        // when they hold one (a resident author carries their
+        // claim, resolved above), else the name on the stitch.
+        let authorDisplay = identity.authorName;
+        if (claim) {
+          const authorHandle = await getHandleForEmail(sql, claim.email).catch(() => null);
+          if (authorHandle?.handle) authorDisplay = `@${authorHandle.handle}`;
+        }
+        const ownerHandle = await getHandleForEmail(sql, ownerClaim.email).catch(() => null);
+        queueStitchAlertMail({
+          to: ownerClaim.email,
+          ownerName: ownerClaim.resident_name,
+          plotId,
+          handle: ownerHandle?.handle || null,
+          stitchBody: row.body,
+          authorDisplay,
+        });
+      }
+    } catch {
+      // The stitch is saved; the letter is a courtesy on top.
+    }
+
     return NextResponse.json({ note: publicNote(row) }, { status: 201 });
   } catch {
     return unavailable();

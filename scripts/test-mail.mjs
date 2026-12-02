@@ -1,0 +1,428 @@
+// Unit checks for the outbox (lib/mailTemplates.js): the
+// welcome's recipient and permanent link, the gift and
+// giveaway wordings, the stitch alert decisions, the digest
+// window and inclusion rules, and a scan that no em dash
+// appears in any letter the outbox can write.
+//
+// Run with: node scripts/test-mail.mjs
+// No test runner in this repo; this script is the runner. It
+// exits non zero on the first failed check and says what
+// failed. The sending core (lib/mail.js) is not imported
+// here: it talks to the network and the register, and its
+// contract (never throws, always degrades) is structural.
+
+import { PLOTS, PLOT_BY_ID } from "../lib/village.js";
+import {
+  SITE_URL,
+  DIGEST_LOOKBACK_MS,
+  DIGEST_STITCH_QUOTES,
+  addressForPlot,
+  permanentLink,
+  welcomeKindForClaim,
+  welcomeMail,
+  stitchAlertDecision,
+  stitchAlertMail,
+  proofReadyDecision,
+  proofReadyMail,
+  digestWindow,
+  digestForOwner,
+  digestMail,
+} from "../lib/mailTemplates.js";
+
+let checks = 0;
+function check(name, cond) {
+  checks++;
+  if (!cond) {
+    console.error(`FAIL: ${name}`);
+    process.exit(1);
+  }
+}
+function eq(name, a, b) {
+  check(`${name} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`, a === b);
+}
+function includes(name, text, part) {
+  check(`${name} (missing ${JSON.stringify(part)})`, String(text || "").includes(part));
+}
+function excludes(name, text, part) {
+  check(`${name} (should not contain ${JSON.stringify(part)})`, !String(text || "").includes(part));
+}
+
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
+const NOW = Date.UTC(2026, 11, 8, 12, 0, 0); // Dec 8 2026, noon UTC.
+const plot = PLOTS[0];
+const plotAddress = `${plot.number} ${plot.street}`;
+
+// Every letter the suite builds, collected for the em dash
+// scan at the end: subjects, text bodies, and HTML twins.
+const letters = [];
+function collect(mail) {
+  letters.push(mail);
+  return mail;
+}
+
+// ---- Addresses and the permanent link: a handle beats the
+// plot path, and the plot path is the forever fallback.
+{
+  eq("the site address is feltville.com", SITE_URL, "https://feltville.com");
+  eq("an address is number and street", addressForPlot(plot.id), plotAddress);
+  eq("an unknown plot falls back to plain words", addressForPlot("no-such-home"), "your home in Feltville");
+
+  eq(
+    "a handle is the permanent link",
+    permanentLink({ handle: "myles", plotId: plot.id }),
+    "https://feltville.com/myles"
+  );
+  eq(
+    "no handle falls back to the plot page",
+    permanentLink({ handle: null, plotId: plot.id }),
+    `https://feltville.com/p/${plot.id}`
+  );
+  eq(
+    "a handle is cleaned before it links",
+    permanentLink({ handle: "  Myles ", plotId: plot.id }),
+    "https://feltville.com/myles"
+  );
+}
+
+// ---- The welcome kind: gift beats giveaway beats paid.
+{
+  eq("a plain claim is paid", welcomeKindForClaim({}), "paid");
+  eq("a gift claim is a gift", welcomeKindForClaim({ gift: true }), "gift");
+  eq("a giveaway claim is a giveaway", welcomeKindForClaim({ giveaway: true }), "giveaway");
+  eq("a gift reading wins the mix", welcomeKindForClaim({ gift: true, giveaway: true }), "gift");
+}
+
+// ---- The welcome letter: recipient, address, the permanent
+// link said out loud, and steps that match the level.
+{
+  const mail = collect(
+    welcomeMail({
+      to: "  Maya@Example.com ",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      kind: "paid",
+      nameLevel: true,
+    })
+  );
+  eq("the welcome goes to the claim email", mail.to, "Maya@Example.com");
+  eq("the welcome subject is plain", mail.subject, "Welcome home");
+  includes("the welcome greets the resident", mail.text, "Hi Maya Chen,");
+  includes("the welcome names the address", mail.text, plotAddress);
+  includes(
+    "the permanent link is stated plainly",
+    mail.text,
+    "Your home page is your permanent link. It never moves. Put it in your bio:"
+  );
+  includes("the handle link is the one shared", mail.text, "https://feltville.com/maya");
+  excludes("the plot path stays out when a handle exists", mail.text, `/p/${plot.id}`);
+  includes("the name step rides the $5 level", mail.text, "Pick your name on the door");
+  includes("the sign step is there", mail.text, "Set the sign by your door.");
+  includes("the wave step is there", mail.text, "Wave at a neighbour.");
+  includes("the call to action is plain words", mail.text, "Visit your home: https://feltville.com/maya");
+  includes("the html twin carries the same link", mail.html, 'href="https://feltville.com/maya"');
+  excludes("the welcome is not a gift letter", mail.text, "came as a gift");
+  excludes("the welcome is not a giveaway letter", mail.text, "founding giveaway");
+
+  const basic = collect(
+    welcomeMail({ to: "jo@example.com", name: "Jo", plotId: plot.id, handle: null, kind: "paid", nameLevel: false })
+  );
+  excludes("a basic claim gets no name step", basic.text, "Pick your name on the door");
+  includes("a basic claim links by plot page", basic.text, `https://feltville.com/p/${plot.id}`);
+  includes("a basic claim still gets three steps", basic.text, "Meet the street.");
+}
+
+// ---- The gift and giveaway wordings.
+{
+  const gift = collect(
+    welcomeMail({
+      to: "sam@example.com",
+      name: "Sam",
+      plotId: plot.id,
+      handle: null,
+      kind: "gift",
+      giverName: "Ruth Alvarez",
+      nameLevel: true,
+    })
+  );
+  includes("a gift welcome names the giver", gift.text, "This home came as a gift from Ruth Alvarez.");
+  excludes("a gift welcome is not a giveaway letter", gift.text, "founding giveaway");
+
+  const giftAnon = collect(
+    welcomeMail({ to: "sam@example.com", name: "Sam", plotId: plot.id, kind: "gift", giverName: null })
+  );
+  includes("a gift with no named giver still says gift", giftAnon.text, "This home came as a gift.");
+
+  const giveaway = collect(
+    welcomeMail({ to: "ana@example.com", name: "Ana", plotId: plot.id, kind: "giveaway", nameLevel: false })
+  );
+  includes(
+    "a giveaway welcome says how the home came",
+    giveaway.text,
+    "This home was free. It is one of the first 100 founding giveaway homes."
+  );
+  excludes("a giveaway welcome is not a gift letter", giveaway.text, "came as a gift");
+}
+
+// ---- The stitch alert decision: an owner is told, unless
+// the stitch is theirs, hidden, or on a cast home.
+{
+  const ownerClaim = { email: "maya@example.com", plot_id: plot.id, resident_name: "Maya Chen" };
+  const visible = { hidden: false, body: "Love the new sign." };
+
+  const yes = stitchAlertDecision({ claim: ownerClaim, authorEmail: "sam@example.com", note: visible });
+  eq("a guest stitch alerts the owner", yes.send, true);
+
+  const resident = stitchAlertDecision({ claim: ownerClaim, authorEmail: "jo@example.com", note: visible });
+  eq("a neighbour stitch alerts the owner", resident.send, true);
+
+  const own = stitchAlertDecision({ claim: ownerClaim, authorEmail: "  Maya@Example.com ", note: visible });
+  eq("the owner's own stitch never alerts", own.send, false);
+  eq("and the reason says so", own.reason, "own-stitch");
+
+  const cast = stitchAlertDecision({ claim: null, authorEmail: "sam@example.com", note: visible });
+  eq("a cast home has no owner to alert", cast.send, false);
+  eq("and the reason says so", cast.reason, "no-owner");
+
+  const hidden = stitchAlertDecision({ claim: ownerClaim, authorEmail: "sam@example.com", note: { hidden: true, body: "x" } });
+  eq("a hidden stitch never alerts", hidden.send, false);
+  eq("and the reason says so", hidden.reason, "hidden");
+}
+
+// ---- The stitch alert letter.
+{
+  const mail = collect(
+    stitchAlertMail({
+      to: "maya@example.com",
+      ownerName: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      stitchBody: "Love the new sign. Welcome to the street.",
+      authorDisplay: "@sam",
+    })
+  );
+  eq("the alert goes to the owner", mail.to, "maya@example.com");
+  eq("the alert subject is plain", mail.subject, "Someone left a stitch on your door");
+  includes("the author is named as the village shows them", mail.text, "@sam left a stitch on your door");
+  includes("the alert names the home", mail.text, plotAddress);
+  includes("the stitch itself is quoted", mail.text, '"Love the new sign. Welcome to the street."');
+  includes("the call to action is plain words", mail.text, "See your stitch: https://feltville.com/maya");
+
+  const guest = collect(
+    stitchAlertMail({
+      to: "maya@example.com",
+      ownerName: "Maya Chen",
+      plotId: plot.id,
+      handle: null,
+      stitchBody: "Hi from two doors down.",
+      authorDisplay: "Jo Park",
+    })
+  );
+  includes("a guest author is named by their name", guest.text, "Jo Park left a stitch on your door");
+  includes("no handle falls back to the plot page", guest.text, `See your stitch: https://feltville.com/p/${plot.id}`);
+}
+
+// ---- The proof ready decision: the letter rides the status
+// change itself. A fresh proof mails, a re-roll's fresh proof
+// mails, a failed render never arrives, a doubled write is
+// silent, and an admin granted proof earns no letter.
+{
+  const fresh = proofReadyDecision({ fromStatus: "queued", toStatus: "proof_ready", source: "auto" });
+  eq("a fresh proof mails its resident", fresh.send, true);
+
+  const reroll = proofReadyDecision({ fromStatus: "reroll_requested", toStatus: "proof_ready", source: "reroll" });
+  eq("a re-roll's fresh proof mails too", reroll.send, true);
+
+  const failed = proofReadyDecision({ fromStatus: "queued", toStatus: "queued", source: "auto" });
+  eq("a failed render earns no letter", failed.send, false);
+  eq("and the reason says so", failed.reason, "not-proof-ready");
+
+  const failedReroll = proofReadyDecision({ fromStatus: "reroll_requested", toStatus: "reroll_requested", source: "reroll" });
+  eq("a failed re-roll earns no letter", failedReroll.send, false);
+
+  const doubled = proofReadyDecision({ fromStatus: "proof_ready", toStatus: "proof_ready", source: "auto" });
+  eq("a doubled write mails no second letter", doubled.send, false);
+  eq("and the reason says so", doubled.reason, "already-proof-ready");
+
+  const admin = proofReadyDecision({ fromStatus: "queued", toStatus: "proof_ready", source: "admin" });
+  eq("an admin granted proof earns no letter", admin.send, false);
+  eq("and the reason says so", admin.reason, "admin-proof");
+}
+
+// ---- The proof ready letter: one plain link back to the
+// site, and a plain hello when no name is on file.
+{
+  const mail = collect(proofReadyMail({ to: "maya@example.com", name: "Maya Chen" }));
+  eq("the proof letter goes to the resident", mail.to, "maya@example.com");
+  eq("the proof subject is plain", mail.subject, "Your puppet is ready to see");
+  includes("the proof letter greets by name", mail.text, "Hi Maya Chen,");
+  includes("the proof is said to be waiting", mail.text, "Your puppet is ready to see.");
+  includes("the call to action is one plain link", mail.text, "See your puppet: https://feltville.com");
+  excludes("the proof letter links nowhere else", mail.text, "/p/");
+
+  const anon = collect(proofReadyMail({ to: "new@example.com", name: null }));
+  includes("a preview proof greets plainly", anon.text, "Hi there,");
+  includes("and still carries the one link", anon.text, "See your puppet: https://feltville.com");
+}
+
+// ---- The digest window: the watermark rules, and the first
+// run looks back one week.
+{
+  eq("the first lookback is a week", DIGEST_LOOKBACK_MS, 7 * DAY);
+  const first = digestWindow({ lastEndMs: null, nowMs: NOW });
+  eq("the first window ends now", first.untilMs, NOW);
+  eq("the first window starts a week back", first.sinceMs, NOW - 7 * DAY);
+
+  const next = digestWindow({ lastEndMs: NOW - 2 * DAY, nowMs: NOW });
+  eq("a later window starts at the last run's end", next.sinceMs, NOW - 2 * DAY);
+  eq("and ends now", next.untilMs, NOW);
+}
+
+// ---- Digest inclusion: news in the window is in, quiet is
+// out, the watermark is respected, and your own stitches and
+// waves are not news to you.
+{
+  const since = NOW - 7 * DAY;
+  const until = NOW;
+  const stitch = (over) => ({
+    plot_id: plot.id,
+    author_name: "Sam",
+    author_email: "sam@example.com",
+    body: "A kind word.",
+    hidden: false,
+    created_at: new Date(NOW - HOUR).toISOString(),
+    ...over,
+  });
+  const wave = (over) => ({
+    plot_id: plot.id,
+    waver_email: "jo@example.com",
+    created_at: new Date(NOW - 2 * HOUR).toISOString(),
+    ...over,
+  });
+  const base = { ownerEmail: "maya@example.com", plotIds: [plot.id], sinceMs: since, untilMs: until };
+
+  const news = digestForOwner({ ...base, stitches: [stitch({})], waves: [wave({}), wave({})] });
+  check("news in the window is news", news !== null);
+  eq("the stitch count is counted", news.stitchCount, 1);
+  eq("the wave count is counted", news.waveCount, 2);
+  eq("the stitch text rides along", news.stitches[0].body, "A kind word.");
+  eq("the stitch author rides along", news.stitches[0].authorName, "Sam");
+
+  const quiet = digestForOwner({ ...base, stitches: [], waves: [] });
+  eq("no news is no letter", quiet, null);
+
+  const old = digestForOwner({
+    ...base,
+    stitches: [stitch({ created_at: new Date(since - HOUR).toISOString() })],
+    waves: [wave({ created_at: new Date(since - HOUR).toISOString() })],
+  });
+  eq("news at or before the watermark is old news", old, null);
+
+  const atEnd = digestForOwner({
+    ...base,
+    stitches: [stitch({ created_at: new Date(until).toISOString() })],
+    waves: [],
+  });
+  check("news at the window's end still counts", atEnd !== null && atEnd.stitchCount === 1);
+
+  const future = digestForOwner({
+    ...base,
+    stitches: [stitch({ created_at: new Date(until + HOUR).toISOString() })],
+    waves: [],
+  });
+  eq("news past the window's end waits for the next run", future, null);
+
+  const own = digestForOwner({
+    ...base,
+    stitches: [stitch({ author_email: "Maya@Example.com" })],
+    waves: [wave({ waver_email: "maya@example.com" })],
+  });
+  eq("your own stitches and waves are not news", own, null);
+
+  const hiddenStitch = digestForOwner({ ...base, stitches: [stitch({ hidden: true })], waves: [] });
+  eq("a hidden stitch is not news", hiddenStitch, null);
+
+  const otherHome = digestForOwner({
+    ...base,
+    stitches: [stitch({ plot_id: "some-other-home" })],
+    waves: [wave({ plot_id: "some-other-home" })],
+  });
+  eq("news on somebody else's home is not yours", otherHome, null);
+
+  const guestWave = digestForOwner({ ...base, stitches: [], waves: [wave({ waver_email: null })] });
+  check("a guest wave still counts", guestWave !== null && guestWave.waveCount === 1);
+
+  const many = Array.from({ length: 6 }, (_, i) =>
+    stitch({ body: `Word ${i}.`, created_at: new Date(NOW - i * HOUR).toISOString() })
+  );
+  const capped = digestForOwner({ ...base, stitches: many, waves: [] });
+  eq("all six stitches count", capped.stitchCount, 6);
+  eq("but only three are quoted", capped.stitches.length, DIGEST_STITCH_QUOTES);
+  eq("and the quotes run newest first", capped.stitches[0].body, "Word 0.");
+}
+
+// ---- The roundup letter.
+{
+  const mail = collect(
+    digestMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: "maya",
+      news: {
+        stitchCount: 3,
+        waveCount: 5,
+        homeCount: 1,
+        stitches: [
+          { body: "Love the new sign.", authorName: "Sam", plotId: plot.id },
+          { body: "Hi from two doors down.", authorName: "Jo Park", plotId: plot.id },
+        ],
+      },
+    })
+  );
+  eq("the roundup goes to the owner", mail.to, "maya@example.com");
+  eq("the roundup subject is plain", mail.subject, "Your village this week");
+  includes("the counts lead the letter", mail.text, "Your village this week: 3 new stitches and 5 new waves on your home.");
+  includes("a quoted stitch names its author", mail.text, '"Love the new sign." left by Sam');
+  includes("the visit call to action is plain", mail.text, "Visit your home: https://feltville.com/maya");
+  includes("the wave back call to action is plain", mail.text, "Wave back: https://feltville.com/maya");
+
+  const wavesOnly = collect(
+    digestMail({
+      to: "maya@example.com",
+      name: "Maya Chen",
+      plotId: plot.id,
+      handle: null,
+      news: { stitchCount: 0, waveCount: 1, homeCount: 2, stitches: [] },
+    })
+  );
+  includes("a lone wave is named alone", wavesOnly.text, "1 new wave on your homes.");
+  excludes("no stitches are invented", wavesOnly.text, "A few of the stitches:");
+}
+
+// ---- Against the real village: every home can be welcomed
+// home to, and every letter reads its own address.
+{
+  check("the village has plots", PLOTS.length > 0);
+  for (const p of PLOTS) {
+    const mail = welcomeMail({ to: "new@example.com", name: "New", plotId: p.id, kind: "paid" });
+    check(`plot ${p.id} welcomes with its address`, mail.text.includes(`${p.number} ${p.street}`));
+    check(`plot ${p.id} links to its page`, mail.text.includes(`https://feltville.com/p/${p.id}`));
+  }
+}
+
+// ---- The scan: no em dash, in any subject, body, or HTML
+// twin, in any letter this suite built. The locked hero and
+// pitch stay out of the subjects too.
+{
+  check("the suite built letters to scan", letters.length >= 8);
+  for (const mail of letters) {
+    excludes(`subject has no em dash (${mail.subject})`, mail.subject, "—");
+    excludes(`text has no em dash (${mail.subject})`, mail.text, "—");
+    excludes(`html has no em dash (${mail.subject})`, mail.html, "—");
+    excludes(`subject is not the locked hero (${mail.subject})`, mail.subject, "The internet lost its neighborhoods");
+  }
+}
+
+console.log(`test-mail: all ${checks} checks passed`);
