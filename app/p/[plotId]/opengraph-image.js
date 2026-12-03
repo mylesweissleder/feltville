@@ -82,17 +82,28 @@ export default async function PlotOgImage({ params }) {
   // bottom offset puts either dwelling on the yard at the fence
   // line of the backdrop band.
   const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
+  // The resident's own felted house (lib/houseRender.js) stands
+  // in the dwelling slot ahead of the dealt house and the tent,
+  // the same precedence the home scene runs (displayHouse in
+  // lib/houseRender.js). It is a raster picture, like the
+  // puppet's own image on this card, so it composites straight
+  // into the house box, cropped to fill it. A Prestige home
+  // never takes one: its vignette rule stands.
+  const customHouse =
+    !plot.prestige && resident && resident.houseImageUrl ? resident.houseImageUrl : null;
   const dwellingSvg =
     dwelling === "house"
       ? houseSvgString(plot.zoneId, resolveHouseVariant(plot.id, resident?.housePicks))
       : dwelling === "tent"
         ? TENT_SVG
         : null;
-  const dwellingSrc = dwellingSvg
-    ? "data:image/svg+xml;base64," + Buffer.from(dwellingSvg).toString("base64")
-    : null;
+  const dwellingSrc = customHouse
+    ? customHouse
+    : dwellingSvg
+      ? "data:image/svg+xml;base64," + Buffer.from(dwellingSvg).toString("base64")
+      : null;
   const dwellingBox =
-    dwelling === "house"
+    customHouse || dwelling === "house"
       ? { width: 440, height: 330, left: 672 }
       : { width: 360, height: 252, left: 708 };
   const chip = plot.prestige
@@ -136,7 +147,14 @@ export default async function PlotOgImage({ params }) {
             src={dwellingSrc}
             width={dwellingBox.width}
             height={dwellingBox.height}
-            style={{ position: "absolute", left: dwellingBox.left, bottom: 72 }}
+            style={{
+              position: "absolute",
+              left: dwellingBox.left,
+              bottom: 72,
+              ...(customHouse
+                ? { objectFit: "cover", borderRadius: 18, border: "2px solid rgba(255,255,255,0.7)" }
+                : null),
+            }}
             alt=""
           />
         ) : null}

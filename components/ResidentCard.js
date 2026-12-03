@@ -5,8 +5,9 @@ import { PLOT_BY_ID, zoneById, zoneTheme, embedPlatform } from "../lib/village";
 import ProofPanel from "./ProofPanel";
 import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
-import { SceneDressing, StitchLine, TentDressing, HouseDressing } from "./PlotScene";
+import { SceneDressing, StitchLine, TentDressing, HouseDressing, HouseRenderDressing } from "./PlotScene";
 import { dwellingKind } from "../lib/dwelling";
+import { displayHouse } from "../lib/houseRender";
 import { resolveHouseVariant } from "../lib/houseVariant";
 import StitchesPanel, { useStitches } from "./Stitches";
 import { useWaves, WavesBar, OwnerNewsLine } from "./Waves";
@@ -95,6 +96,15 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
   // and the card a neighbor shares always show one house.
   const houseVariant =
     dwelling === "house" ? resolveHouseVariant(plot.id, resident.housePicks) : null;
+  // The dwelling with the resident's own felted house in the
+  // line (lib/houseRender.js): when a house they love stands
+  // on this plot, it stands ahead of the dealt house and the
+  // tent. The image rides the claim read like the puppet's.
+  const houseDisplay = displayHouse({
+    prestige: Boolean(plot.prestige),
+    resident,
+    houseImageUrl: resident.houseImageUrl || null,
+  });
   // A second home (lib/mainHome.js): this person lives at
   // their main home, and this is their other place. The main
   // home's plot is what the line below links to.
@@ -246,7 +256,9 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       {/* THE SCENE: you, as a puppet, on land that is yours. */}
       <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
         <SceneDressing zoneId={plot.zoneId} />
-        {dwelling === "house" ? (
+        {houseDisplay === "custom" ? (
+          <HouseRenderDressing imageUrl={resident.houseImageUrl} />
+        ) : dwelling === "house" ? (
           <HouseDressing zoneId={plot.zoneId} variant={houseVariant} />
         ) : dwelling === "tent" ? (
           <TentDressing />

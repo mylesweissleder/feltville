@@ -46,6 +46,7 @@ import {
   releaseStaleUnpaidClaims,
 } from "../../../lib/claimCaps";
 import { claimBornMain, getMainClaimForEmail, mainHomeByClaimId } from "../../../lib/mainHome";
+import { getLiveHouseImagesByPlot } from "../../../lib/houseRender";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +126,16 @@ export async function GET() {
         .filter((p) => p.house_picks && typeof p.house_picks === "object")
         .map((p) => [p.plot_id, p.house_picks])
     );
+    // Your own house (lib/houseRender.js): a plot whose
+    // resident had a house they love felted and approved
+    // carries the standing house's picture, joined by plot
+    // the same way. It rides the claim like puppet_image_url
+    // rides it: the picture is public (it stands on the home
+    // for every visitor), while the photo it was made from
+    // and the email behind it never leave the workshop.
+    // Decoration only: a register without the table yet
+    // still serves its claims, houses dealt plain.
+    const houseByPlot = await getLiveHouseImagesByPlot(sql).catch(() => new Map());
     // Second homes (lib/mainHome.js): each person's live claims
     // resolve to exactly one main home, the flagged claim or
     // their earliest live one. The answer rides each claim as
@@ -145,6 +156,7 @@ export async function GET() {
       id: r.id,
       plot_id: r.plot_id,
       house_picks: picksByPlot.get(r.plot_id) || null,
+      house_image_url: houseByPlot.get(r.plot_id) || null,
       handle: handleByEmail.get(r.email) || null,
       is_main: mainByClaimId.get(r.id)?.isMain ?? true,
       main_plot_id: mainByClaimId.get(r.id)?.mainPlotId ?? r.plot_id,

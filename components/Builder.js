@@ -59,7 +59,7 @@ export function ChipRow({ label, options, value, onPick, swatch }) {
 // receive. Big phone photos are shrunk on a canvas first (longest
 // side 1024, JPEG) so they land well under the workshop size cap.
 // If anything about that fails, the raw file read is the fallback.
-function capturePhotoData(file, done) {
+export function capturePhotoData(file, done) {
   const fallback = () => {
     const reader = new FileReader();
     reader.onload = () => done(typeof reader.result === "string" ? reader.result : "");

@@ -505,12 +505,24 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   width: 134px; pointer-events: none;
 }
 .sceneHouse svg { display: block; width: 100%; height: auto; }
+/* The resident's own felted house (lib/houseRender.js): a
+   raster picture in the dealt house's slot, at the slot's own
+   footprint (the house art's 160 by 120 stage), framed like
+   the scene's other pictures. */
+.sceneHouseRender { height: 100px; }
+.sceneHouseRender img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface);
+  box-shadow: 0 2px 8px rgba(38, 34, 28, 0.18);
+}
 @media (max-width: 560px) {
   .sceneSign { max-width: 52%; font-size: 15px; }
   .sceneFaceRing { width: 118px; height: 118px; }
   .sceneRender { height: 158px; }
   .sceneTent { width: 76px; left: 49%; transform: translateX(-50%); }
   .sceneHouse { width: 108px; left: 49%; transform: translateX(-50%); }
+  .sceneHouseRender { height: 81px; }
 }
 .cardAddress { margin: 0 0 4px; font-weight: 600; }
 .cardMood { color: var(--muted); margin: 0; font-size: 14.5px; }
@@ -860,6 +872,12 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 }
 .proofBtns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .proofBtns .rerollBtn { margin-top: 0; }
+/* The standing felted house in the house maker panel, shown
+   small: the same house the scene wears, at deed size. */
+.houseStandingImg {
+  width: 134px; height: 100px; object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--line); display: block; margin: 10px 0; background: var(--surface);
+}
 
 input.fieldWarn {
   border-color: var(--accent) !important;

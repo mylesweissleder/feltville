@@ -19,6 +19,7 @@ import { claimLevel, BIO_MAX } from "../lib/settle";
 import { HOUSE_OPTIONS, dealtHouseVariant } from "../lib/houseVariant";
 import { ChipRow } from "./Builder";
 import HandlePicker from "./HandlePicker";
+import HouseRenderPanel from "./HouseRenderPanel";
 import MainHomePanel from "./MainHomePanel";
 
 // One row of house colors: a felt dot in the color and its
@@ -258,6 +259,19 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
               ))}
             </div>
           </div>
+        </>
+      ) : null}
+
+      {/* YOUR OWN HOUSE: the house maker (lib/houseRender.js).
+          A resident at the $5 level can have a house they love
+          felted from a photo and stood on this plot, ahead of
+          the dealt house above. The panel runs its own gate
+          against the server; Prestige homes keep their
+          vignette and never see it, like the picks. */}
+      {!plot.prestige ? (
+        <>
+          <p className="settleHead">Your own house</p>
+          <HouseRenderPanel plot={plot} email={email} onSaved={() => onSaved && onSaved()} />
         </>
       ) : null}
 

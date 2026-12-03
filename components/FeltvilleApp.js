@@ -91,6 +91,11 @@ function claimToResident(c) {
     // onto the claim by the register read: the scene draws this
     // home's house from them over its dealt variant.
     housePicks: c.house_picks || null,
+    // The resident's own felted house (lib/houseRender.js),
+    // joined the same way: when one stands on this plot, its
+    // picture rides here and the scene stands it on the land
+    // ahead of the dealt house.
+    houseImageUrl: c.house_image_url || "",
     giftGiverName: c.gift_giver_name || "",
     giveaway: Boolean(c.giveaway),
     createdAt: c.created_at || null,
