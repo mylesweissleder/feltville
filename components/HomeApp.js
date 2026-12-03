@@ -1,13 +1,168 @@
 "use client";
 
-import { useMemo } from "react";
-import { BLOCKS, PLOT_BY_ID, zoneById, prestigeStatus } from "../lib/village";
+import { useEffect, useMemo, useState } from "react";
+import { BLOCKS, PLOT_BY_ID, zoneById, prestigeStatus, normalizeHometownKey } from "../lib/village";
 import { HERO_PUPPET_IMG, HERO_HOME_IMG } from "../lib/heroImages";
 import SiteHeader from "./SiteHeader";
 import LegacyRedirect from "./LegacyRedirect";
 import { GiveawayDoorbell } from "./Builder";
 import { giveawayPhase } from "../lib/giveaway";
+import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { SocietyCountMeIn, DOOR_WORDS, useVillageData } from "./villageCore";
+
+// The hometown Founder check, a small part of the giveaway
+// section: type where you are from and learn whether your
+// town's Founder spot is taken. It reads the founder map the
+// village already computes over real claims only (the seeded
+// cast never counts, the standing rule), and it writes
+// nothing: no claim, no email, just the answer.
+function FounderCheck({ founderByTown }) {
+  const [town, setTown] = useState("");
+  const [answer, setAnswer] = useState(null);
+
+  const onCheck = (e) => {
+    e.preventDefault();
+    const typed = town.trim().replace(/\s+/g, " ");
+    if (!typed) {
+      setAnswer(null);
+      return;
+    }
+    const founder = founderByTown.get(normalizeHometownKey(typed));
+    setAnswer(
+      founder
+        ? `${founder.name} from ${founder.hometown} is already the Founder of ${founder.hometown} here.`
+        : `Nobody from ${typed} has claimed yet. The Founder spot is open.`
+    );
+  };
+
+  return (
+    <form className="founderCheck" onSubmit={onCheck}>
+      <label className="field">
+        <span>Where are you from?</span>
+        <input
+          type="text"
+          value={town}
+          onChange={(e) => setTown(e.target.value)}
+          placeholder="Your hometown"
+          maxLength={60}
+        />
+      </label>
+      <button type="submit" className="claimBtn">
+        Check
+      </button>
+      {answer ? <p className="founderAnswer">{answer}</p> : null}
+    </form>
+  );
+}
+
+// The founding stake, in the growing section: a flag
+// planted in a town that does not exist yet. Future towns
+// are not built today; what a visitor can do today is put
+// their name down for one, with one free line naming the
+// town they want, and the village writes when founding
+// opens. First word is the whole promise: no price, no
+// date, no dibs (POST /api/founding, lib/founding.js).
+//
+// The email is the session email, the way every list ask
+// in the village works: known, and the ask is one tap with
+// the address beside it and a way to use a different one;
+// not known, and the field asks cold with the standing
+// sentence. A planted flag becomes the session email for
+// everything after, like every yes in the village.
+function FoundingStake() {
+  const [email, setEmail] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [storedEmail, setStoredEmail] = useState("");
+  const [idea, setIdea] = useState("");
+  const [state, setState] = useState("ask");
+
+  // The session email this browser already holds, read once
+  // on the client: localStorage is not there on the server,
+  // so the first paint matches and the tap state fills in.
+  useEffect(() => {
+    setStoredEmail(loadSessionEmail());
+  }, []);
+
+  const known = cleanSessionEmail(storedEmail);
+  const em = (email || "").trim().toLowerCase();
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+
+  const plant = async (addr) => {
+    const target = cleanSessionEmail(addr);
+    if (!target || state === "busy" || state === "done") return;
+    setState("busy");
+    try {
+      const res = await fetch("/api/founding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: target, townIdea: idea }),
+      });
+      if (!res.ok) throw new Error("founding refused");
+      saveSessionEmail(target);
+      setState("done");
+    } catch {
+      setState("error");
+    }
+  };
+
+  if (state === "done") {
+    return <p className="renderStatusNote">Your flag is planted. We will write when founding opens.</p>;
+  }
+  return (
+    <div className="foundingStake">
+      <label className="field">
+        <span>My town would be</span>
+        <input
+          type="text"
+          value={idea}
+          onChange={(e) => setIdea(e.target.value)}
+          placeholder="Name the place, or the people"
+          maxLength={120}
+        />
+      </label>
+      {known && !editing ? (
+        <div className="emailTapRow">
+          <button type="button" className="claimBtn" onClick={() => plant(known)} disabled={state === "busy"}>
+            {state === "busy" ? "Planting..." : "Plant my flag"}
+          </button>
+          <span className="emailTapAs">as {known}</span>
+          <button
+            type="button"
+            className="textBtn"
+            onClick={() => {
+              setEmail(known);
+              setEditing(true);
+            }}
+          >
+            Use a different email
+          </button>
+        </div>
+      ) : (
+        <div>
+          <label className="field">
+            <span>Your email. No account, no password. Your email is just how we know it is you.</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              maxLength={80}
+            />
+          </label>
+          <button
+            type="button"
+            className="claimBtn"
+            onClick={() => plant(email)}
+            disabled={state === "busy" || !emailOk}
+          >
+            {state === "busy" ? "Planting..." : "Plant my flag"}
+          </button>
+        </div>
+      )}
+      {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
+    </div>
+  );
+}
 
 // Home: the story only, short. The hero, the founding
 // giveaway, why you would do this, the street, prices in
@@ -30,6 +185,7 @@ export default function HomeApp() {
     claimsFailed,
     loadClaims,
     imgForResident,
+    founderOfById,
   } = useVillageData();
 
   // The giveaway section's shape while the register read is
@@ -66,6 +222,20 @@ export default function HomeApp() {
   // The ten Prestige homes with their live status, for the Founding
   // Patrons block in the prices section.
   const prestigeRows = useMemo(() => prestigeStatus(residentByPlot), [residentByPlot]);
+
+  // Hometown Founders by town, for the Founder check in the
+  // giveaway section: founderOfById (lib/village.js, over real
+  // claims only) names the one Founder per town; this turns it
+  // around so a typed town finds its Founder, name and the
+  // hometown as the Founder wrote it.
+  const founderByTown = useMemo(() => {
+    const map = new Map();
+    for (const r of residents) {
+      const town = founderOfById.get(r.id);
+      if (town) map.set(normalizeHometownKey(town), { name: r.name, hometown: town });
+    }
+    return map;
+  }, [residents, founderOfById]);
 
 
   return (
@@ -111,7 +281,7 @@ export default function HomeApp() {
       </section>
 
       {giveawayView ? (
-        <section className="section giveawaySection">
+        <section className="section giveawaySection" id="giveaway">
           <h2>{giveawayView.phase === "open" ? "The founding giveaway is open" : "The founding giveaway"}</h2>
           <div className="streetRow giveawayFaces" aria-hidden="true">
             {residents.slice(0, 12).map((r) => (
@@ -161,9 +331,15 @@ export default function HomeApp() {
               <a href="/village" className="claimBtn">See the map</a>
             </>
           )}
+          <p className="sectionLede">Prestige homes and gifts are separate. Those stay open from day one.</p>
           <p className="sectionLede founderLine">
             <strong>Every hometown needs a Founder. Be the first from yours.</strong>
           </p>
+          {/* The Founder check stands only once the register
+              read has landed and not failed: before that, the
+              residents on hand are the seeded cast alone, and
+              the cast never makes a town taken or open. */}
+          {claimsLoaded && !claimsFailed ? <FounderCheck founderByTown={founderByTown} /> : null}
         </section>
       ) : giveawayFailed ? (
         <section className="section giveawaySection">
@@ -381,11 +557,8 @@ export default function HomeApp() {
           For $5, your friend gets a home, a puppet from their photo, and their own sign. You pick the home.
           They do the rest.
         </p>
-        <p className="sectionLede">
-          Pricier homes gift at their own price.
-        </p>
         <a href="/build?give=1" className="claimBtn">
-          Pick a home to gift
+          Gift a home, $5
         </a>
       </section>
 
@@ -398,6 +571,14 @@ export default function HomeApp() {
           When a district runs about 80 percent full, the next opens beside it: residents get two days to pick
           one home first, at the normal price, and half of the best homes wait for the public opening.
         </p>
+        <div className="foundingBlock">
+          <h3>One town today. More are coming.</h3>
+          <p className="sectionLede">
+            New towns will be founded by the people who want them. Put your name down and you hear first when
+            founding opens.
+          </p>
+          <FoundingStake />
+        </div>
       </section>
 
       <footer className="siteFooter">

@@ -128,6 +128,32 @@ body {
    sits on the words. */
 .founderLine { margin-top: 20px; }
 
+/* The hometown Founder check, under the Founder line: a small
+   form, the field and its button on one row when there is
+   room, and the answer under both. */
+.founderCheck { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 14px; }
+.founderCheck .field { margin: 0; min-width: 220px; }
+.founderAnswer { flex-basis: 100%; margin: 4px 0 0; font-weight: 600; }
+
+/* The founding stake, in the growing section: the town idea
+   field over the email ask, kept narrow like a form on a
+   deed, and the planted line in the status note's dress. */
+.foundingBlock { margin-top: 22px; }
+.foundingStake { margin-top: 6px; }
+.foundingStake .field { max-width: 430px; }
+
+/* The launch strip on the Village page: one slim band under
+   the header carrying the giveaway's standing, in the
+   village's rust on cream. */
+.launchStrip {
+  background: #f6e8dc;
+  border-bottom: 1px solid var(--accent);
+  padding: 10px 28px;
+  text-align: center;
+}
+.launchStrip p { margin: 0; font-size: 16.5px; }
+.launchStrip a { color: var(--accent); font-weight: 700; }
+
 .mapWrap { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .mapToolbar {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;

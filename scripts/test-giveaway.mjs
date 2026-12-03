@@ -12,6 +12,7 @@ import {
   GIVEAWAY_TIME_ZONE,
   laDateString,
   giveawayPhase,
+  giveawayEligibleForPlot,
   giveawayClaimDecision,
   countsTowardGiveawayCap,
   countGiveawayClaims,
@@ -186,6 +187,11 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
   check("the sign is included on a $5 home", five.signIncluded);
   check("a $5 home carries the full level, as its price does", five.fullTier);
 
+  // The level function reads the Castle's price as truthfully
+  // as any home's: the level is arithmetic, nothing more.
+  // Whether the Castle may be claimed free at all is the
+  // decision's business, and it may not: the Prestige section
+  // further down pins that refusal.
   const castle = PLOT_BY_ID["overlook-2"];
   eq("the test plot is the $1,000 Castle", castle.price, 1000);
   const prestige = giveawayLevelForPlot(castle);
@@ -215,9 +221,9 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
   eq("the stored price is the home's price, not zero", fields.tier_price, 5);
   eq("the stored slot is the next one", fields.giveaway_slot, 42);
 
-  const last = giveawayStoredFields({ plot: PLOT_BY_ID["overlook-2"], claimedCount: 99 });
+  const last = giveawayStoredFields({ plot: PLOT_BY_ID["overlook-1"], claimedCount: 99 });
   eq("the last claim stores slot 100", last.giveaway_slot, 100);
-  eq("the last claim still stores the true price", last.tier_price, 1000);
+  eq("the last claim still stores the true price", last.tier_price, 25);
 }
 
 // ---- The public state the homepage reads.
@@ -234,6 +240,58 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
 
   const full = publicGiveawayState({ now: LATER, claimedCount: 100 });
   eq("the public phase closes at the cap", full.phase, "full");
+}
+
+// ---- Prestige homes are never giveaway homes. The free 100
+// are standard homes; the ten Prestige homes stand outside the
+// giveaway on any date, at any count, for any buyer. The
+// refusal carries its own reason, "prestige", and it speaks
+// first: eligibility is a property of the home, not of the
+// moment, so neither the date, nor the cap, nor the one per
+// email rule ever gets to answer for a Prestige home.
+{
+  const prestigePlots = PLOTS.filter((p) => p.prestige);
+  eq("the map holds exactly ten Prestige homes", prestigePlots.length, 10);
+
+  check("a standard home is a giveaway home", giveawayEligibleForPlot(PLOT_BY_ID["barstow-1"]));
+  check("no home at all is not a giveaway home", !giveawayEligibleForPlot(null));
+  check("a missing home is not a giveaway home", !giveawayEligibleForPlot(undefined));
+
+  for (const plot of prestigePlots) {
+    check(`${plot.prestige} is not a giveaway home`, !giveawayEligibleForPlot(plot));
+    const d = giveawayClaimDecision({ now: LATER, claimedCount: 0, plot });
+    check(`a giveaway claim on ${plot.prestige} is refused while open`, !d.ok);
+    eq(`the refusal for ${plot.prestige} is the prestige reason`, d.reason, "prestige");
+  }
+
+  const castle = PLOT_BY_ID["overlook-2"];
+  eq(
+    "a Prestige home is refused before opening too: prestige speaks first",
+    giveawayClaimDecision({ now: BEFORE, claimedCount: 0, plot: castle }).reason,
+    "prestige"
+  );
+  eq(
+    "a Prestige home is refused once the giveaway is full too",
+    giveawayClaimDecision({ now: LATER, claimedCount: 100, plot: castle }).reason,
+    "prestige"
+  );
+  eq(
+    "a Prestige home is refused even for an email that already holds a free home",
+    giveawayClaimDecision({ now: LATER, claimedCount: 10, emailAlreadyHasGiveaway: true, plot: castle }).reason,
+    "prestige"
+  );
+
+  check(
+    "every standard home on the map may still be claimed free while open",
+    PLOTS.filter((p) => !p.prestige).every((p) =>
+      giveawayClaimDecision({ now: LATER, claimedCount: 0, plot: p }).ok
+    )
+  );
+  check(
+    "a standard home named in the decision changes nothing",
+    giveawayClaimDecision({ now: LATER, claimedCount: 3, plot: PLOT_BY_ID["barstow-1"] }).ok ===
+      giveawayClaimDecision({ now: LATER, claimedCount: 3 }).ok
+  );
 }
 
 // ---- One free home per email: an email that already holds
@@ -270,13 +328,19 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
 // giveaway rules only ever answer for giveaway claims, and a
 // claim that does not ask for the giveaway is none of its
 // business. These checks pin the shape the claims route relies
-// on: the decision is a function of the date and the giveaway
-// count alone, never of the home or the buyer.
+// on: the decision is a function of the date, the giveaway
+// count, and the home's Prestige standing alone, never of
+// the buyer.
 {
   check(
-    "the decision ignores everything but date and count",
+    "the decision ignores the buyer: an email field changes nothing",
     giveawayClaimDecision({ now: LATER, claimedCount: 3 }).ok ===
-      giveawayClaimDecision({ now: LATER, claimedCount: 3, plot: PLOT_BY_ID["overlook-2"], email: "a@b.c" }).ok
+      giveawayClaimDecision({ now: LATER, claimedCount: 3, email: "a@b.c" }).ok
+  );
+  check(
+    "the decision reads the home only for its Prestige standing",
+    giveawayClaimDecision({ now: LATER, claimedCount: 3, plot: PLOT_BY_ID["overlook-2"] }).reason ===
+      "prestige" && giveawayClaimDecision({ now: LATER, claimedCount: 3, plot: PLOT_BY_ID["barstow-1"] }).ok
   );
   check(
     "paid claims never carry the marker",

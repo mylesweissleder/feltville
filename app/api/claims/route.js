@@ -437,7 +437,10 @@ export async function POST(request) {
     // Before December 7 in Los Angeles, or once the 100 are
     // claimed, a claim that asks for the giveaway gets a plain no
     // and nothing is written; the normal paid path is what
-    // applies. A giveaway claim does not pass the hold gate above
+    // applies. A claim that asks for the giveaway on a Prestige
+    // home gets the same plain no on any date: the free 100 are
+    // standard homes, and the ten Prestige homes are never
+    // giveaway homes. A giveaway claim does not pass the hold gate above
     // for free: a held home still needs its crew invite.
     let giveawayCount = null;
     if (giveawayRequested) {
@@ -447,6 +450,7 @@ export async function POST(request) {
         now: new Date(),
         claimedCount: giveawayCount,
         emailAlreadyHasGiveaway: alreadyHasGiveaway,
+        plot,
       });
       if (!decision.ok) {
         return NextResponse.json(
@@ -454,9 +458,11 @@ export async function POST(request) {
             error:
               decision.reason === "before"
                 ? "The founding giveaway has not opened yet. Doors open December 7."
-                : decision.reason === "already"
-                  ? "This email already claimed a free founding home. The giveaway is one free home for each person. This home can still be claimed at its normal price."
-                  : "All 100 founding homes are claimed. This home keeps its normal price.",
+                : decision.reason === "prestige"
+                  ? "Prestige homes are not part of the founding giveaway. This home can still be claimed at its price."
+                  : decision.reason === "already"
+                    ? "This email already claimed a free founding home. The giveaway is one free home for each person. This home can still be claimed at its normal price."
+                    : "All 100 founding homes are claimed. This home keeps its normal price.",
             giveaway: publicGiveawayState({ now: new Date(), claimedCount: giveawayCount }),
           },
           { status: 409 }

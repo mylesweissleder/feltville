@@ -31,6 +31,7 @@ export default function VillageApp() {
     holdByPlotId,
     giftByPlotId,
     partyByBlock,
+    giveaway,
   } = useVillageData();
   const [nearPlotId, setNearPlotId] = useState(null);
   const [focusPlot, setFocusPlot] = useState(null);
@@ -70,6 +71,32 @@ export default function VillageApp() {
   return (
     <main id="top">
       <SiteHeader />
+
+      {/* The launch strip: a cold visitor who lands here first
+          (a shared link, a search result) learns where the
+          village stands before they meet the map. It renders
+          only from a giveaway read that landed: while the read
+          is out, and if it failed, there is no strip at all,
+          never a wrong count. Before opening day it points at
+          the doorbell list in the homepage giveaway section;
+          once open it carries the live count; once full it
+          says so. */}
+      {giveaway ? (
+        <div className="launchStrip">
+          {giveaway.phase === "before" ? (
+            <p>
+              The Founding District opens December 7. The first 100 homes are free.{" "}
+              <a href="/#giveaway">Get on the list</a>
+            </p>
+          ) : giveaway.phase === "open" ? (
+            <p>
+              {giveaway.claimed} of {giveaway.total} founding homes claimed.
+            </p>
+          ) : (
+            <p>All 100 founding homes are claimed.</p>
+          )}
+        </div>
+      ) : null}
 
       <section id="map" className="section">
         <h2>The Founding District</h2>

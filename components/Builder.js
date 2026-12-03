@@ -466,6 +466,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
       <section className="builderStep">
         <h3>1. Get Felt Up!</h3>
         <p className="gateNote">Start with your photo. We puppetize you.</p>
+        <p className="gateNote">Your puppet is ready in about a minute. We email you when it is ready to see.</p>
         {draft.usePhoto ? (
           <>
             <p className="gateNote">Any clear photo of your face works. We build the body, the outfit, and the prop.</p>

@@ -435,6 +435,17 @@ export default function BuildApp() {
   // itself, as it always has.
   const giveawayDatePhase = giveawayPhase(new Date(), 0);
   const giveawayBlocked = !giveaway && giveawayDatePhase !== "before";
+  // A Prestige home stands outside the giveaway entirely: the
+  // free 100 are standard homes, so for a Prestige home the
+  // panel offers no free claim, the pay path stands, and a
+  // failed giveaway read never blocks its panel either (the
+  // blocked state exists so nobody pays for a free home by
+  // mistake, and a Prestige home is never free). The server
+  // refuses a giveaway claim on a Prestige home with the same
+  // word, so this is the panel keeping step with the register.
+  const selectedIsPrestige = Boolean(selectedPlot && selectedPlot.prestige);
+  const giveawayOpenHere = giveawayOpen && !selectedIsPrestige;
+  const giveawayBlockedHere = giveawayBlocked && !selectedIsPrestige;
   // What a gift of the selected plot costs: the flat $5 gift price
   // at $5 and under, the plot's own price above that.
   const selectedGiftPrice = selectedPlot ? giftPriceForPlot(selectedPlot) : 5;
@@ -466,7 +477,7 @@ export default function BuildApp() {
     // count; this flag only asks. The level mirrors the server's
     // giveaway rule: the sign is included at any price, and the
     // rest follows the home's own level, because nothing is paid.
-    const isGiveawayClaim = Boolean(!isGiftClaim && giveaway && giveaway.phase === "open");
+    const isGiveawayClaim = Boolean(!isGiftClaim && !plot.prestige && giveaway && giveaway.phase === "open");
     const levelFull = isGiveawayClaim ? plot.price >= 5 : fullTierClaim;
     const writtenMessage = cleanMessage(draft.globalMessage) || null;
     const resident = {
@@ -968,7 +979,7 @@ export default function BuildApp() {
                       : `This home is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
                   </p>
                 ) : null}
-                {giveawayBlocked ? (
+                {giveawayBlockedHere ? (
                   <>
                     <p className="holdNote">
                       {giveawayFailed
@@ -990,7 +1001,10 @@ export default function BuildApp() {
                 {giveawayFull ? (
                   <p className="holdNote">All 100 founding homes are claimed. This home is its normal price now.</p>
                 ) : null}
-                {giveawayOpen ? (
+                {giveawayOpen && selectedIsPrestige ? (
+                  <p className="holdNote">Prestige homes are not part of the founding giveaway.</p>
+                ) : null}
+                {giveawayOpenHere ? (
                   <>
                     <p className="holdNote">This home is free in the founding giveaway.</p>
                     <p>
@@ -999,14 +1013,14 @@ export default function BuildApp() {
                       claimed.
                     </p>
                   </>
-                ) : giveawayBlocked ? null : (
+                ) : giveawayBlockedHere ? null : (
                   <p>
                     Home price ${selectedPlot.price}. The full set comes with it: your sign, the dress up kit,
                     six links with one as a shop sign, a song or video card, a QR code on your deed, three
                     remakes if the proof is not right, and your name on the door.
                   </p>
                 )}
-                {giveawayOpen ? (
+                {giveawayOpenHere ? (
                   <label className="field">
                     <span>Your sign. It comes with your free home: write it now, or later inside your home.</span>
                     <input
@@ -1046,7 +1060,7 @@ export default function BuildApp() {
                   onMake={() => sendToWorkshop(null)}
                   onRefresh={fetchGuardRender}
                 />
-                {giveawayOpen || giveawayBlocked || !payStep ? null : payPromoted ? (
+                {giveawayOpenHere || giveawayBlockedHere || !payStep ? null : payPromoted ? (
                   <>
                     {paidReturn ? (
                       <p className="paidLine">Your payment is in. One step left: claim this home.</p>
@@ -1082,28 +1096,28 @@ export default function BuildApp() {
                     </p>
                   </>
                 )}
-                {giveawayBlocked ? (
+                {giveawayBlockedHere ? (
                   <p>
                     <button type="button" className="claimBtn" onClick={loadGiveaway}>
                       {giveawayFailed ? "Try again" : "Check again"}
                     </button>
                   </p>
-                ) : payStep && !giveawayOpen && !payPromoted ? (
+                ) : payStep && !giveawayOpenHere && !payPromoted ? (
                   <button type="button" className="claimStepBtn" onClick={doClaim} disabled={claimBusy}>
                     {claimBusy ? "Saving your claim..." : "Step 2: claim this home"}
                   </button>
                 ) : (
                   <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
-                    {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
+                    {claimBusy ? "Saving your claim..." : giveawayOpenHere ? "Claim your free home" : "Claim this home"}
                   </button>
                 )}
-                {giveawayOpen || giveawayBlocked ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
-                {giveawayBlocked ? null : (
+                {giveawayOpenHere || giveawayBlockedHere ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
+                {giveawayBlockedHere ? null : (
                   <p className="placeholderNote">
                     By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
                   </p>
                 )}
-                {giveawayOpen || giveawayBlocked ? null : <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>}
+                {giveawayOpenHere || giveawayBlockedHere ? null : <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>}
                 <button
                   type="button"
                   className="giftToggle"
