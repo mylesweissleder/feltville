@@ -14,6 +14,8 @@ import Census from "./Census";
 import { assignFaces } from "../lib/faces";
 import { FACES } from "../lib/facesData";
 import { BarePlotScene } from "./PlotScene";
+import { HouseArt } from "./ZoneBackdrop";
+import { HERO_PUPPET_IMG } from "../lib/heroImages";
 import CrewShotPanel from "./CrewShot";
 import ResidentCard from "./ResidentCard";
 import HoldPanel from "./HoldPanel";
@@ -1057,8 +1059,36 @@ export default function FeltvilleApp() {
           Feltville is a global village of puppets. Upload your photo, become a puppet, claim your home, and live
           next to your people.
         </p>
-        <p className="heroPrice">Your puppet is free. You pay for the land, from $1.</p>
+        {/* The pair: a real style-bar portrait (Maggie, the
+            lawnchair portrait) and the home her address wears.
+            Her Feltville address is 3 Clover Court, plot
+            suburbs-9 in The Suburbs, so the home shown is that
+            zone's own house, the cottage with a porch, drawn by
+            the same art the plot's scene uses. */}
+        <div className="heroPair">
+          <figure className="heroPairCard">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={HERO_PUPPET_IMG}
+              alt="A Feltville puppet with red curls, holding her green lawn chair"
+              className="heroPairImg"
+            />
+            <figcaption>Your puppet</figcaption>
+          </figure>
+          <figure className="heroPairCard">
+            <div
+              className="heroHomeScene"
+              style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${zoneTheme("suburbs").ground} 78%)` }}
+            >
+              <div className="heroHomeHouse">
+                <HouseArt zoneId="suburbs" />
+              </div>
+            </div>
+            <figcaption>Your home</figcaption>
+          </figure>
+        </div>
         <a href="#build" className="claimBtn heroCta">Get Felt Up!</a>
+        <p className="heroPrice">Free puppet. Homes from $1. Pay once. No rent.</p>
       </section>
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}

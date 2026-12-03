@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY, BASIC_LINK_LIMIT, MAX_LINKS } from "../lib/village";
 import { FACES } from "../lib/facesData";
+import { BUILDER_YOU_IMG, BUILDER_FELT_IMG } from "../lib/heroImages";
 import { matchFace } from "../lib/faceMatch";
 import { proofFetchPath, publicProofOf, proofImageOf, proofViewState } from "../lib/proofView";
 import ProofPanel from "./ProofPanel";
@@ -355,6 +356,22 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
           <>
             <p className="gateNote">Any clear photo of your face works. We build the body, the outfit, and the prop.</p>
             <p className="gateNote">Your photo becomes your real puppet here, free.</p>
+            {/* A real before and after: the founder's own profile
+                photo and the puppet the workshop made from it
+                (render id 8). No stand-ins here; this is the true
+                pair, so a first visitor sees the real trade. */}
+            <div className="beforeAfter">
+              <figure className="beforeAfterCard">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={BUILDER_YOU_IMG} alt="Myles, the founder, in his profile photo" />
+                <figcaption>You</figcaption>
+              </figure>
+              <figure className="beforeAfterCard">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={BUILDER_FELT_IMG} alt="Myles as a felt puppet, denim jacket, coffee cup in hand" />
+                <figcaption>Felt you</figcaption>
+              </figure>
+            </div>
             <label className="field">
               <span>Your photo. A clear selfie works best, glasses, beard, big hair and all.</span>
               <input type="file" accept="image/*" onChange={onPhoto} />
