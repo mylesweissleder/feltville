@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { PLOTS, PLOT_BY_ID } from "../lib/village";
+import VillageMap from "./VillageMap";
+import Census from "./Census";
+import Directory from "./Directory";
+import SiteHeader from "./SiteHeader";
+import { useVillageData } from "./villageCore";
+
+// The Village page: the map in full, the Puppet Census, and
+// the Directory. A link that names a home (the old /?plot=
+// and /?near= addresses, rerouted here) opens the map already
+// zoomed to that home at street zoom, ringed, free to explore
+// from there. Nothing on this page unfolds a resident card:
+// a tap on a home with a resident goes to that home's own
+// page, and a tap on an open home goes to the Build page,
+// where its claim panel waits.
+export default function VillageApp() {
+  const {
+    residents,
+    parties,
+    residentByPlot,
+    founderOfById,
+    imgForResident,
+    holdByPlotId,
+    giftByPlotId,
+    partyByBlock,
+  } = useVillageData();
+  const [nearPlotId, setNearPlotId] = useState(null);
+  const [focusPlot, setFocusPlot] = useState(null);
+  const [focusHomeId, setFocusHomeId] = useState(null);
+
+  // The home this visit names, read once from the address:
+  // the map opens on it, zoomed to its street, and the home
+  // is ringed so a visitor lands with their bearings.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("plot") || params.get("near");
+    if (id && PLOT_BY_ID[id]) {
+      setNearPlotId(id);
+      setFocusHomeId(id);
+      setFocusPlot({ plotId: id, nonce: 1 });
+    }
+  }, []);
+
+  const goHome = (plot) => {
+    if (!plot) return;
+    if (residentByPlot[plot.id]) {
+      window.location.assign(`/p/${plot.id}`);
+    } else {
+      window.location.assign(`/build?plot=${plot.id}`);
+    }
+  };
+
+  // The address tap in the Messages rotation: fly this map
+  // to the home at street zoom and ring it, right here.
+  const visitPlot = (plot) => {
+    setNearPlotId(plot.id);
+    setFocusHomeId(plot.id);
+    setFocusPlot((prev) => ({ plotId: plot.id, nonce: (prev?.nonce || 0) + 1 }));
+    document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  return (
+    <main id="top">
+      <SiteHeader />
+
+      <section id="map" className="section">
+        <h2>The Founding District</h2>
+        <p className="sectionLede">
+          Click any open home to claim it.
+        </p>
+        <VillageMap
+          plots={PLOTS}
+          residentByPlot={residentByPlot}
+          selectedPlotId={focusHomeId}
+          nearPlotId={nearPlotId}
+          holdByPlot={holdByPlotId}
+          giftByPlot={giftByPlotId}
+          partyByBlock={partyByBlock}
+          focusPlot={focusPlot}
+          onSelectPlot={goHome}
+        />
+      </section>
+
+      <section id="census" className="section">
+        <h2>The Puppet Census</h2>
+        <Census
+          plots={PLOTS}
+          residents={residents}
+          residentByPlot={residentByPlot}
+          parties={parties}
+          giftedPlotIds={Object.keys(giftByPlotId)}
+          onOpenResident={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) goHome(p);
+          }}
+          onVisitAddress={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) visitPlot(p);
+          }}
+        />
+      </section>
+
+      <section id="directory" className="section">
+        <h2>The Directory</h2>
+        <p className="sectionLede">Every neighbor, their hometown, their address, their sign.</p>
+        <Directory
+          residents={residents}
+          founderOfById={founderOfById}
+          imgForResident={imgForResident}
+          onOpenResident={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) goHome(p);
+          }}
+        />
+      </section>
+    </main>
+  );
+}
