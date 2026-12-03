@@ -2,7 +2,7 @@
 // claim (the sign, the links, the song or video card, the dress
 // up, the bio), moved out of the builder by the funnel flip.
 //
-// POST accepts { plotId, email, message?, links?, embedUrl?,
+// POST accepts { plotId, email, message?, signKind?, links?, embedUrl?,
 // puppet?, bio?, house? }. The gate is the claim on the plot: the email must
 // own it, the same email match the Stitches door and the proof
 // gate run (ownerGateCheck in lib/guestbook.js). The level rules
@@ -10,6 +10,14 @@
 // giveaway flag by lib/settle.js: nothing here loosens a rule
 // the claims route enforces, and the same filter, clamping, and
 // allowlist functions clean what is written.
+//
+// GET is the owner door's check, and nothing more: given a plot
+// and an email, it answers { owner: true } when the email owns
+// the live claim on the plot, { owner: false } when it does not.
+// It returns no claim and no email, ever: the home page asks it
+// so an owner who arrives on a new browser can open their own
+// Settling in and deed, the way the proof gate already asks
+// about a render. A wrong email is a plain false, not an error.
 
 import { NextResponse } from "next/server";
 import { PLOT_BY_ID } from "../../../../lib/village";
@@ -44,6 +52,7 @@ function publicClaim(r, handle, housePicks = null) {
     hometown: r.hometown,
     country: r.country,
     message: r.message,
+    sign_kind: r.sign_kind || null,
     bio: r.bio || null,
     tier_price: r.tier_price,
     links: Array.isArray(r.links) ? r.links : [],
@@ -57,6 +66,28 @@ function publicClaim(r, handle, housePicks = null) {
     handle: handle || null,
     created_at: r.created_at,
   };
+}
+
+export async function GET(request) {
+  if (!dbConfigured) return unavailable();
+  const params = new URL(request.url).searchParams;
+  const plotId = String(params.get("plotId") || "");
+  if (!PLOT_BY_ID[plotId]) {
+    return NextResponse.json({ error: "That home does not exist in Feltville." }, { status: 400 });
+  }
+  const email = String(params.get("email") || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 120) {
+    return NextResponse.json({ owner: false });
+  }
+  try {
+    await ensureSchema();
+    const sql = getSql();
+    const claim = await getClaimRowForSettle(sql, plotId);
+    const gate = ownerGateCheck({ claim, email });
+    return NextResponse.json({ owner: gate.ok });
+  } catch {
+    return unavailable();
+  }
 }
 
 export async function POST(request) {
@@ -96,7 +127,7 @@ export async function POST(request) {
     }
 
     const patch = {};
-    for (const key of ["message", "links", "embedUrl", "puppet", "bio", "house"]) {
+    for (const key of ["message", "signKind", "links", "embedUrl", "puppet", "bio", "house"]) {
       if (Object.prototype.hasOwnProperty.call(body, key)) patch[key] = body[key];
     }
     const verdict = validateSettlePatch({ claim, patch });

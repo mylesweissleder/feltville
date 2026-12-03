@@ -7,6 +7,7 @@ import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
 import { SceneDressing, StitchLine, TentDressing, HouseDressing, HouseRenderDressing } from "./PlotScene";
 import { dwellingKind } from "../lib/dwelling";
+import { signKindLine, signKindTag } from "../lib/signKind";
 import { displayHouse } from "../lib/houseRender";
 import { resolveHouseVariant } from "../lib/houseVariant";
 import StitchesPanel, { useStitches } from "./Stitches";
@@ -53,7 +54,10 @@ const RENDER_STATUS_LINE = {
 //               they have one, else their real felt face in a
 //               stitched ring, the same face the map shows), their
 //               global message on a big wooden sign, the featured
-//               link as a shop sign, and the stitch line.
+//               link as a shop sign, and the stitch line. A sign
+//               with a kind (lib/signKind.js) wears a stitched
+//               ASK or GIVE tag on the board, and a plain words
+//               line under the scene reads it as what it is.
 //   WAVES       the wordless hello above the stitches: one tap,
 //               a count, and the latest wavers by their @names.
 //   STITCHES    the guestbook as a line of felt patches across the
@@ -270,6 +274,14 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
         ) : null}
         {resident.globalMessage ? (
           <div className="sceneSign">
+            {/* The kind, stitched onto the board itself: a
+                small felt tag in the sign's corner reading
+                ASK or GIVE, so the scene says what kind of
+                sign this is before a word is read. A plain
+                message wears no tag. */}
+            {signKindTag(resident.signKind) ? (
+              <span className="sceneSignTag">{signKindTag(resident.signKind)}</span>
+            ) : null}
             <span>{resident.globalMessage}</span>
           </div>
         ) : null}
@@ -280,6 +292,14 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
         ) : null}
         <StitchLine notes={stitches.lineNotes} count={stitches.count} />
       </div>
+
+      {/* THE KIND, IN PLAIN WORDS: under the scene, the sign
+          read as what it is. "Asking for: a book club."
+          "Giving: guitar lessons." A plain message wears no
+          line; the sign already says it. */}
+      {signKindLine(resident.signKind, resident.globalMessage) ? (
+        <p className="signKindLine">{signKindLine(resident.signKind, resident.globalMessage)}</p>
+      ) : null}
 
       {resident.globalMessage ? null : (
         <p className="cardMood">No sign yet over this puppet.</p>

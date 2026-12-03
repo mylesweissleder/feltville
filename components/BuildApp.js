@@ -9,6 +9,7 @@ import { renderIdFromParam } from "../lib/proofView";
 import { claimGuardFor } from "../lib/claimGuard";
 import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import VillageMap from "./VillageMap";
+import MapBoundary from "./MapBoundary";
 import Builder from "./Builder";
 import { BarePlotScene } from "./PlotScene";
 import CrewShotPanel from "./CrewShot";
@@ -46,7 +47,7 @@ const DEFAULT_DRAFT = {
   prop: "green lawn chair",
   pose: "wave",
   line: "",
-  tier: "full",
+  // No tier field: since the $5 floor there is one level, every home the full set.
   globalMessage: "",
   links: [],
   embedUrl: "",
@@ -308,12 +309,12 @@ export default function BuildApp() {
     }
     return best;
   }, [selectedPlot, selectedResident, residents]);
-  const total = claimTotal(selectedPlot, draft.tier);
+  const total = claimTotal(selectedPlot);
   // The pay step for the claim panel and the deed: the Stripe
-  // link that exists for this claim, with the amount that link
+  // link for this home's own price, with the amount that link
   // charges (lib/checkout.js payStepFor keeps the two honest
   // together). Null only when no link exists at all.
-  const payStep = selectedPlot ? payStepFor({ total, plotPrice: selectedPlot.price }) : null;
+  const payStep = selectedPlot ? payStepFor(selectedPlot.price) : null;
   // The claim panel's promoted state, one state however the
   // visitor got there: they pressed the pay button in this
   // session, or Stripe sent them back with ?paid=1. Promoted
@@ -420,16 +421,15 @@ export default function BuildApp() {
       giftArrival && giftArrival.plotId === plot.id && giftArrival.status === "bought"
     );
     // Effective tier for link features, mirroring the server rule:
-    // plots at $5 and up carry the full set in their price, cheaper
-    // plots reach it through the $5 tier choice in the builder.
-    const fullTierClaim = plot.price >= 5 || draft.tier === "full";
+    // since the $5 floor, every home carries the full set in its
+    // price, so a paid claim is full level by construction.
+    const fullTierClaim = plot.price >= 5;
     // A founding giveaway claim: while the giveaway is open, a
     // claim from this panel asks to be one of the first 100 free
     // homes. The server enforces the cap against the real register
     // count; this flag only asks. The level mirrors the server's
     // giveaway rule: the sign is included at any price, and the
-    // rest follows the home's own level, not the builder's paid
-    // upgrade choice, because nothing is paid.
+    // rest follows the home's own level, because nothing is paid.
     const isGiveawayClaim = Boolean(!isGiftClaim && giveaway && giveaway.phase === "open");
     const levelFull = isGiveawayClaim ? plot.price >= 5 : fullTierClaim;
     const writtenMessage = cleanMessage(draft.globalMessage) || null;
@@ -447,8 +447,8 @@ export default function BuildApp() {
       outfit: draft.outfit,
       prop: draft.prop,
       pose: draft.pose,
-      hasSign: isGiveawayClaim ? Boolean(writtenMessage) : draft.tier === "full",
-      globalMessage: isGiveawayClaim ? writtenMessage : draft.tier === "full" ? writtenMessage : null,
+      hasSign: isGiveawayClaim ? Boolean(writtenMessage) : true,
+      globalMessage: writtenMessage,
       links: cleanLinks(draft.links, levelFull ? MAX_LINKS : BASIC_LINK_LIMIT, levelFull),
       embedUrl: levelFull ? cleanEmbedUrl(draft.embedUrl) || "" : "",
       seed: false,
@@ -718,7 +718,7 @@ export default function BuildApp() {
   // the home is paid. Gift and giveaway claims owe nothing and
   // never see it; the gate lives at the render, this is just the
   // link and its true amount.
-  const deedPayStep = claim ? payStepFor({ total: claim.total, plotPrice: claim.plot.price }) : null;
+  const deedPayStep = claim ? payStepFor(claim.plot.price) : null;
   const claimBlockComplete = claim?.plot?.block
     ? PLOTS.filter((p) => p.block === claim.plot.block).every((p) => residentByPlot[p.id])
     : false;
@@ -756,23 +756,25 @@ export default function BuildApp() {
         <p className="sectionLede">
           Click any open home to claim it.
         </p>
-        <VillageMap
-          plots={PLOTS}
-          residentByPlot={residentByPlot}
-          selectedPlotId={selectedPlot?.id}
-          nearPlotId={nearPlotId}
-          holdByPlot={holdByPlotId}
-          giftByPlot={giftByPlotId}
-          partyByBlock={partyByBlock}
-          onSelectPlot={(p) => {
-            if (residentByPlot[p.id]) {
-              window.location.assign(`/p/${p.id}`);
-              return;
-            }
-            setSelectedPlot(p);
-            setClaim(null);
-          }}
-        />
+        <MapBoundary>
+          <VillageMap
+            plots={PLOTS}
+            residentByPlot={residentByPlot}
+            selectedPlotId={selectedPlot?.id}
+            nearPlotId={nearPlotId}
+            holdByPlot={holdByPlotId}
+            giftByPlot={giftByPlotId}
+            partyByBlock={partyByBlock}
+            onSelectPlot={(p) => {
+              if (residentByPlot[p.id]) {
+                window.location.assign(`/p/${p.id}`);
+                return;
+              }
+              setSelectedPlot(p);
+              setClaim(null);
+            }}
+          />
+        </MapBoundary>
 
         {selectedPlot && !selectedResident ? (
           <div className="claimPanel">
@@ -937,12 +939,9 @@ export default function BuildApp() {
                   </>
                 ) : (
                   <p>
-                    Home price ${selectedPlot.price}.{" "}
-                    {draft.tier === "full"
-                      ? `Make yourself at home: $${total} all in. Your sign, the dress up kit, six links with one as a shop sign, a song or video card, a QR code on your deed, three remakes if the proof is not right, and your name on the door.`
-                      : selectedPlot.price >= 5
-                        ? "This home carries the full set in its price: your sign, the dress up kit, six links with one as a shop sign, a song or video card, a QR code on your deed, three remakes if the proof is not right, and your name on the door."
-                        : "Just the home: no sign. Pick Make yourself at home in the builder to add your sign and the dress up kit."}
+                    Home price ${selectedPlot.price}. The full set comes with it: your sign, the dress up kit,
+                    six links with one as a shop sign, a song or video card, a QR code on your deed, three
+                    remakes if the proof is not right, and your name on the door.
                   </p>
                 )}
                 {giveawayOpen ? (
@@ -1144,7 +1143,7 @@ export default function BuildApp() {
               {claim.giftGiverName ? (
                 <p className="deedMessage">
                   This home was a gift from {claim.giftGiverName}. Say thanks the Feltville way: bring the next
-                  neighbor. Homes start at $1. A full gift home is $5.
+                  neighbor. Homes start at $5.
                 </p>
               ) : null}
               <label className="field">
@@ -1161,10 +1160,7 @@ export default function BuildApp() {
                   </p>
                 </>
               ) : (
-                <p className="placeholderNote">
-                  That link opens the map right on your home. Make yourself at home adds a QR code of it here on
-                  your deed.
-                </p>
+                <p className="placeholderNote">That link opens your home page.</p>
               )}
               {claim.persisted ? (
                 <div className="welcomeHome">
@@ -1172,7 +1168,7 @@ export default function BuildApp() {
                   <p className="placeholderNote">
                     Your name on the door is your short link: feltville.com/yourname. It comes with Make yourself
                     at home, and it is first come, first served. Your sign, your links, and your dress up wait in
-                    your home: open it on the map and settle in.
+                    your home: open your home page and settle in.
                   </p>
                   <HandlePicker
                     email={draft.email}

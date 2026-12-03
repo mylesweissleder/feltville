@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { PLOTS, PLOT_BY_ID } from "../lib/village";
 import VillageMap from "./VillageMap";
+import MapBoundary from "./MapBoundary";
 import Census from "./Census";
 import Directory from "./Directory";
+import AsksGivesBoard from "./AsksGivesBoard";
 import SiteHeader from "./SiteHeader";
 import { useVillageData } from "./villageCore";
 
-// The Village page: the map in full, the Puppet Census, and
-// the Directory. A link that names a home (the old /?plot=
+// The Village page: the map in full, the Puppet Census, the
+// Directory, and the asks and gives board. A link that names a home (the old /?plot=
 // and /?near= addresses, rerouted here) opens the map already
 // zoomed to that home at street zoom, ringed, free to explore
 // from there. Nothing on this page unfolds a resident card:
@@ -71,17 +73,19 @@ export default function VillageApp() {
         <p className="sectionLede">
           Click any open home to claim it.
         </p>
-        <VillageMap
-          plots={PLOTS}
-          residentByPlot={residentByPlot}
-          selectedPlotId={focusHomeId}
-          nearPlotId={nearPlotId}
-          holdByPlot={holdByPlotId}
-          giftByPlot={giftByPlotId}
-          partyByBlock={partyByBlock}
-          focusPlot={focusPlot}
-          onSelectPlot={goHome}
-        />
+        <MapBoundary>
+          <VillageMap
+            plots={PLOTS}
+            residentByPlot={residentByPlot}
+            selectedPlotId={focusHomeId}
+            nearPlotId={nearPlotId}
+            holdByPlot={holdByPlotId}
+            giftByPlot={giftByPlotId}
+            partyByBlock={partyByBlock}
+            focusPlot={focusPlot}
+            onSelectPlot={goHome}
+          />
+        </MapBoundary>
       </section>
 
       <section id="census" className="section">
@@ -110,6 +114,24 @@ export default function VillageApp() {
           residents={residents}
           founderOfById={founderOfById}
           imgForResident={imgForResident}
+          onOpenResident={(r) => {
+            const p = PLOT_BY_ID[r.plotId];
+            if (p) goHome(p);
+          }}
+        />
+      </section>
+
+      {/* ASKS AND GIVES: the board. Signs that carry a kind
+          gather here, asks on one side and gives on the other,
+          so neighbors can find each other. A tap goes to the
+          home, where a stitch answers. */}
+      <section id="asks-gives" className="section">
+        <h2>Asks and gives</h2>
+        <p className="sectionLede">
+          What neighbors are looking for, and what they offer. Visit a home and leave a stitch to answer.
+        </p>
+        <AsksGivesBoard
+          residents={residents}
           onOpenResident={(r) => {
             const p = PLOT_BY_ID[r.plotId];
             if (p) goHome(p);

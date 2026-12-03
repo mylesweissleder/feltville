@@ -159,16 +159,22 @@ function signHeader(rawBody, secret, ts) {
 }
 
 // ---- The expected amount: what the pay button charges.
+// Since the $5 floor, the button charges the home's own
+// price and nothing else, so the expected amount is the
+// home's price in cents, whatever a stored tier price says:
+// a row written by the old add-on world (a stored 7 from a
+// $3 home taken at the $5 level) still expects its home's
+// price, because that is the only button the deed can show.
 {
   eq("a $5 home expects 500", expectedAmountCentsForClaim({ plot_id: "downtown-38", tier_price: 5 }), 500);
-  eq("a $3 home expects 300", expectedAmountCentsForClaim({ plot_id: "forest-1", tier_price: 3 }), 300);
+  eq("a Forest home sits at the $5 floor and expects 500", expectedAmountCentsForClaim({ plot_id: "forest-1", tier_price: 5 }), 500);
   eq(
-    "a $3 home at the $5 level stores 7 and its button charges $7 at the $7 link, so 700 is expected",
+    "a stored tier price from the add-on world does not move the expected amount off the home's price",
     expectedAmountCentsForClaim({ plot_id: "forest-1", tier_price: 7 }),
-    700
+    500
   );
   eq(
-    "a $1 home at the $5 level totals $5 and has a $5 link, so 500 is expected",
+    "a Barstow home sits at the $5 floor and expects 500",
     expectedAmountCentsForClaim({ plot_id: "barstow-1", tier_price: 5 }),
     500
   );

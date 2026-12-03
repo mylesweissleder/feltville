@@ -17,6 +17,7 @@ import {
   BASIC_LINK_LIMIT,
 } from "../lib/village";
 import { claimLevel, BIO_MAX } from "../lib/settle";
+import { SIGN_WALL } from "../lib/signKind";
 import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { HOUSE_OPTIONS, dealtHouseVariant } from "../lib/houseVariant";
 import { ChipRow } from "./Builder";
@@ -75,6 +76,11 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
     setEmail((prev) => prev || loadSessionEmail());
   }, []);
   const [message, setMessage] = useState(resident.globalMessage || "");
+  // The sign's kind (lib/signKind.js): an ask, a give, or no
+  // kind, a plain message. It starts from the sign the home
+  // already wears and saves beside the message, under the
+  // sign's own gate, on the same one save button.
+  const [signKind, setSignKind] = useState(resident.signKind || null);
   const [bio, setBio] = useState(resident.bio || "");
   const [links, setLinks] = useState(() => {
     const rows = (Array.isArray(resident.links) ? resident.links : []).map((l) => ({
@@ -117,7 +123,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
   // "Save my home" while there is something to save, "Saved"
   // and still while there is not. The email is the gate, not
   // a value: changing it alone dirties nothing.
-  const currentSnap = JSON.stringify({ message, bio, links, embedUrl, puppet, house });
+  const currentSnap = JSON.stringify({ message, signKind, bio, links, embedUrl, puppet, house });
   const [savedSnap, setSavedSnap] = useState(currentSnap);
   const [justSaved, setJustSaved] = useState(false);
   const dirty = currentSnap !== savedSnap;
@@ -171,6 +177,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
           plotId: plot.id,
           email: email.trim().toLowerCase(),
           message,
+          signKind,
           bio,
           links,
           embedUrl,
@@ -234,24 +241,91 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
 
       <p className="settleHead">Your sign</p>
       {level.signIncluded ? (
-        <label className="field">
-          <span>Your message to the world (about 90 characters). It hangs over your puppet, for the whole village.</span>
-          <input
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Be kind, it travels."
-            maxLength={90}
-            className={messageIssue && !messageIssue.mild ? "fieldWarn" : undefined}
-          />
-          <span className="charCount">
-            {message.length} / 90
-            {messageIssue && !messageIssue.mild
-              ? ` · ${SIGN_PAINTER_COPY}`
-              : messageIssue
-                ? " · one mild word there will be starred by the sign painter"
-                : ""}
-          </span>
-        </label>
+        <>
+          {/* THE KIND: a sign is a plain message, or it is an
+              ask (what you are looking for in the village) or
+              a give (what you offer it). Asks and gives are how
+              strangers find each other here; they gather on
+              the board on the Village page. */}
+          <div style={{ marginBottom: 10 }}>
+            <span className="chipLabel">What kind of sign is it?</span>
+            <div className="chipSet">
+              <button
+                type="button"
+                className={signKind === null ? "chip chipActive" : "chip"}
+                aria-pressed={signKind === null}
+                onClick={() => setSignKind(null)}
+              >
+                Just a message
+              </button>
+              <button
+                type="button"
+                className={signKind === "ask" ? "chip chipActive" : "chip"}
+                aria-pressed={signKind === "ask"}
+                onClick={() => setSignKind("ask")}
+              >
+                An ask
+              </button>
+              <button
+                type="button"
+                className={signKind === "give" ? "chip chipActive" : "chip"}
+                aria-pressed={signKind === "give"}
+                onClick={() => setSignKind("give")}
+              >
+                A give
+              </button>
+            </div>
+          </div>
+          {/* THE WALL: the picks an ask or a give can be, in
+              three groups. One wall serves both kinds; a pick
+              fills the sign, and the sign stays yours to edit
+              or replace with your own words. */}
+          {signKind ? (
+            <div style={{ marginBottom: 10 }}>
+              <span className="chipLabel">
+                {signKind === "ask"
+                  ? "Pick what you are looking for, or write your own in the sign below."
+                  : "Pick what you offer, or write your own in the sign below."}
+              </span>
+              {SIGN_WALL.map((g) => (
+                <div key={g.group} style={{ marginBottom: 6 }}>
+                  <span className="chipLabel">{g.group}</span>
+                  <div className="chipSet">
+                    {g.picks.map((pick) => (
+                      <button
+                        key={pick}
+                        type="button"
+                        className={message === pick ? "chip chipActive" : "chip"}
+                        aria-pressed={message === pick}
+                        onClick={() => setMessage(pick)}
+                      >
+                        {pick}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <label className="field">
+            <span>Your message to the world (about 90 characters). It hangs over your puppet, for the whole village.</span>
+            <input
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Be kind, it travels."
+              maxLength={90}
+              className={messageIssue && !messageIssue.mild ? "fieldWarn" : undefined}
+            />
+            <span className="charCount">
+              {message.length} / 90
+              {messageIssue && !messageIssue.mild
+                ? ` · ${SIGN_PAINTER_COPY}`
+                : messageIssue
+                  ? " · one mild word there will be starred by the sign painter"
+                  : ""}
+            </span>
+          </label>
+        </>
       ) : (
         <p className="gateNote">
           The sign comes with Make yourself at home. This home is not at that level, so the fence stays bare for

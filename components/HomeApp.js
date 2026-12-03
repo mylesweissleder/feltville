@@ -85,7 +85,7 @@ export default function HomeApp() {
           </figure>
         </div>
         <a href="/build" className="claimBtn heroCta">Get Felt Up!</a>
-        <p className="heroPrice">Free puppet. Homes from $1. Pay once. No rent.</p>
+        <p className="heroPrice">Free puppet. Homes from $5. Pay once. No rent.</p>
       </section>
 
       {giveaway ? (
@@ -126,7 +126,7 @@ export default function HomeApp() {
               <p className="sectionLede">
                 <strong>All 100 founding homes are claimed.</strong>
               </p>
-              <p className="sectionLede">The village is still growing. Homes from $1, and every one is for good.</p>
+              <p className="sectionLede">The village is still growing. Homes from $5, and every one is for good.</p>
               <a href="/village" className="claimBtn">See the map</a>
             </>
           )}
@@ -243,16 +243,9 @@ export default function HomeApp() {
         <ul className="priceList">
           <li>
             <span>
-              <span className="eyebrow priceEyebrow">Entry level</span>
-              <strong>A little place of your own</strong> · Your puppet, your address, three links on your door.
-            </span>
-            <span>$1 to $3</span>
-          </li>
-          <li>
-            <span>
-              <span className="eyebrow priceEyebrow">The $5 level</span>
-              <strong>Make yourself at home</strong> · Your sign, the dress up kit, six links, your name on the
-              door. On a home under $5, add $4.
+              <span className="eyebrow priceEyebrow">The standard home</span>
+              <strong>Make yourself at home</strong> · Your puppet on your home. Your sign to the whole village.
+              The dress up kit. Six links, one hung as a shop sign. Your @name on the door.
             </span>
             <span>$5</span>
           </li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY, BASIC_LINK_LIMIT, MAX_LINKS } from "../lib/village";
+import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY } from "../lib/village";
 import { FACES } from "../lib/facesData";
 import { BUILDER_YOU_IMG, BUILDER_FELT_IMG } from "../lib/heroImages";
 import { matchFace } from "../lib/faceMatch";
@@ -20,14 +20,14 @@ import ProofPanel from "./ProofPanel";
 //   button in that state: the email field sits right above it
 //   in the workshop box, and the tap both marks the spend and
 //   sends the photo to the workshop.
-// - Redos of the parts look: the first two are free
-//   (FREE_REROLLS), every redo beyond that requires the $5 tier
-//   (draft.tier === "full"). A redo only restyles the stand-in
-//   face; the workshop's remakes of the photo puppet are a
-//   separate thing, and the copy names them apart.
+// - Redos of the parts look: free, as often as the visitor
+//   likes. Since the $5 floor every home carries the full set,
+//   so there is no second level left to sell a redo with. A
+//   redo only restyles the stand-in face; the workshop's
+//   remakes of the photo puppet are a separate thing, and the
+//   copy names them apart.
 // - No download and no share card exist before a claim. The share card
 //   is only rendered after claiming, in the deed area, on purpose.
-const FREE_REROLLS = 1;
 
 export function ChipRow({ label, options, value, onPick, swatch }) {
   return (
@@ -366,7 +366,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
   const hometownIssue = publishedTextIssue(draft.hometown);
   const lineIssue = publishedTextIssue(draft.line);
   // What step 2 shows is decided by lib/reveal.js: on the
-  // photo path, the visitor's own photo (the felt tint quick
+  // photo path, the visitor's own photo (the felt treatment quick
   // look); on the parts path, a stand-in, the real felt face
   // from the village library that best matches the parts
   // picked so far (lib/faceMatch.js). The stand-in is a
@@ -421,8 +421,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
   }, [draft.photoUrl]);
 
   const rerollsUsed = draft.rerollsUsed || 0;
-  const freeRerollsLeft = Math.max(0, FREE_REROLLS - rerollsUsed);
-  const canReroll = draft.tier === "full" || freeRerollsLeft > 0;
+  const canReroll = true;
   const doReroll = () => {
     if (!canReroll) return;
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -514,12 +513,17 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         <h3>2. Look at you!</h3>
         {revealKind === "photo" ? (
           <div className="previewBox">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={draft.photoUrl} alt="Your photo with a felt tint, a quick look only" className="photoPreview" />
+            {/* The felt treatment (app/globals.css .feltLook): the
+                photo under real grain and fiber layers, so the
+                quick look reads as felt, not as a warm filter. */}
+            <span className="feltLook">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={draft.photoUrl} alt="Your photo with a felt treatment, a quick look only" />
+            </span>
             <div>
               <p className="previewCaption">
-                Your photo, with a felt tint. This is just a quick look, not your puppet. Your real puppet is
-                made in the workshop below.
+                Your photo, with a felt treatment. This is just a quick look, not your puppet. Your real puppet
+                is made in the workshop below.
               </p>
             </div>
           </div>
@@ -537,14 +541,9 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
                 a {draft.prop}. It is not your face, just the look. Add a photo in step 1 and the workshop makes
                 your real puppet from it.
               </p>
-              <button type="button" className="rerollBtn" onClick={doReroll} disabled={!canReroll}>
-                {canReroll
-                  ? `Redo the look${draft.tier === "full" ? "" : ` (${freeRerollsLeft} free redo${freeRerollsLeft === 1 ? "" : "s"} left)`}`
-                  : "More redos come with Make yourself at home ($5)"}
+              <button type="button" className="rerollBtn" onClick={doReroll}>
+                Redo the look
               </button>
-              {canReroll && draft.tier !== "full" ? (
-                <p className="gateNote">Your first two redos are free.</p>
-              ) : null}
             </div>
           </div>
         ) : (
@@ -557,9 +556,9 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         </label>
         <p className="echoNote">{lineHint}</p>
         <p className="gateNote">
-          You can make up to three puppets a day, free. Built yours from parts? You can redo the look twice
-          free; more redos come with Make yourself at home ($5). Downloads and share cards unlock once your
-          puppet has a home. A puppet needs somewhere to live first.
+          You can make up to three puppets a day, free. Built yours from parts? Redo the look as often as you
+          like. Downloads and share cards unlock once your puppet has a home. A puppet needs somewhere to
+          live first.
         </p>
         {onSendPhoto && (draft.photoUrl || liveRenderId) ? (
           <div className="workshopBox">
@@ -641,25 +640,20 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
       <section className="builderStep">
         <h3>4. Pick your home</h3>
         <p>Last choice before the map. You set everything up once you have moved in.</p>
-        <div className="tierCards">
-          <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
-            <span className="tierEyebrow">Entry level</span>
-            <strong>Just the home</strong>
-            <span>
-              Your puppet on your home, your name in the Directory, and {BASIC_LINK_LIMIT} links on your door.
-              No sign at this level. Homes at $5 and up carry the full set in their price.
-            </span>
-          </button>
-          <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
-            <span className="tierEyebrow">The $5 level</span>
-            <strong>Make yourself at home</strong>
-            <span>
-              Everything, plus your sign, the dress up kit, three remakes of your photo puppet if the proof is
-              not right, {MAX_LINKS} links with one hung as a shop sign in your scene, a song or video card, a QR
-              code on your deed, and your name on the door. On a home under $5, add $4 and the level is yours. On
-              a $5 home and up, it is in the price.
-            </span>
-          </button>
+        <div className="fullSetCard">
+          <strong>Every home is the full set</strong>
+          <ul className="fullSetList">
+            <li>Your puppet on your home</li>
+            <li>Your name in the Directory</li>
+            <li>Your sign to the whole village</li>
+            <li>An ask or a give</li>
+            <li>The dress up kit</li>
+            <li>3 remakes of your photo puppet</li>
+            <li>6 links, one hung as a shop sign</li>
+            <li>A song or video card</li>
+            <li>A QR code on your deed</li>
+            <li>Your @name</li>
+          </ul>
         </div>
         <a href="#map" className="claimBtn">See the map and pick your home</a>
       </section>

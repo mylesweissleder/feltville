@@ -162,18 +162,24 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
 // ---- The level a giveaway claim is written at: the sign is
 // included at any price, the stored tier price stays truthful
 // about the home, and the rest follows the home's normal level.
+// Since the $5 floor (2026-12-02), the cheapest home on the
+// map sits at $5, so every real giveaway home carries the
+// full level. The rule itself still reads the home's price:
+// a home under the line would keep the basic level, which is
+// what the stored rows from before the floor rely on.
 {
-  const oneDollar = PLOT_BY_ID["barstow-1"];
-  eq("the test plot is a $1 home", oneDollar.price, 1);
-  const cheap = giveawayLevelForPlot(oneDollar);
-  eq("a $1 home stores its true price", cheap.tierPrice, 1);
-  check("the sign is included on a $1 home", cheap.signIncluded);
-  check("a $1 home keeps its basic level for the rest", !cheap.fullTier);
+  const cheapestPlot = PLOT_BY_ID["barstow-1"];
+  eq("the cheapest test plot sits at the $5 floor", cheapestPlot.price, 5);
+  eq("no home on the map is priced under the floor", Math.min(...PLOTS.map((p) => p.price)), 5);
+  const floor = giveawayLevelForPlot(cheapestPlot);
+  eq("a floor home stores its true price", floor.tierPrice, 5);
+  check("the sign is included on a floor home", floor.signIncluded);
+  check("a floor home carries the full level, as its price does", floor.fullTier);
 
-  const three = giveawayLevelForPlot(PLOTS.find((p) => p.price === 3));
-  eq("a $3 home stores its true price", three.tierPrice, 3);
-  check("the sign is included on a $3 home", three.signIncluded);
-  check("a $3 home keeps its basic level for the rest", !three.fullTier);
+  const below = giveawayLevelForPlot({ price: 3 });
+  eq("the rule stores a below floor price truthfully", below.tierPrice, 3);
+  check("the sign is included below the floor too", below.signIncluded);
+  check("a home under the line keeps its basic level for the rest", !below.fullTier);
 
   const five = giveawayLevelForPlot(PLOT_BY_ID["downtown-38"]);
   eq("the test plot is a $5 home", five.tierPrice, 5);
@@ -206,7 +212,7 @@ const LATER = new Date("2026-12-20T17:00:00Z"); // December 20, morning in LA.
 {
   const fields = giveawayStoredFields({ plot: PLOT_BY_ID["barstow-1"], claimedCount: 41 });
   eq("the marker is set", fields.giveaway, true);
-  eq("the stored price is the home's price, not zero", fields.tier_price, 1);
+  eq("the stored price is the home's price, not zero", fields.tier_price, 5);
   eq("the stored slot is the next one", fields.giveaway_slot, 42);
 
   const last = giveawayStoredFields({ plot: PLOT_BY_ID["overlook-2"], claimedCount: 99 });

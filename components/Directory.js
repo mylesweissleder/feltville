@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { zoneById } from "../lib/village";
+import { signKindShort } from "../lib/signKind";
 
 // The world directory. Searchable by name and hometown. Every
 // resident's global message shows under their name and address, that
@@ -96,7 +97,15 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
                   {r.address}, {zoneById(r.zoneId)?.name} · From {r.hometown}
                   {r.country ? `, ${r.country}` : ""}
                 </div>
-                {r.globalMessage ? <div className="directoryMessage">&ldquo;{r.globalMessage}&rdquo;</div> : null}
+                {/* A sign with a kind reads as the kind, small:
+                    "Asks: a chess partner", "Gives: guitar
+                    lessons". A plain message keeps its quotes,
+                    exactly as it always has. */}
+                {signKindShort(r.signKind, r.globalMessage) ? (
+                  <div className="directoryKind">{signKindShort(r.signKind, r.globalMessage)}</div>
+                ) : r.globalMessage ? (
+                  <div className="directoryMessage">&ldquo;{r.globalMessage}&rdquo;</div>
+                ) : null}
               </div>
             </li>
           );

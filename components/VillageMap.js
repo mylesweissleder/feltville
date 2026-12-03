@@ -716,6 +716,28 @@ function FaceMarker({ src, ring, ringWidth = 1.4 }) {
   );
 }
 
+// Every write to the view goes through here. Zoom stays in its
+// range, pan keeps a slice of the village in frame at all times
+// (a hard fling can no longer throw the whole map into empty
+// cream and lose it), and a view that ever came out non-finite,
+// from a zero-size rect or a bad gesture, resets to the whole
+// village instead of poisoning every later frame.
+const VIEW_W = 1200;
+const VIEW_H = 800;
+const KEEP_X = 240;
+const KEEP_Y = 160;
+function clampView(v) {
+  if (!v || !Number.isFinite(v.k) || !Number.isFinite(v.x) || !Number.isFinite(v.y)) {
+    return { k: 1, x: 0, y: 0 };
+  }
+  const k = Math.min(4.5, Math.max(0.9, v.k));
+  return {
+    k,
+    x: Math.min(VIEW_W - KEEP_X, Math.max(KEEP_X - VIEW_W * k, v.x)),
+    y: Math.min(VIEW_H - KEEP_Y, Math.max(KEEP_Y - VIEW_H * k, v.y)),
+  };
+}
+
 export default function VillageMap({ plots, residentByPlot, selectedPlotId, nearPlotId, onSelectPlot, focusZoneId, focusPlot = null, holdByPlot = {}, giftByPlot = {}, partyByBlock = {} }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const [hoverPlotId, setHoverPlotId] = useState(null);
@@ -786,7 +808,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     setView((v) => {
       const k = Math.min(4.5, Math.max(0.9, v.k * factor));
       const ratio = k / v.k;
-      return { k, x: cx - (cx - v.x) * ratio, y: cy - (cy - v.y) * ratio };
+      return clampView({ k, x: cx - (cx - v.x) * ratio, y: cy - (cy - v.y) * ratio });
     });
   };
 
@@ -796,7 +818,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     const cx = z.region.x + z.region.w / 2;
     const cy = z.region.y + z.region.h / 2;
     const k = 2.1;
-    setView({ k, x: 600 - cx * k, y: 400 - cy * k });
+    setView(clampView({ k, x: 600 - cx * k, y: 400 - cy * k }));
   };
 
   // Fly-to requests from the parent (the Messages rotation address
@@ -811,7 +833,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     const plot = plots.find((p) => p.id === focusPlot.plotId);
     if (!plot) return;
     const k = 2.6;
-    setView({ k, x: 600 - plot.x * k, y: 400 - plot.y * k });
+    setView(clampView({ k, x: 600 - plot.x * k, y: 400 - plot.y * k }));
   }, [focusPlot, plots]);
 
   if (focusZoneId) {
@@ -827,15 +849,27 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
     drag.current = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
   };
   const onPointerMove = (e) => {
-    if (!drag.current) return;
+    // Snapshot the drag state NOW, in the event handler. The
+    // setView updater below must never read drag.current: React
+    // runs queued updaters during a later render, and by then
+    // endDrag may have nulled the ref (finger lifted, pointer
+    // cancelled), which threw "Cannot read properties of null
+    // (reading 'x')" inside the updater and took the whole page
+    // down. Numbers captured here cannot go stale in a way that
+    // throws; at worst one last move lands after the drag ended.
+    const d = drag.current;
+    if (!d || !svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
+    // A zero-size rect (map mid-layout, or hidden) would turn
+    // the scale below into Infinity and the new view into NaN,
+    // which no later frame could recover from. Skip the move.
+    if (!rect.width || !rect.height) return;
     const sx = 1200 / rect.width;
     const sy = 800 / rect.height;
-    setView((v) => ({
-      ...v,
-      x: drag.current.x + (e.clientX - drag.current.px) * sx,
-      y: drag.current.y + (e.clientY - drag.current.py) * sy,
-    }));
+    const nx = d.x + (e.clientX - d.px) * sx;
+    const ny = d.y + (e.clientY - d.py) * sy;
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
+    setView((v) => clampView({ ...v, x: nx, y: ny }));
   };
   const endDrag = () => (drag.current = null);
 
@@ -869,6 +903,7 @@ export default function VillageMap({ plots, residentByPlot, selectedPlotId, near
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         onPointerLeave={endDrag}
         role="img"
         aria-label="Map of Feltville"

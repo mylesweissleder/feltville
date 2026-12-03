@@ -54,6 +54,10 @@ function claimToResident(c) {
     pose: puppet.pose || "wave",
     hasSign: Boolean(c.message),
     globalMessage: c.message || null,
+    // The sign's kind (lib/signKind.js): an ask, a give, or no
+    // kind, a plain message. It rides the sign everywhere the
+    // sign goes: the card, the Directory, the board.
+    signKind: c.sign_kind || null,
     bio: c.bio || null,
     links: Array.isArray(c.links) ? c.links : [],
     embedUrl: c.embed_url || "",
@@ -284,11 +288,11 @@ export function SocietyDeedBlock({ emailDefault = "" }) {
 }
 
 
-// Sign add on: the $5 tier. Plots under $5 add $4 to reach the tier,
-// plots at $5 and up carry the kit and the sign in their price.
-export function claimTotal(plot, tier) {
+// What a claim costs: the home's price, full stop. Since the
+// $5 floor (2026-12-02) every home carries the full set in its
+// price, so there is no level add-on left to add.
+export function claimTotal(plot) {
   if (!plot) return 0;
-  if (tier === "full" && plot.price < 5) return plot.price + 4;
   return plot.price;
 }
 

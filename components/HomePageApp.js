@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PLOTS, PLOT_BY_ID, BLOCK_BY_ID, BLOCK_BY_PLOT, zoneById, zoneTheme } from "../lib/village";
-import { loadSessionEmail } from "../lib/sessionEmail";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { capturePhotoData } from "./Builder";
 import ResidentCard from "./ResidentCard";
 import { BarePlotScene } from "./PlotScene";
@@ -40,6 +40,7 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
     loadClaims,
     loadHolds,
     rememberHoldToken,
+    rememberMyPlot,
   } = useVillageData();
   // The email this browser already gave the app, the owner's
   // hint for every gated room on the page.
@@ -52,6 +53,17 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
   const [photoData, setPhotoData] = useState("");
   const [photoSend, setPhotoSend] = useState({ state: "idle", message: "" });
   const [copied, setCopied] = useState(false);
+  // The owner door: an owner who arrives on a browser that does
+  // not remember the claim (the welcome letter opened on a
+  // phone, a cleared browser) sees their home as a stranger.
+  // The door asks for the claim email, checks it against the
+  // register (the settle route's owner gate), and on a match
+  // remembers the plot in this browser, so Settling in and the
+  // deed open exactly as they do for the claiming browser.
+  const [doorOpen, setDoorOpen] = useState(false);
+  const [doorEmail, setDoorEmail] = useState("");
+  const [doorState, setDoorState] = useState("idle");
+  const [doorOwner, setDoorOwner] = useState(false);
 
   useEffect(() => {
     setEmailHint(loadSessionEmail());
@@ -137,7 +149,41 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
     return null;
   }, [plot, party, blockId, partyByBlock]);
 
-  const isOwner = Boolean(resident && resident.dbClaim && myResident && myResident.plotId === plot.id);
+  const isOwner =
+    Boolean(resident && resident.dbClaim && myResident && myResident.plotId === plot.id) || doorOwner;
+
+  // The owner door's tap: check the typed email against this
+  // home's claim. A match remembers the plot in this browser
+  // (the same keepsake the claim wrote) and makes the email
+  // the session email, so every gated room on the page opens
+  // with it. A wrong email gets a plain no, and the visitor
+  // view does not change at all.
+  const tryDoor = async () => {
+    const addr = (doorEmail || "").trim().toLowerCase();
+    if (!plot || !addr || doorState === "busy") return;
+    setDoorState("busy");
+    try {
+      const res = await fetch(
+        `/api/claims/settle?plotId=${encodeURIComponent(plot.id)}&email=${encodeURIComponent(addr)}`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDoorState("error");
+        return;
+      }
+      if (data?.owner) {
+        saveSessionEmail(addr);
+        setEmailHint(addr);
+        rememberMyPlot(plot.id);
+        setDoorOwner(true);
+        setDoorState("idle");
+      } else {
+        setDoorState("no");
+      }
+    } catch {
+      setDoorState("error");
+    }
+  };
   const founderOf = resident ? founderOfById.get(resident.id) || null : null;
 
   const onOpenPlot = (p) => {
@@ -250,6 +296,61 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
               }}
             />
 
+            {/* The owner door: shown only on a claimed home, and
+                only to a viewer this browser does not already
+                know as the owner. Quiet by design: a stranger
+                reads one small line, the owner gets their rooms. */}
+            {resident.dbClaim && claimsLoaded && !isOwner ? (
+              <div className="ownerDoor">
+                {doorOpen ? (
+                  <>
+                    <p className="workshopTitle">This is my home</p>
+                    <label className="field">
+                      <span>The email you claimed with. No account, no password. Your email is just how we know it is you.</span>
+                      <input
+                        type="email"
+                        value={doorEmail}
+                        onChange={(e) => {
+                          setDoorEmail(e.target.value);
+                          setDoorState("idle");
+                        }}
+                        placeholder="you@example.com"
+                        maxLength={80}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="claimBtn"
+                      onClick={tryDoor}
+                      disabled={doorState === "busy" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((doorEmail || "").trim())}
+                    >
+                      {doorState === "busy" ? "Checking..." : "Open my home"}
+                    </button>
+                    {doorState === "no" ? (
+                      <p className="gateNote">That email does not match this home. Try the email you claimed with.</p>
+                    ) : null}
+                    {doorState === "error" ? (
+                      <p className="gateNote">That did not go through. Try again in a moment.</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="ownerDoorLine">
+                    Is this your home?{" "}
+                    <button
+                      type="button"
+                      className="textBtn"
+                      onClick={() => {
+                        setDoorEmail(emailHint || "");
+                        setDoorOpen(true);
+                      }}
+                    >
+                      This is my home
+                    </button>
+                  </p>
+                )}
+              </div>
+            ) : null}
+
             {/* The hit counter, counted on the server as this
                 page loaded (lib/pageViews.js). The line arrives
                 ready made and is empty until the first counted
@@ -303,7 +404,7 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                     {resident.giftGiverName ? (
                       <p className="deedMessage">
                         This home was a gift from {resident.giftGiverName}. Say thanks the Feltville way: bring
-                        the next neighbor. Homes start at $1. A full gift home is $5.
+                        the next neighbor. Homes start at $5.
                       </p>
                     ) : null}
                     <label className="field">
@@ -320,17 +421,14 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                         </p>
                       </>
                     ) : (
-                      <p className="placeholderNote">
-                        That link opens the map right on your home. Make yourself at home adds a QR code of it
-                        here on your deed.
-                      </p>
+                      <p className="placeholderNote">That link opens your home page.</p>
                     )}
                     <div className="welcomeHome">
                       <p className="workshopTitle">Welcome home. Now pick your name before someone else does.</p>
                       <p className="placeholderNote">
                         Your name on the door is your short link: feltville.com/yourname. It comes with Make
                         yourself at home, and it is first come, first served. Your sign, your links, and your
-                        dress up wait in your home: open it on the map and settle in.
+                        dress up wait in Settling in, right on this page.
                       </p>
                       <HandlePicker
                         email={emailHint}

@@ -264,6 +264,24 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   color: var(--accent); font-weight: 700; font-size: 12.5px;
   letter-spacing: 0.05em; text-transform: uppercase;
 }
+/* Step 4 since the $5 floor: one card, no choice left to make.
+   Every home is the full set, said as short stacked lines, one
+   per line, in the tier cards' own family. */
+.fullSetCard {
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  padding: 14px 16px; margin: 12px 0; font-size: 15px;
+}
+.fullSetCard strong { font-size: 16px; }
+.fullSetList { list-style: none; padding: 0; margin: 10px 0 2px; }
+.fullSetList li {
+  padding: 5px 0 5px 18px; position: relative;
+  border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14.5px;
+}
+.fullSetList li:last-child { border-bottom: none; }
+.fullSetList li::before {
+  content: ""; position: absolute; left: 1px; top: 12px;
+  width: 7px; height: 7px; border-radius: 2px; background: var(--accent);
+}
 /* The felt dot a house color wears in the Settling in panel. */
 .houseSwatch {
   display: inline-block; width: 12px; height: 12px; border-radius: 50%;
@@ -321,6 +339,32 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 }
 .directoryAddr { color: var(--muted); font-size: 14px; }
 .directoryMessage { font-size: 15px; margin-top: 2px; }
+/* A sign with a kind (lib/signKind.js) reads as the kind in
+   the Directory: a little rust line, "Asks: a chess partner". */
+.directoryKind { font-size: 15px; margin-top: 2px; font-weight: 600; color: var(--accent); }
+
+/* Asks and gives: the board on the Village page. Two lists
+   side by side, asks and gives; each row is a whole button,
+   name first and the words after, so the tap goes to the
+   home where a stitch answers. */
+.boardLists { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+.boardList {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+}
+.boardListTitle { margin: 0 0 8px; font-size: 19px; }
+.boardRows { list-style: none; padding: 0; margin: 0; }
+.boardRow {
+  display: block; width: 100%; text-align: left; background: none; border: none;
+  border-bottom: 1px solid var(--line); padding: 9px 2px; cursor: pointer; font: inherit;
+}
+.boardRows li:last-child .boardRow { border-bottom: none; }
+.boardRow:hover .boardName { color: var(--accent); }
+.boardName { display: block; font-weight: 600; font-size: 15.5px; }
+.boardText { display: block; font-size: 15px; margin-top: 1px; }
+.boardEmpty { color: var(--muted); margin: 4px 0 2px; font-size: 15px; }
+@media (max-width: 700px) {
+  .boardLists { grid-template-columns: 1fr; }
+}
 .showMore {
   margin-top: 14px; border: 1px solid var(--line); background: var(--surface);
   border-radius: 8px; padding: 9px 16px; cursor: pointer; font-size: 15px;
@@ -343,6 +387,37 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   width: 150px; height: 150px; object-fit: cover; border-radius: 12px;
   border: 2px dashed var(--accent);
   filter: sepia(0.35) saturate(1.25) contrast(1.02);
+}
+/* The Builder step 2 felt treatment: the visitor's own photo
+   under two felt layers, so the quick look reads as felt and
+   not as a photo with a warm filter on it (Myles, 2026-12-02:
+   "Notsomuch felt tint"). The photo itself is warmed toward
+   wool tones; over it, a fine fractal grain in soft light for
+   the nap of the felt, and a streaked fiber layer in overlay
+   for the strands, with the edges feathered into cream the
+   way a felt patch sits on a backing. Pure CSS and two small
+   SVG noise tiles: no canvas, no server round trip, and the
+   caption beside it stays honest that this is a quick look. */
+.feltLook {
+  position: relative; display: inline-block; flex: none;
+  width: 150px; height: 150px; border-radius: 12px; overflow: hidden;
+  border: 2px dashed var(--accent); background: #f3e9d2;
+}
+.feltLook img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  transform: scale(1.04);
+  filter: sepia(0.5) saturate(1.35) contrast(1.06) brightness(1.02) blur(0.5px);
+}
+.feltLook::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.5; mix-blend-mode: overlay;
+}
+.feltLook::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.18' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  opacity: 0.3; mix-blend-mode: overlay;
+  box-shadow: inset 0 0 20px 6px rgba(250, 246, 239, 0.55);
 }
 .gateNote { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; max-width: 560px; }
 
@@ -497,6 +572,24 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   width: 8px; height: 16px; margin-left: -4px;
   background: #7a5230; border-radius: 0 0 3px 3px;
 }
+/* The kind tag: a small felt patch stitched to the sign
+   board's top corner, reading ASK or GIVE (lib/signKind.js).
+   Cream felt, rust thread, tipped a little, the way a real
+   patch sits. It rides above the board's edge so the words
+   on the board keep their room. */
+.sceneSignTag {
+  position: absolute; top: -11px; left: -7px;
+  background: #fff6e3; color: #7a5230;
+  border: 1.5px dashed #7a5230; border-radius: 999px;
+  padding: 1px 8px 2px; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.09em; line-height: 1.3;
+  transform: rotate(-6deg);
+  box-shadow: 0 1px 3px rgba(38, 34, 28, 0.2);
+}
+/* The kind in plain words, under the scene on the home page:
+   "Asking for: a book club." Set a touch stronger than the
+   card's quiet lines, since it is the point of the sign. */
+.signKindLine { margin: 10px 0 0; font-size: 15.5px; font-weight: 600; }
 .sceneSignBare {
   right: auto; left: 50%; transform: translateX(-50%);
   bottom: 52px; max-width: 70%; text-align: center;
@@ -692,6 +785,14 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   margin-top: 14px; border: 1px dashed var(--accent); border-radius: 10px;
   padding: 12px 14px; background: var(--surface);
 }
+/* The owner door on a home page: the quiet way in for an owner
+   whose browser does not remember the claim. Same dashed family
+   as the workshop box, kept small: one line shut, one field open. */
+.ownerDoor {
+  margin-top: 14px; border: 1px dashed var(--accent); border-radius: 10px;
+  padding: 12px 14px; background: var(--surface);
+}
+.ownerDoorLine { margin: 0; color: var(--muted); font-size: 14.5px; }
 .holdNote { font-weight: 600; color: var(--accent); margin: 10px 0 0; }
 .giftToggle {
   display: inline-block; margin-top: 12px; padding: 4px 0; background: none; border: none;

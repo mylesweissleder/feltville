@@ -32,48 +32,52 @@ function excludes(name, text, part) {
 }
 
 // ---- The links themselves: one per price point, and the
-// amount in the key is the amount the link sells at.
+// amount in the key is the amount the link sells at. Since
+// the $5 floor (2026-12-02), the price points are the home
+// prices themselves: $5 and up. The $1, $3, and $7 links are
+// gone from the table: no home is priced under $5, and the
+// $7 total the level add-on used to charge no longer exists.
 {
   for (const [price, url] of Object.entries(PAYMENT_LINKS)) {
     check(`the $${price} link is a Stripe address`, String(url).startsWith("https://buy.stripe.com/"));
     eq(`checkoutUrlFor reads the $${price} link back`, checkoutUrlFor(Number(price)), url);
+    eq(`the $${price} price id rides beside its link`, typeof PRICE_IDS[price], "string");
   }
-  eq("the $7 link is the one created for the $5 level total", checkoutUrlFor(7), "https://buy.stripe.com/4gMfZhfuEc7R9lwd6P8g00h");
-  eq("the $7 price id is the one created tonight", PRICE_IDS[7], "price_1Ui6iqG12OOdyGAsvRvTZ25F");
+  eq("the link table starts at the $5 floor", Math.min(...Object.keys(PAYMENT_LINKS).map(Number)), 5);
+  eq("there is no $1 link anymore", checkoutUrlFor(1), null);
+  eq("there is no $3 link anymore", checkoutUrlFor(3), null);
+  eq("there is no $7 link anymore", checkoutUrlFor(7), null);
+  eq("there is no $1 price id anymore", PRICE_IDS[1], undefined);
+  eq("there is no $3 price id anymore", PRICE_IDS[3], undefined);
+  eq("there is no $7 price id anymore", PRICE_IDS[7], undefined);
   eq("a price with no link reads null", checkoutUrlFor(2), null);
   eq("a nonsense price reads null", checkoutUrlFor("abc"), null);
 }
 
-// ---- The pay step: the link for what the claim costs, and
-// the amount that link charges. A total with no link of its
-// own falls back to the home's own price link, and the amount
-// follows the link, never the wished for total. A $3 home at
-// the $5 level totals $7, and the $7 link exists, so the step
-// offers the $7 link and says $7.
+// ---- The pay step: the link for the home's own price, and
+// the amount that link charges. A claim costs its home's
+// price, full stop: the step takes the home's price and
+// nothing else, so no total from the old add-on world can
+// be offered or charged.
 {
-  const plain = payStepFor({ total: 5, plotPrice: 5 });
-  eq("a $5 claim pays at the $5 link", plain.url, PAYMENT_LINKS[5]);
+  const plain = payStepFor(5);
+  eq("a $5 home pays at the $5 link", plain.url, PAYMENT_LINKS[5]);
   eq("and the amount is $5", plain.amount, 5);
 
-  const cheap = payStepFor({ total: 1, plotPrice: 1 });
-  eq("a $1 claim pays at the $1 link", cheap.url, PAYMENT_LINKS[1]);
-  eq("and the amount is $1", cheap.amount, 1);
+  const street = payStepFor(25);
+  eq("a $25 home pays at the $25 link", street.url, PAYMENT_LINKS[25]);
+  eq("and the amount is $25", street.amount, 25);
 
-  const castle = payStepFor({ total: 1000, plotPrice: 1000 });
+  const castle = payStepFor(1000);
   eq("the Castle pays at the $1,000 link", castle.url, PAYMENT_LINKS[1000]);
   eq("and the amount is $1,000", castle.amount, 1000);
 
-  const upgraded = payStepFor({ total: 7, plotPrice: 3 });
-  eq("a $7 total pays at the $7 link", upgraded.url, PAYMENT_LINKS[7]);
-  eq("and the amount is what that link charges", upgraded.amount, 7);
-
-  const upgradedFive = payStepFor({ total: 5, plotPrice: 1 });
-  eq("a $1 home at the $5 level totals $5 and has its link", upgradedFive.url, PAYMENT_LINKS[5]);
-  eq("and the amount is $5", upgradedFive.amount, 5);
-
-  eq("a free claim has no pay step", payStepFor({ total: 0, plotPrice: 0 }), null);
-  eq("no facts at all has no pay step", payStepFor({}), null);
-  eq("a nonsense total has no pay step", payStepFor({ total: "abc", plotPrice: "xyz" }), null);
+  eq("a $1 price has no pay step anymore", payStepFor(1), null);
+  eq("a $3 price has no pay step anymore", payStepFor(3), null);
+  eq("a $7 total has no pay step anymore", payStepFor(7), null);
+  eq("a free home has no pay step", payStepFor(0), null);
+  eq("no price at all has no pay step", payStepFor(), null);
+  eq("a nonsense price has no pay step", payStepFor("abc"), null);
 }
 
 // ---- The note beside the pay step: every word true. The

@@ -98,7 +98,7 @@ export async function GET() {
     // must read open on every one of them.
     await releaseStaleUnpaidClaims(sql);
     const rows = await sql`
-      SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message, c.bio,
+      SELECT c.id, c.plot_id, c.email, c.resident_name, c.hometown, c.country, c.message, c.sign_kind, c.bio,
              c.tier_price, c.links, c.embed_url, c.puppet, c.status, c.created_at,
              c.gift_giver_name, c.giveaway, c.payment_status, c.is_main,
              c.render_status, c.puppet_image_url,
@@ -165,6 +165,7 @@ export async function GET() {
       hometown: r.hometown,
       country: r.country,
       message: r.message,
+      sign_kind: r.sign_kind || null,
       bio: r.bio || null,
       tier_price: r.tier_price,
       links: Array.isArray(r.links) ? r.links : [],
@@ -249,14 +250,12 @@ export async function POST(request) {
       ? body.puppet
       : null;
 
-  // Effective tier, derived server side from the plot and the price
-  // paid, never trusted from the payload alone. Plots at $5 and up
-  // carry the full tier in their price; a cheaper plot reaches it by
-  // paying the $4 upgrade (plot price plus 4). Prestige plots are far
-  // above the line and get the full set automatically. The stored
-  // tier_price is clamped to the legitimate amount for the plot.
-  const priceRaw = Number(body?.price);
-  const upgraded = plot.price < 5 && Number.isFinite(priceRaw) && priceRaw >= plot.price + 4;
+  // Effective tier, derived server side from the plot, never
+  // trusted from the payload alone. Since the $5 floor every home
+  // is priced at the full tier line or above, so every paid claim
+  // carries the full tier in its price; there is no upgrade left
+  // to buy. Prestige plots are far above the line and get the full
+  // set automatically. The stored tier_price is the home's price.
   // A gift claim carries the gift's token. The giver already paid
   // the gift's price, so the recipient's claim takes its tier from
   // the price stored on the gift row: $5 flat for a plot at $5 and
@@ -283,14 +282,8 @@ export async function POST(request) {
   // giveaway claim: the gift has its own way in, paid by its giver.
   const giveawayRequested = body?.giveaway === true && !giftClaim;
   const giveawayLevel = giveawayRequested ? giveawayLevelForPlot(plot) : null;
-  const fullTier = giveawayLevel ? giveawayLevel.fullTier : plot.price >= 5 || upgraded || giftClaim;
-  let tierPrice = giftClaim
-    ? GIFT_PRICE
-    : giveawayLevel
-      ? giveawayLevel.tierPrice
-      : upgraded
-        ? plot.price + 4
-        : plot.price;
+  const fullTier = giveawayLevel ? giveawayLevel.fullTier : plot.price >= 5 || giftClaim;
+  let tierPrice = giftClaim ? GIFT_PRICE : giveawayLevel ? giveawayLevel.tierPrice : plot.price;
 
   // Link features are bundled into the tiers, never sold separately:
   // basic claims get up to BASIC_LINK_LIMIT plain links; the $5 tier
@@ -672,6 +665,7 @@ export async function POST(request) {
           hometown: r.hometown,
           country: r.country,
           message: r.message,
+          sign_kind: null,
           bio: r.bio || null,
           tier_price: r.tier_price,
           links: Array.isArray(r.links) ? r.links : [],
