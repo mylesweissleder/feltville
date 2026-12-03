@@ -23,6 +23,10 @@
 //   and its status, so the proof ready letter's link can show the
 //   puppet first, before any email is typed. The photo, the
 //   owner's email, and the spec are never in that shape.
+// GET (resident, by email): ?email=<email> with no id returns
+//   that email's newest unattached preview render in the same
+//   public proof shape, or null. The claim panel's puppet guard
+//   reads it before a claim can proceed with the parts spec.
 // GET (admin): lists the renders waiting on the workshop (queued,
 //   proof_ready, reroll_requested), photo included. Admin means the
 //   x-admin-token header matches RENDER_ADMIN_TOKEN.
@@ -389,6 +393,37 @@ export async function GET(request) {
         return NextResponse.json({ error: "That render does not exist." }, { status: 404 });
       }
       return NextResponse.json({ render: publicProofOf(rows[0]) });
+    } catch {
+      return registerDown();
+    }
+  }
+
+  // Resident read by email, one row: the email's newest preview
+  // render that no claim has taken yet, in a state the claim
+  // panel's puppet guard (lib/claimGuard.js) acts on. This is
+  // how the panel learns that a photo puppet is waiting before
+  // a claim proceeds with the parts spec. The shape is the
+  // public proof shape (lib/proofView.js): the proof image and
+  // its status. The original photo and the spec are never in
+  // it, and the email is the query, never part of the answer.
+  if (residentEmail) {
+    if (!dbConfigured) return registerDown();
+    if (!EMAIL_RE.test(residentEmail) || residentEmail.length > 120) {
+      return NextResponse.json({ error: "A valid email is needed." }, { status: 400 });
+    }
+    try {
+      await ensureSchema();
+      const sql = getSql();
+      const rows = await sql`
+        SELECT id, status, result_url, result_data
+        FROM renders
+        WHERE email = ${residentEmail}
+          AND claim_id IS NULL
+          AND status IN ('queued', 'proof_ready', 'approved', 'reroll_requested')
+        ORDER BY created_at DESC
+        LIMIT 1
+      `;
+      return NextResponse.json({ render: rows.length ? publicProofOf(rows[0]) : null });
     } catch {
       return registerDown();
     }

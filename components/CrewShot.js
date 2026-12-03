@@ -10,12 +10,13 @@ import CrewStudio from "./CrewStudio";
 // single puppet: the orderer approves it, or sends it back
 // for one of two included remakes.
 //
-// The panel carries the open offer and the studio: the
-// Directory variant is the section for the whole village, the
-// block and commission variants sit on a resident's own deed
-// view, where the studio starts with their own home already
+// The panel carries the open offer and the studio, and it
+// lives in exactly one place: a resident's own deed view,
+// where the studio starts with their own home already
 // picked and, on a fully claimed block, the first in line
-// promise already true.
+// promise already true. The landing page carries no second
+// copy of the pitch; the Why list's one feature line is the
+// only mention there.
 export default function CrewShotPanel({
   variant = "commission",
   blockName = null,

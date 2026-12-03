@@ -191,6 +191,26 @@ body {
 }
 .claimBtn:hover { opacity: 0.92; }
 a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
+/* The claim's second step, before its turn comes: an outline
+   button, present and pressable but plainly not the main
+   action. Once the pay button is pressed, the claim trades
+   places with .claimBtn and this treatment goes away. */
+.claimStepBtn {
+  display: inline-block; background: none; color: var(--muted);
+  border: 1.5px solid var(--line); border-radius: 8px;
+  padding: 9px 16px; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.claimStepBtn:hover { border-color: var(--accent); color: var(--accent); }
+.claimStepBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+/* The Stripe return: a slim stitched banner over the map
+   until a home is picked, and the same news as a clear head
+   line inside the claim panel once one is open. */
+.paidBanner {
+  max-width: 760px; margin: 18px auto 0; padding: 10px 16px;
+  background: var(--surface); border: 2px dashed var(--accent); border-radius: 10px;
+  color: var(--ink); font-size: 15.5px; font-weight: 600; text-align: center;
+}
+.paidLine { color: var(--ink); font-size: 16px; font-weight: 700; margin: 10px 0 0; }
 .placeholderNote { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; }
 .residentSign { font-size: 18px; font-weight: 600; }
 
@@ -346,6 +366,14 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   font-size: 14.5px; cursor: pointer; padding: 6px 0; margin-top: 8px;
 }
 .textBtn:hover { text-decoration: underline; }
+/* The one tap email row: where the app already knows the
+   visitor's email (lib/sessionEmail.js), a yes is one tap on
+   the button, with the email it will use in small text beside
+   it and a quiet way to use a different one. */
+.emailTapRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.emailTapRow .claimBtn, .emailTapRow .rerollBtn, .emailTapRow .textBtn { margin-top: 0; }
+.emailTapRow .textBtn { padding: 0; }
+.emailTapAs { color: var(--muted); font-size: 13.5px; }
 .rerollBtn {
   margin-top: 10px; border: 1px solid var(--line); background: var(--surface);
   border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14.5px; font-weight: 600;

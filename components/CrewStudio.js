@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CREW_PRICE,
   CREW_MIN,
@@ -13,12 +13,13 @@ import {
   CREW_NO_PUPPET_COPY,
   CREW_SNAG_COPY,
 } from "../lib/crew";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 
 // The Crew Shot studio: pick your people, pay, save the
 // order, and judge the proof. It opens from the Crew Shot
-// panels (the Directory section and a resident's own deed
-// view) behind one Start button, so the page stays a page
-// until a resident means it.
+// panel on a resident's own deed view, the one place the
+// offer lives, behind one Start button, so the page stays a
+// page until a resident means it.
 //
 // The flow follows the claim panel's honest two steps: pay
 // at Stripe with the $10 link, then save the order here. The
@@ -47,6 +48,14 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
   const [note, setNote] = useState("");
   const [orders, setOrders] = useState([]);
   const [activeId, setActiveId] = useState(null);
+
+  // The session email (lib/sessionEmail.js): the email this
+  // browser already gave the app fills the field when no
+  // default rides in, so the studio never asks a resident
+  // cold for the email on their home.
+  useEffect(() => {
+    setEmail((prev) => prev || loadSessionEmail());
+  }, []);
 
   const payStep = crewPayStep();
   const eligible = useMemo(
@@ -98,6 +107,7 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
     setNote("");
     try {
       const list = await loadOrders(email.trim().toLowerCase());
+      saveSessionEmail(email);
       if (!list.length) setNote("No Crew Shots under that email yet. Pick your people and save an order.");
       else if (!activeId) setActiveId(list[0].id);
     } catch (err) {
@@ -135,6 +145,7 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
         return;
       }
       const list = await loadOrders(email.trim().toLowerCase());
+      saveSessionEmail(email);
       const mine = list.find((o) => o.id === data?.order?.id) || data?.order;
       if (mine) setActiveId(mine.id);
       setNote(

@@ -27,7 +27,7 @@ export default function TermsPage() {
 
       <main className="legalPage">
         <h1>Terms</h1>
-        <p className="legalDate">Last updated November 30, 2026</p>
+        <p className="legalDate">Last updated December 2, 2026</p>
         <p>
           These are the rules of the village, in plain words. By claiming a home, you agree to them.
         </p>
@@ -61,6 +61,10 @@ export default function TermsPage() {
           you give Feltville a license to show them in the village. The showing covers the map, your home page,
           your deed, and share cards. The license lasts while your home is live. If you ask us to delete your claim, the showing
           stops.
+        </p>
+        <p>
+          Photos count too. Send only photos you have the right to use: your own photos, or a photo of someone
+          else with that person&apos;s OK. A parent sending a photo of their own child is fine.
         </p>
 
         <h2>The sign painter rules</h2>

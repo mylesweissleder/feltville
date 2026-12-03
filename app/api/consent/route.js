@@ -21,6 +21,11 @@
 // and the Society list count (kind 'society'), so the numbers
 // can be read the way the giveaway count is read.
 //
+// The standing read: a GET with an email and no token
+// answers that email's status for one kind, and nothing
+// else, so the Society ask can retire itself once it has
+// been answered anywhere.
+//
 // The list tap in person: POST { email, kind: "society" } is
 // the Count Me In button on the landing page and the deed.
 // A Society yes is interest only, so a plain email is the
@@ -34,7 +39,10 @@
 import { NextResponse } from "next/server";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import {
+  CONSENT_KINDS,
+  getConsentByEmail,
   getConsentByToken,
+  publicConsentStatus,
   recordConsentDecision,
   recordConsentOptIn,
   countOptIns,
@@ -82,6 +90,40 @@ export async function GET(request) {
   const url = new URL(request.url);
   const tapToken = url.searchParams.get("t");
   const action = url.searchParams.get("a");
+
+  // A by-email standing read: GET ?email=<email>&kind=<kind>
+  // answers for that email alone, and with just the status
+  // word (lib/consents.js, publicConsentStatus). The Society
+  // ask reads it before showing itself, so an ask answered
+  // anywhere, on the landing page, on the deed, or by a
+  // letter tap, is never asked again in another place. No
+  // token travels in this shape, and no other email can be
+  // read in bulk through it: one email in, one status out.
+  const emailParam = url.searchParams.get("email");
+  if (!tapToken && emailParam) {
+    const email = String(emailParam || "").trim().toLowerCase();
+    if (!EMAIL_RE.test(email) || email.length > 120) {
+      return NextResponse.json(
+        { error: "A valid email is needed to read a standing." },
+        { status: 400 }
+      );
+    }
+    const kind = String(url.searchParams.get("kind") || "society");
+    if (!CONSENT_KINDS.includes(kind)) {
+      return NextResponse.json({ error: "That list is not one of ours." }, { status: 400 });
+    }
+    if (!dbConfigured) return NextResponse.json({ status: null });
+    try {
+      await ensureSchema();
+      const row = await getConsentByEmail(getSql(), email, kind);
+      return NextResponse.json(publicConsentStatus(row));
+    } catch {
+      return NextResponse.json(
+        { error: "The standing could not be read right now." },
+        { status: 503 }
+      );
+    }
+  }
 
   // No token: the count, behind the admin gate.
   if (!tapToken) {

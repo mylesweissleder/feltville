@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { zoneById } from "../lib/village";
-import CrewShotPanel from "./CrewShot";
 
 // The world directory. Searchable by name and hometown. Every
 // resident's global message shows under their name and address, that
@@ -108,7 +107,6 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
           {expanded ? "Show fewer" : `Show all ${filtered.length} neighbors`}
         </button>
       ) : null}
-      <CrewShotPanel variant="directory" residents={residents} />
     </div>
   );
 }

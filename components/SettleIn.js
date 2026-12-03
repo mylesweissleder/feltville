@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FELT_COLORS,
   HAIR_STYLES,
@@ -11,11 +11,13 @@ import {
   publishedTextIssue,
   SIGN_PAINTER_COPY,
   cleanEmbedUrl,
+  isBlockedLinkDomain,
   labelFromUrl,
   MAX_LINKS,
   BASIC_LINK_LIMIT,
 } from "../lib/village";
 import { claimLevel, BIO_MAX } from "../lib/settle";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { HOUSE_OPTIONS, dealtHouseVariant } from "../lib/houseVariant";
 import { ChipRow } from "./Builder";
 import HandlePicker from "./HandlePicker";
@@ -62,15 +64,30 @@ function HouseSwatches({ label, options, value, onPick }) {
 export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDressUpSaved }) {
   const level = claimLevel({ tier_price: resident.tierPrice, giveaway: resident.giveaway });
   const [email, setEmail] = useState(emailHint || "");
+
+  // The session email (lib/sessionEmail.js): when no hint
+  // rides in, the email this browser already gave the app
+  // fills the gate field, so the owner is not asked cold for
+  // the email they claimed with an hour ago. Prefilled only;
+  // the field stays theirs to edit, and the server still
+  // checks it against the claim on every save.
+  useEffect(() => {
+    setEmail((prev) => prev || loadSessionEmail());
+  }, []);
   const [message, setMessage] = useState(resident.globalMessage || "");
   const [bio, setBio] = useState(resident.bio || "");
-  const [links, setLinks] = useState(() =>
-    (Array.isArray(resident.links) ? resident.links : []).map((l) => ({
+  const [links, setLinks] = useState(() => {
+    const rows = (Array.isArray(resident.links) ? resident.links : []).map((l) => ({
       label: l.label || "",
       url: l.url || "",
       featured: Boolean(l.featured),
-    }))
-  );
+    }));
+    // A home with no links yet opens with one empty row
+    // showing, so the links part of this panel always looks
+    // like what it is: fields for links. A blank row is
+    // stripped by the save (cleanLinks), never stored.
+    return rows.length ? rows : [{ label: "", url: "", featured: false }];
+  });
   const [embedUrl, setEmbedUrl] = useState(resident.embedUrl || "");
   // The house picks start from what the home wears now: the
   // resident's saved picks where they made them, the dealt
@@ -93,18 +110,59 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState("");
+  // Save confidence: the panel keeps a snapshot of the last
+  // saved values (the opening values, until a save lands).
+  // Anything in the room differing from the snapshot is an
+  // unsaved change, and the one save button says so plainly:
+  // "Save my home" while there is something to save, "Saved"
+  // and still while there is not. The email is the gate, not
+  // a value: changing it alone dirties nothing.
+  const currentSnap = JSON.stringify({ message, bio, links, embedUrl, puppet, house });
+  const [savedSnap, setSavedSnap] = useState(currentSnap);
+  const [justSaved, setJustSaved] = useState(false);
+  const dirty = currentSnap !== savedSnap;
 
   const messageIssue = publishedTextIssue(message);
   const bioIssue = publishedTextIssue(bio);
   const labelIssue = links.some((l) => publishedTextIssue(l.label || ""));
   const setP = (patch) => setPuppet((p) => ({ ...p, ...patch }));
 
+  // The song or video field holds one embed from three
+  // places: YouTube, Spotify, TikTok. Anything else typed
+  // there is sorted in words, not just refused. A plain web
+  // link is offered a move into the links above, where the
+  // link rules meet it like any other link. A blocked domain
+  // (adult, gambling) keeps the plain refusal, here and
+  // there. Typed words that are not a link at all keep the
+  // refusal too.
+  const embedTyped = embedUrl.trim();
+  let embedParsed = null;
+  if (embedTyped && !cleanEmbedUrl(embedTyped)) {
+    try {
+      embedParsed = new URL(embedTyped);
+    } catch {
+      try {
+        embedParsed = new URL(`https://${embedTyped}`);
+      } catch {
+        embedParsed = null;
+      }
+    }
+    if (embedParsed && embedParsed.protocol !== "http:" && embedParsed.protocol !== "https:") {
+      embedParsed = null;
+    }
+  }
+  const embedBlocked = embedParsed ? isBlockedLinkDomain(embedParsed.hostname) : false;
+  const embedIsWebLink = Boolean(embedParsed && embedParsed.hostname.includes(".") && !embedBlocked);
+  const moveEmbedToLinks = () => {
+    if (!embedParsed || links.length >= level.linkLimit) return;
+    setLinks([...links, { label: labelFromUrl(embedParsed.toString()), url: embedTyped, featured: false }]);
+    setEmbedUrl("");
+  };
+
   const save = async () => {
     if (busy) return;
     setBusy(true);
     setError("");
-    setDone("");
     try {
       const res = await fetch("/api/claims/settle", {
         method: "POST",
@@ -125,7 +183,9 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
         setError(data?.error || "That could not be saved. Try again in a moment.");
         return;
       }
-      setDone("Saved. Your home wears it now.");
+      setSavedSnap(currentSnap);
+      setJustSaved(true);
+      saveSessionEmail(email);
       if (onDressUpSaved) onDressUpSaved(puppet);
       if (onSaved) onSaved();
     } catch {
@@ -334,7 +394,11 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
       ))}
       {labelIssue ? <p className="gateNote">{SIGN_PAINTER_COPY}</p> : null}
       {links.length < level.linkLimit ? (
-        <button type="button" className="textBtn" onClick={() => setLinks([...links, { label: "", url: "" }])}>
+        <button
+          type="button"
+          className="rerollBtn"
+          onClick={() => setLinks([...links, { label: "", url: "", featured: false }])}
+        >
           Add a link
         </button>
       ) : (
@@ -344,6 +408,13 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
             : `That is your ${BASIC_LINK_LIMIT} links. Make yourself at home carries ${MAX_LINKS}.`}
         </p>
       )}
+
+      {/* YOUR SONG OR VIDEO: its own headed part, below the
+          links and never confused with them. One embed from
+          YouTube, Spotify, or TikTok. A plain web link typed
+          here is offered a move up into the links instead of
+          a flat no. */}
+      <p className="settleHead">Your song or video</p>
       {level.fullTier ? (
         <>
           <label className="field">
@@ -356,8 +427,21 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
               maxLength={500}
             />
           </label>
-          {embedUrl && !cleanEmbedUrl(embedUrl) ? (
-            <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot go on your home page.</p>
+          {embedTyped && !cleanEmbedUrl(embedTyped) ? (
+            embedIsWebLink ? (
+              <div>
+                <p className="gateNote">That is a web link, not a song or video. Add it as one of your links instead?</p>
+                {links.length < level.linkLimit ? (
+                  <button type="button" className="rerollBtn" onClick={moveEmbedToLinks}>
+                    Add it to my links
+                  </button>
+                ) : (
+                  <p className="gateNote">Your links are full right now. Take one off and this can move up.</p>
+                )}
+              </div>
+            ) : (
+              <p className="gateNote">That link is not from YouTube, Spotify, or TikTok, so it cannot go on your home page.</p>
+            )
           ) : null}
         </>
       ) : (
@@ -376,13 +460,18 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
       <ChipRow label="Pose" options={POSES} value={puppet.pose} onPick={(v) => setP({ pose: v })} />
 
       <div className="settleSaveRow">
-        <button type="button" className="claimBtn" onClick={save} disabled={busy || !email.trim()}>
-          {busy ? "Saving..." : "Save my home"}
+        <button
+          type="button"
+          className="claimBtn"
+          onClick={save}
+          disabled={busy || !email.trim() || !dirty}
+        >
+          {busy ? "Saving..." : dirty ? "Save my home" : "Saved"}
         </button>
         {!email.trim() ? <span className="gateNote">Add your claim email above to save.</span> : null}
       </div>
+      {justSaved && !dirty ? <p className="renderStatusNote">Saved. Your home shows it now.</p> : null}
       {error ? <p className="placeholderNote">{error}</p> : null}
-      {done ? <p className="renderStatusNote">{done}</p> : null}
     </div>
   );
 }

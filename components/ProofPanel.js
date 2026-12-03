@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 
 // The resident side of the proof gate, and the binding gate in the
 // whole pipeline. The puppet was generated against the Feltville
@@ -13,6 +14,18 @@ import { useState } from "react";
 export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChanged, emailLabel }) {
   const [email, setEmail] = useState(emailHint);
   const [busy, setBusy] = useState(false);
+
+  // The hint fills an untouched field when it arrives, and
+  // the session email (lib/sessionEmail.js) fills whatever
+  // is still empty: the email this browser already gave the
+  // app is the email this proof wants, so it is not asked
+  // cold. The server still checks it against the render.
+  useEffect(() => {
+    if (!email && emailHint) setEmail(emailHint);
+  }, [emailHint, email]);
+  useEffect(() => {
+    setEmail((prev) => prev || loadSessionEmail());
+  }, []);
   const [note, setNote] = useState("");
   const [done, setDone] = useState("");
 
@@ -31,6 +44,7 @@ export default function ProofPanel({ renderId, proofUrl, emailHint = "", onChang
         setNote(data?.error || "That did not go through. Try again.");
         return;
       }
+      saveSessionEmail(email);
       if (action === "approve") {
         setDone("Approved. Your puppet is moving in.");
       } else if (data?.status === "proof_ready") {

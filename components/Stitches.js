@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PLOT_BY_ID } from "../lib/village";
 import { NOTE_MAX, patchColorFor } from "../lib/guestbook";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 
 // Stitches: the guestbook, as a line of felt patches on the plot.
 //
@@ -102,6 +103,12 @@ export default function StitchesPanel({
   useEffect(() => {
     if (!email && emailHint) setEmail(emailHint);
   }, [emailHint, email]);
+  // The session email (lib/sessionEmail.js) fills whatever
+  // the hint did not: the email this browser already gave
+  // the app, so a stitch is never signed from a cold field.
+  useEffect(() => {
+    setEmail((prev) => prev || loadSessionEmail());
+  }, []);
   useEffect(() => {
     setHiddenHere([]);
     setError("");
@@ -134,6 +141,7 @@ export default function StitchesPanel({
       }
       setNoteBody("");
       setDone("Stitched. Your patch is on the line.");
+      saveSessionEmail(email);
       reload();
     } catch {
       setError("That stitch could not be sewn. Try again in a moment.");

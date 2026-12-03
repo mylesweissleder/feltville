@@ -7,6 +7,9 @@ import { checkoutUrlFor, payStepFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/ch
 import { holdDaysLeft } from "../lib/holds";
 import { giftPriceForPlot } from "../lib/gifts";
 import { renderIdFromParam } from "../lib/proofView";
+import { claimGuardFor } from "../lib/claimGuard";
+import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
+import ProofPanel from "./ProofPanel";
 import VillageMap from "./VillageMap";
 import Builder from "./Builder";
 import Directory from "./Directory";
@@ -38,7 +41,7 @@ const DEFAULT_DRAFT = {
   felt: "#c96f4a",
   hair: "curls",
   hairColor: "#3a2a20",
-  outfit: "harbour sweater",
+  outfit: "harbor sweater",
   prop: "green lawn chair",
   pose: "wave",
   line: "",
@@ -79,7 +82,7 @@ function claimToResident(c) {
     felt: puppet.felt || "#c96f4a",
     hair: puppet.hair || "curls",
     hairColor: puppet.hairColor || "#3a2a20",
-    outfit: puppet.outfit || "harbour sweater",
+    outfit: puppet.outfit || "harbor sweater",
     prop: puppet.prop || "green lawn chair",
     pose: puppet.pose || "wave",
     hasSign: Boolean(c.message),
@@ -123,45 +126,139 @@ function PlotQr({ value }) {
 }
 
 // The Society list tap, shared by the landing section and
-// the deed: one email field, one Count Me In button, and the
-// yes lands in the consents register as kind 'society'
-// (POST /api/consent). A yes is interest only: it starts no
-// membership, takes no payment, and leaves nothing to
-// cancel, and the done line says exactly that much and no
-// more. The email arrives prefilled where the app already
-// knows it (the claim email on the deed, the draft email on
-// the landing page); a later arrival fills a field the
-// visitor has not typed in yet, and never overwrites typing.
-function SocietyCountMeIn({ emailDefault = "" }) {
+// the deed: one Count Me In button, and the yes lands in the
+// consents register as kind 'society' (POST /api/consent). A
+// yes is interest only: it starts no membership, takes no
+// payment, and leaves nothing to cancel, and the done line
+// says exactly that much and no more.
+//
+// The email is the session email (lib/sessionEmail.js): the
+// one the visitor already gave anywhere in the app, in the
+// builder, the claim, wherever. When it is known, the ask
+// collapses to the one tap it really is: the button, the
+// email it will use in small text beside it, and a quiet way
+// to use a different email, which opens the field (prefilled,
+// editable). When no email is known yet, the form is the
+// field and the button, exactly as it always was; a yes
+// typed there becomes the session email for everything after.
+//
+// And the ask retires once it has been answered anywhere:
+// before showing itself, it reads the known email's standing
+// on the list (GET /api/consent?email=..., just the status).
+// Already in, and it is the one line that says so. Stopped,
+// and it shows nothing at all. The deed wraps it in
+// SocietyDeedBlock so the whole block follows the standing.
+export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
   const [email, setEmail] = useState(emailDefault || "");
   const [touched, setTouched] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [storedEmail, setStoredEmail] = useState("");
   const [state, setState] = useState("ask");
+  // The standing of the known email on the Society list,
+  // read from the register (GET /api/consent?email=...):
+  // "in" (already on the list), "out" (they stopped it),
+  // "ask" (asked before, or no row, or the read could not
+  // be made: the ask shows, it never hides on a failure),
+  // and "unknown" until the read answers. The ask retires
+  // the moment any answer exists anywhere, because every
+  // surface reads the same row.
+  const [standing, setStanding] = useState("unknown");
 
   useEffect(() => {
     if (!touched && emailDefault) setEmail(emailDefault);
   }, [emailDefault, touched]);
 
+  // The session email this browser already holds, read once
+  // on the client: localStorage is not there on the server,
+  // so the first paint matches and the tap state fills in.
+  useEffect(() => {
+    setStoredEmail(loadSessionEmail());
+  }, []);
+
+  const known = cleanSessionEmail(emailDefault) || cleanSessionEmail(storedEmail);
   const em = (email || "").trim().toLowerCase();
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
 
-  const sayYes = async () => {
-    if (!emailOk || state === "busy" || state === "done") return;
+  useEffect(() => {
+    if (!known) {
+      setStanding("ask");
+      return;
+    }
+    let live = true;
+    setStanding("unknown");
+    fetch(`/api/consent?email=${encodeURIComponent(known)}&kind=society`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!live) return;
+        const s = data && typeof data.status === "string" ? data.status : null;
+        setStanding(s === "opted_in" ? "in" : s === "opted_out" ? "out" : "ask");
+      })
+      .catch(() => {
+        if (live) setStanding("ask");
+      });
+    return () => {
+      live = false;
+    };
+  }, [known]);
+
+  // A parent that wraps the ask in its own block (the deed)
+  // hears the standing, so an answered ask takes its whole
+  // block with it when it retires.
+  useEffect(() => {
+    if (onStandingChange && standing !== "unknown") onStandingChange(standing);
+  }, [standing, onStandingChange]);
+
+  const sayYes = async (addr) => {
+    const target = cleanSessionEmail(addr);
+    if (!target || state === "busy" || state === "done") return;
     setState("busy");
     try {
       const res = await fetch("/api/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: em, kind: "society" }),
+        body: JSON.stringify({ email: target, kind: "society" }),
       });
       if (!res.ok) throw new Error("society refused");
+      saveSessionEmail(target);
+      setStanding("in");
       setState("done");
     } catch {
       setState("error");
     }
   };
 
-  if (state === "done") {
+  if (state === "done" || (standing === "in" && !editing)) {
     return <p className="renderStatusNote">You are on the Society list.</p>;
+  }
+  if (standing === "out" && !editing) {
+    // They stopped the Society mail. The ask does not show
+    // itself again; a fresh yes can still be given from a
+    // letter's own link, which is theirs to tap.
+    return null;
+  }
+  if (known && !editing) {
+    return (
+      <div>
+        <div className="emailTapRow">
+          <button type="button" className="claimBtn" onClick={() => sayYes(known)} disabled={state === "busy"}>
+            {state === "busy" ? "Adding you..." : "Count Me In"}
+          </button>
+          <span className="emailTapAs">as {known}</span>
+          <button
+            type="button"
+            className="textBtn"
+            onClick={() => {
+              setTouched(true);
+              setEmail(known);
+              setEditing(true);
+            }}
+          >
+            Use a different email
+          </button>
+        </div>
+        {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
+      </div>
+    );
   }
   return (
     <div>
@@ -178,10 +275,41 @@ function SocietyCountMeIn({ emailDefault = "" }) {
           maxLength={80}
         />
       </label>
-      <button type="button" className="claimBtn" onClick={sayYes} disabled={state === "busy" || !emailOk}>
+      <button type="button" className="claimBtn" onClick={() => sayYes(email)} disabled={state === "busy" || !emailOk}>
         {state === "busy" ? "Adding you..." : "Count Me In"}
       </button>
       {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
+    </div>
+  );
+}
+
+// The deed's Society block: the move-in ask, wrapped so it
+// can retire whole. It hears the standing of the resident's
+// email from the ask inside it (SocietyCountMeIn reads the
+// one register row every surface shares): already on the
+// list, and the block is the one line that says so, with no
+// pitch left around it; stopped, and the block is absent
+// entirely. An answer given on the landing page, or by a
+// letter tap, retires this block before it is ever seen.
+export function SocietyDeedBlock({ emailDefault = "" }) {
+  const [standing, setStanding] = useState("ask");
+  if (standing === "out") return null;
+  if (standing === "in") {
+    return (
+      <div className="welcomeHome">
+        <p className="renderStatusNote">You are on the Society list.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="welcomeHome">
+      <p className="workshopTitle">The Feltville Society</p>
+      <p className="placeholderNote">
+        Want a little more magic? The Feltville Society is coming. It brings the village paper every month and
+        seasonal changes to your home. It brings extra wardrobe for your puppet, and first word on new land.
+        The founding rate will be $5 a month. We are making the list now. No payment today.
+      </p>
+      <SocietyCountMeIn emailDefault={emailDefault} onStandingChange={setStanding} />
     </div>
   );
 }
@@ -198,6 +326,66 @@ export function claimTotal(plot, tier) {
 // doors left" lands warmer than "2 doors left".
 const DOOR_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
+// The claim panel's puppet guard (lib/claimGuard.js): what the
+// panel says about the visitor's photo puppet before a claim
+// proceeds, so a claim never silently goes out with the parts
+// spec while the real puppet waits in the workshop. The
+// decision is the pure helper's; this is only its voice. The
+// parts only path (kind "none") renders nothing at all.
+function ClaimPuppetGuard({ kind, render, email, emailOk, making, onMake, onRefresh }) {
+  if (kind === "none") return null;
+  if (kind === "proof" && render) {
+    return (
+      <div className="workshopBox">
+        <p className="workshopTitle">This is your photo puppet</p>
+        <p className="gateNote">
+          You made this puppet from your photo. Approve it here and it moves in with this claim. If you claim
+          first without approving, your home shows the stand-in look from the builder instead.
+        </p>
+        <ProofPanel
+          renderId={render.id}
+          proofUrl={render.result_data || render.result_url || ""}
+          emailHint={email}
+          emailLabel="The email you used for this puppet. No account, no password. Your email is just how we know it is you. It is how we know this proof is yours."
+          onChanged={onRefresh}
+        />
+      </div>
+    );
+  }
+  if (kind === "making") {
+    return (
+      <div className="workshopBox">
+        <p className="workshopTitle">Your photo puppet is still in the workshop</p>
+        <p className="gateNote">
+          It is being made from your photo. You can wait for it here, or claim now with the stand-in look from
+          the builder. Claiming now is your choice: your home shows the stand-in until your puppet is ready
+          and you approve it. We email you when the proof is ready.
+        </p>
+        <button type="button" className="rerollBtn" onClick={onRefresh}>
+          Check for your proof
+        </button>
+      </div>
+    );
+  }
+  if (kind === "approved") {
+    return (
+      <p className="holdNote">
+        Your photo puppet is approved. It moves in with this claim.
+      </p>
+    );
+  }
+  // kind "unmade": a photo was added but the make never ran.
+  return (
+    <div className="workshopBox">
+      <p className="gateNote">You added a photo, but your photo puppet has not been made yet.</p>
+      <button type="button" className="rerollBtn" onClick={onMake} disabled={making || !emailOk}>
+        {making ? "Making your puppet..." : "Make my photo puppet"}
+      </button>
+      {!emailOk ? <p className="gateNote">Add your email and the make can start.</p> : null}
+    </div>
+  );
+}
+
 export default function FeltvilleApp() {
   const [residents, setResidents] = useState(RESIDENTS);
   const [draft, setDraft] = useState(DEFAULT_DRAFT);
@@ -211,6 +399,21 @@ export default function FeltvilleApp() {
   const [inviteNotice, setInviteNotice] = useState("");
   const [claimNotice, setClaimNotice] = useState("");
   const [claimBusy, setClaimBusy] = useState(false);
+  // The claim panel's pay step, display only: has this visitor
+  // pressed the pay button for the plot in front of them? The
+  // panel shows one primary action at a time, pay first and
+  // then claim, and this tap is what turns the panel from step
+  // 1 to step 2. It changes nothing about the claim or the
+  // payment: the webhook settles the two in either order.
+  const [payClicked, setPayClicked] = useState(false);
+  // The Stripe return, display only: the visitor paid at
+  // Stripe and its success page sent them back to /?paid=1.
+  // Same promoted claim panel as a pay button press, plus a
+  // banner over the map until a home is picked. Set once from
+  // the address on load (the param is cleared as it is read)
+  // and cleared when a claim lands. Like payClicked, it
+  // changes no claim or payment logic.
+  const [paidReturn, setPaidReturn] = useState(false);
   const [claimsLoaded, setClaimsLoaded] = useState(false);
   const [pendingPlotId, setPendingPlotId] = useState(null);
   const [origin, setOrigin] = useState("");
@@ -403,6 +606,14 @@ export default function FeltvilleApp() {
     } catch {
       // No plots claimed in this browser yet.
     }
+    // The session email (lib/sessionEmail.js): an email this
+    // browser gave the app on an earlier visit seeds the
+    // draft, so the builder, the claim panel, and every form
+    // that takes the draft's email open already knowing it.
+    const savedEmail = loadSessionEmail();
+    if (savedEmail) {
+      setDraft((d) => (d.email ? d : { ...d, email: savedEmail }));
+    }
     const params = new URLSearchParams(window.location.search);
     const near = params.get("near");
     if (near) {
@@ -414,6 +625,26 @@ export default function FeltvilleApp() {
     }
     const plotParam = params.get("plot");
     if (plotParam && PLOT_BY_ID[plotParam]) setPendingPlotId(plotParam);
+    // A Stripe return: the Payment Links send the visitor back
+    // to /?paid=1 after a payment. The links are per price and
+    // name no home, so the return is generic: the payment is
+    // in, and the claim step is what is left. The param is
+    // cleared from the address bar as it is read, so a refresh
+    // does not stick the state, and the map is brought into
+    // view because the claim area lives with it.
+    if (params.get("paid") === "1") {
+      setPaidReturn(true);
+      params.delete("paid");
+      const qs = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash
+      );
+      window.setTimeout(() => {
+        document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
+      }, 400);
+    }
     // A crew invite link: /?block=<blockId>&invite=<token>, or the
     // same token riding a plot link, /?plot=<plotId>&invite=<token>.
     // The token is kept and sent with any claim on that block; the
@@ -457,6 +688,20 @@ export default function FeltvilleApp() {
         });
     }
   }, []);
+
+  // The session email, kept: whenever the draft's email is a
+  // whole email, it is the email this browser is known by, so
+  // no later form in the app asks for it cold. The draft's
+  // email is the workshop email and the claim email both, so
+  // this one effect covers the two main givings. The gift
+  // giver's email is kept the same way.
+  useEffect(() => {
+    if (cleanSessionEmail(draft.email)) saveSessionEmail(draft.email);
+  }, [draft.email]);
+
+  useEffect(() => {
+    if (cleanSessionEmail(giftEmail)) saveSessionEmail(giftEmail);
+  }, [giftEmail]);
 
   // A token that arrives in a link becomes this browser's crew key
   // for that block, so the deed and the resident card can show the
@@ -637,12 +882,14 @@ export default function FeltvilleApp() {
       giftArrival.status === "bought"
   );
 
-  // The give this plot panel starts fresh for each plot.
+  // The give this plot panel starts fresh for each plot, and
+  // so does the claim panel's pay step.
   useEffect(() => {
     setGiftMode(false);
     setGiftError("");
     setGiftDone(null);
     setGiftCopied(false);
+    setPayClicked(false);
   }, [selectedPlot?.id]);
   // The nearest open plot to a claimed one: the plot next door, for
   // the quiet line at the foot of the resident card.
@@ -683,6 +930,78 @@ export default function FeltvilleApp() {
   // charges (lib/checkout.js payStepFor keeps the two honest
   // together). Null only when no link exists at all.
   const payStep = selectedPlot ? payStepFor({ total, plotPrice: selectedPlot.price }) : null;
+  // The claim panel's promoted state, one state however the
+  // visitor got there: they pressed the pay button in this
+  // session, or Stripe sent them back with ?paid=1. Promoted
+  // means Claim is the panel's one primary action and the pay
+  // button rests as a small link.
+  const payPromoted = payClicked || paidReturn;
+  // The return line lives at the head of the claim panel when
+  // the panel on screen is the plain claim form for an open
+  // home; everywhere else the banner over the map carries it.
+  const paidLineInPanel = Boolean(
+    paidReturn &&
+      selectedPlot &&
+      !selectedResident &&
+      !giftMode &&
+      !isGiftRecipient &&
+      !selectedGift &&
+      payStep &&
+      giveaway?.phase !== "open"
+  );
+  // The claim panel's puppet guard (lib/claimGuard.js): the
+  // claiming email's newest unattached preview render, read
+  // from the register while an open home's panel is up, so a
+  // waiting photo puppet is surfaced before the claim. A make
+  // finished in this session is known sooner than any read:
+  // photoSend carries its id and state, and stands in until
+  // the read catches up.
+  const [guardRender, setGuardRender] = useState(null);
+  const [guardFetchedEmail, setGuardFetchedEmail] = useState("");
+  const guardEmail = (draft.email || "").trim().toLowerCase();
+  const guardEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guardEmail);
+  const fetchGuardRender = useCallback(async () => {
+    if (!guardEmailOk) {
+      setGuardRender(null);
+      setGuardFetchedEmail(guardEmail);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/renders?email=${encodeURIComponent(guardEmail)}`);
+      if (!res.ok) {
+        setGuardRender(null);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setGuardRender(data?.render || null);
+    } catch {
+      setGuardRender(null);
+    } finally {
+      setGuardFetchedEmail(guardEmail);
+    }
+  }, [guardEmail, guardEmailOk]);
+  const selectedResidentId = selectedResident?.id || null;
+  useEffect(() => {
+    if (!selectedPlot || selectedResidentId) return;
+    const t = window.setTimeout(fetchGuardRender, 350);
+    return () => window.clearTimeout(t);
+  }, [selectedPlot?.id, selectedResidentId, photoSend.renderId, fetchGuardRender]);
+  const sessionRender =
+    photoSend.renderId && photoSend.claimId === null &&
+    (photoSend.state === "queued" || photoSend.state === "proof_ready" || photoSend.state === "sending")
+      ? {
+          id: photoSend.renderId,
+          status: photoSend.state === "proof_ready" ? "proof_ready" : "queued",
+          result_url: null,
+          result_data: null,
+        }
+      : null;
+  // Once the read has answered for the email in the panel, its
+  // word stands, even when the answer is no render: a render
+  // the read no longer returns is spent or attached, and the
+  // session's memory of it must not bring it back.
+  const guardRenderRow = guardFetchedEmail === guardEmail && guardEmail ? guardRender : sessionRender;
+  const claimGuard = claimGuardFor({ hasPhoto: Boolean(draft.photoData), render: guardRenderRow });
   // The giveaway sign field's filter state, mirrored client side
   // exactly as the builder mirrors it: the server enforces the
   // same rules on the claim itself.
@@ -916,6 +1235,7 @@ export default function FeltvilleApp() {
       giveaway: savedGiveaway || (isGiveawayClaim && !persisted),
     });
     setSelectedPlot(null);
+    setPaidReturn(false);
     // A claim can fill a held block (which releases its hold) or be
     // the claim that makes a block ready to hold. Refresh either way.
     if (persisted) loadHolds();
@@ -1271,6 +1591,10 @@ export default function FeltvilleApp() {
         <p className="streetClose">You are not buying a page. You are picking your neighbors.</p>
       </section>
 
+      {paidReturn && !paidLineInPanel ? (
+        <p className="paidBanner">Your payment is in. Pick your home, then claim it.</p>
+      ) : null}
+
       <section id="map" className="section">
         <h2>The Founding District</h2>
         <p className="sectionLede">
@@ -1333,6 +1657,15 @@ export default function FeltvilleApp() {
                     maxLength={80}
                   />
                 </label>
+                <ClaimPuppetGuard
+                  kind={claimGuard}
+                  render={guardRenderRow}
+                  email={draft.email}
+                  emailOk={guardEmailOk}
+                  making={photoSend.state === "sending"}
+                  onMake={() => sendToWorkshop(null)}
+                  onRefresh={fetchGuardRender}
+                />
                 <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
                   {claimBusy ? "Saving your claim..." : "Claim your gift home"}
                 </button>
@@ -1484,22 +1817,60 @@ export default function FeltvilleApp() {
                     maxLength={80}
                   />
                 </label>
-                {giveawayOpen || !payStep ? null : (
+                <ClaimPuppetGuard
+                  kind={claimGuard}
+                  render={guardRenderRow}
+                  email={draft.email}
+                  emailOk={guardEmailOk}
+                  making={photoSend.state === "sending"}
+                  onMake={() => sendToWorkshop(null)}
+                  onRefresh={fetchGuardRender}
+                />
+                {giveawayOpen || !payStep ? null : payPromoted ? (
+                  <>
+                    {paidReturn ? (
+                      <p className="paidLine">Your payment is in. One step left: claim this home.</p>
+                    ) : (
+                      <p className="placeholderNote">
+                        Two steps: pay at Stripe, then claim here. The pay button opens Stripe. Come back and press
+                        Claim this home, and your deed shows here.
+                      </p>
+                    )}
+                    <p className="placeholderNote">
+                      Step 1 is behind you. Still need the pay page?{" "}
+                      <a href={payStep.url} target="_blank" rel="noreferrer">
+                        Pay again at Stripe
+                      </a>
+                    </p>
+                  </>
+                ) : (
                   <>
                     <p className="placeholderNote">
                       Two steps: pay at Stripe, then claim here. The pay button opens Stripe. Come back and press
                       Claim this home, and your deed shows here.
                     </p>
                     <p>
-                      <a className="claimBtn payBtn" href={payStep.url} target="_blank" rel="noreferrer">
+                      <a
+                        className="claimBtn payBtn"
+                        href={payStep.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setPayClicked(true)}
+                      >
                         Pay ${payStep.amount} at Stripe
                       </a>
                     </p>
                   </>
                 )}
-                <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
-                  {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
-                </button>
+                {payStep && !giveawayOpen && !payPromoted ? (
+                  <button type="button" className="claimStepBtn" onClick={doClaim} disabled={claimBusy}>
+                    {claimBusy ? "Saving your claim..." : "Step 2: claim this home"}
+                  </button>
+                ) : (
+                  <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
+                    {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
+                  </button>
+                )}
                 {giveawayOpen ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
                 <p className="placeholderNote">
                   By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
@@ -1510,7 +1881,7 @@ export default function FeltvilleApp() {
                   className="giftToggle"
                   onClick={() => {
                     setGiftMode(true);
-                    setGiftEmail((prev) => prev || draft.email || "");
+                    setGiftEmail((prev) => prev || draft.email || loadSessionEmail());
                   }}
                 >
                   Give this home instead, ${selectedGiftPrice}
@@ -1683,18 +2054,7 @@ export default function FeltvilleApp() {
                   />
                 </div>
               ) : null}
-              {claim.persisted ? (
-                <div className="welcomeHome">
-                  <p className="workshopTitle">The Feltville Society</p>
-                  <p className="placeholderNote">
-                    Want a little more magic? The Feltville Society is coming. It brings the village paper every
-                    month and seasonal changes to your home. It brings extra wardrobe for your puppet, and first
-                    word on new land. The founding rate will be $5 a month. We are making the list now. No
-                    payment today.
-                  </p>
-                  <SocietyCountMeIn emailDefault={draft.email} />
-                </div>
-              ) : null}
+              {claim.persisted ? <SocietyDeedBlock emailDefault={draft.email} /> : null}
               {claim.claimId ? (
                 <div className="workshopBox">
                   <p className="workshopTitle">Your puppet</p>

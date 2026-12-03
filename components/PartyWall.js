@@ -15,6 +15,7 @@
 // it: the prize picture of every puppet on the street.
 
 import { useCallback, useEffect, useState } from "react";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 
 function dateLabel(iso) {
   if (!iso) return "";
@@ -54,6 +55,14 @@ export default function PartyWall({ blockId, street }) {
     load();
   }, [load]);
 
+  // The session email (lib/sessionEmail.js): the email this
+  // browser already gave the app fills the wall's field, so
+  // a neighbor is not asked cold to sign a note.
+  useEffect(() => {
+    const s = loadSessionEmail();
+    if (s) setForm((f) => (f.email ? f : { ...f, email: s }));
+  }, []);
+
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
@@ -77,6 +86,7 @@ export default function PartyWall({ blockId, street }) {
         return;
       }
       setForm((f) => ({ ...f, body: "" }));
+      saveSessionEmail(form.email);
       setThanks(true);
       load();
     } catch {

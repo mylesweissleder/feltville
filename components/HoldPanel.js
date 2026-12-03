@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MIN_BLOCK_CLAIMS, holdDaysLeft, invitePathFor } from "../lib/holds";
+import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 
 // The block hold panel. One panel, three states, shared by the
 // resident card and the deed so the words stay the same everywhere:
@@ -35,6 +36,12 @@ export default function HoldPanel({ block, hold, realClaimCount = 0, emailDefaul
   useEffect(() => {
     if (!email && emailDefault) setEmail(emailDefault);
   }, [emailDefault, email]);
+  // The session email (lib/sessionEmail.js) fills whatever
+  // the default did not: the email this browser already gave
+  // the app, prefilled and still editable.
+  useEffect(() => {
+    setEmail((prev) => prev || loadSessionEmail());
+  }, []);
 
   const shownHold = justCreated || hold;
   const shownToken = justCreated?.token || token;
@@ -56,6 +63,7 @@ export default function HoldPanel({ block, hold, realClaimCount = 0, emailDefaul
         return;
       }
       setJustCreated(data.hold);
+      saveSessionEmail(email);
       if (onChanged) onChanged(data.hold);
     } catch {
       setError("That hold could not be saved. Try again in a moment.");

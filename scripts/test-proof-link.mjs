@@ -56,7 +56,7 @@ const fullRow = {
   claim_id: null,
   email: "owner@example.com",
   photo_data: "data:image/jpeg;base64,ORIGINALPHOTO",
-  spec: { outfit: "harbour sweater", freeText: "put me on the beach" },
+  spec: { outfit: "harbor sweater", freeText: "put me on the beach" },
   status: "proof_ready",
   result_url: null,
   result_data: "data:image/png;base64,PUPPET",
