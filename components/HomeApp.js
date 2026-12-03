@@ -7,6 +7,8 @@ import { resolveHouseVariant } from "../lib/houseVariant";
 import { HERO_PUPPET_IMG } from "../lib/heroImages";
 import SiteHeader from "./SiteHeader";
 import LegacyRedirect from "./LegacyRedirect";
+import { GiveawayDoorbell } from "./Builder";
+import { giveawayPhase } from "../lib/giveaway";
 import { SocietyCountMeIn, DOOR_WORDS, useVillageData } from "./villageCore";
 
 // Home: the story only, short. The hero, the founding
@@ -20,7 +22,31 @@ import { SocietyCountMeIn, DOOR_WORDS, useVillageData } from "./villageCore";
 // deed's /?near= link) land here first, and LegacyRedirect
 // sends them on to the page that owns them now.
 export default function HomeApp() {
-  const { residents, residentByPlot, giveaway, imgForResident } = useVillageData();
+  const {
+    residents,
+    residentByPlot,
+    giveaway,
+    giveawayFailed,
+    loadGiveaway,
+    claimsLoaded,
+    claimsFailed,
+    loadClaims,
+    imgForResident,
+  } = useVillageData();
+
+  // The giveaway section's shape while the register read is
+  // still out, or has failed. The date speaks first in the
+  // giveaway's own rule (lib/giveaway.js), so before
+  // December 7 in Los Angeles the phase is "before" on the
+  // date's word alone, and the before copy (which never
+  // quotes the claimed count) is true without the read. The
+  // section renders from that view until the read lands and
+  // replaces it with the real count. Past the opening date
+  // there is no date only view: the count decides, so the
+  // section waits for the read, and a failed read gets a
+  // could not load line with a retry, never silence.
+  const giveawayView =
+    giveaway || (giveawayPhase(new Date(), 0) === "before" ? { phase: "before", claimed: 0, total: 100 } : null);
 
   // The Maple Loop street report for the street section: every home
   // on the block in map order, who lives there, and how many doors
@@ -88,9 +114,9 @@ export default function HomeApp() {
         <p className="heroPrice">Free puppet. Homes from $5. Pay once. No rent.</p>
       </section>
 
-      {giveaway ? (
+      {giveawayView ? (
         <section className="section giveawaySection">
-          <h2>{giveaway.phase === "open" ? "The founding giveaway is open" : "The founding giveaway"}</h2>
+          <h2>{giveawayView.phase === "open" ? "The founding giveaway is open" : "The founding giveaway"}</h2>
           <div className="streetRow giveawayFaces" aria-hidden="true">
             {residents.slice(0, 12).map((r) => (
               <span key={r.id} className="streetFace" style={{ background: r.felt }} title={r.name}>
@@ -103,19 +129,28 @@ export default function HomeApp() {
               </span>
             ))}
           </div>
-          {giveaway.phase === "before" ? (
+          {giveawayView.phase === "before" ? (
             <>
               <p className="sectionLede">
                 <strong>The first 100 homes are free. Doors open December 7.</strong>
               </p>
               <p className="sectionLede">Pick your spot. Your sign comes with it.</p>
               <a href="/village" className="claimBtn">See the map</a>
+              {/* The doorbell list, on the homepage at last:
+                  a reader who has not made a puppet yet can
+                  still be on the list for the morning doors
+                  open. The same block the builder proof
+                  carries, the same tap, the same server side
+                  phase check (components/Builder.js). */}
+              <div className="doorbellHome">
+                <GiveawayDoorbell />
+              </div>
             </>
-          ) : giveaway.phase === "open" ? (
+          ) : giveawayView.phase === "open" ? (
             <>
               <p className="streetReportHead">
                 <strong>
-                  {giveaway.claimed} of {giveaway.total} founding homes claimed.
+                  {giveawayView.claimed} of {giveawayView.total} founding homes claimed.
                 </strong>
               </p>
               <p className="sectionLede">The rest are free while they last. Pick your spot. Your sign comes with it.</p>
@@ -134,7 +169,29 @@ export default function HomeApp() {
             <strong>Every hometown needs a Founder. Be the first from yours.</strong>
           </p>
         </section>
-      ) : null}
+      ) : giveawayFailed ? (
+        <section className="section giveawaySection">
+          <h2>The founding giveaway</h2>
+          <p className="sectionLede">
+            We could not check the giveaway just now. Nothing is lost: the first 100 homes are free, and the
+            doors open December 7.
+          </p>
+          <button type="button" className="claimBtn" onClick={loadGiveaway}>
+            Try again
+          </button>
+          <p className="sectionLede founderLine">
+            <strong>Every hometown needs a Founder. Be the first from yours.</strong>
+          </p>
+        </section>
+      ) : (
+        <section className="section giveawaySection">
+          <h2>The founding giveaway</h2>
+          <p className="sectionLede">One moment. We are checking the giveaway.</p>
+          <p className="sectionLede founderLine">
+            <strong>Every hometown needs a Founder. Be the first from yours.</strong>
+          </p>
+        </section>
+      )}
 
       <section className="section">
         <h2>Why would you do this?</h2>
@@ -190,7 +247,16 @@ export default function HomeApp() {
 
       <section className="section">
         <h2>The street is the prize</h2>
-        {mapleLoop ? (
+        {claimsFailed ? (
+          <p className="sectionLede">
+            We could not check the street just now.{" "}
+            <button type="button" className="textBtn" onClick={loadClaims}>
+              Try again
+            </button>
+          </p>
+        ) : !claimsLoaded ? (
+          <p className="sectionLede">One moment. The street is waking up.</p>
+        ) : mapleLoop ? (
           <div className="streetReport">
             <p className="streetReportHead">
               <strong>Maple Loop</strong>, {zoneById(mapleLoop.block.zoneId)?.name}. {mapleLoop.inCount} of{" "}
@@ -264,6 +330,16 @@ export default function HomeApp() {
             None of the ten is ever reissued. Patrons get their name in the village registry, on the town map,
             and the gold seal on their deed page.
           </p>
+          {claimsFailed ? (
+            <p className="sectionLede">
+              We could not check the ten homes just now.{" "}
+              <button type="button" className="textBtn" onClick={loadClaims}>
+                Try again
+              </button>
+            </p>
+          ) : !claimsLoaded ? (
+            <p className="sectionLede">One moment. We are checking the ten homes.</p>
+          ) : (
           <ul className="patronList">
             {prestigeRows.map(({ name, price, plot, resident }) => (
               <li key={plot.id}>
@@ -283,6 +359,7 @@ export default function HomeApp() {
               </li>
             ))}
           </ul>
+          )}
           <p className="patronClose">Bragging rights are free. These come with the gold seal.</p>
         </div>
       </section>
@@ -311,7 +388,7 @@ export default function HomeApp() {
         <p className="sectionLede">
           Pricier homes gift at their own price.
         </p>
-        <a href="/build" className="claimBtn">
+        <a href="/build?give=1" className="claimBtn">
           Pick a home to gift
         </a>
       </section>

@@ -371,10 +371,19 @@ export function tokenForBlockFrom(holdTokens, invite, blockId) {
 // The village registers, loaded once per page and merged over
 // the seeded cast, with every derived map the surfaces read.
 // Any register that fails to load leaves the seeded village
-// standing exactly as it was.
+// standing exactly as it was; the claims and giveaway reads
+// also report their failure, so a surface that would present
+// the seeded village as final can say so instead.
 export function useVillageData() {
   const [residents, setResidents] = useState(RESIDENTS);
   const [claimsLoaded, setClaimsLoaded] = useState(false);
+  // Whether the claims read has failed at least once and not
+  // yet succeeded since. Loaded and failed are different
+  // answers: a page that cannot read the register must say
+  // so, never present the seeded village as the whole truth
+  // (an open looking home that is really claimed, a count of
+  // zero that is really unknown).
+  const [claimsFailed, setClaimsFailed] = useState(false);
   const [holds, setHolds] = useState([]);
   const [gifts, setGifts] = useState([]);
   const [parties, setParties] = useState([]);
@@ -383,6 +392,12 @@ export function useVillageData() {
   // the Los Angeles date and the real register count; the
   // client only reads it. Null until it loads.
   const [giveaway, setGiveaway] = useState(null);
+  // Whether the giveaway read has failed and not yet
+  // succeeded since. A failed read is not the same as no
+  // giveaway: surfaces that would act on the phase (above
+  // all the claim panel's pay step) must know the read
+  // failed and say so, with a way to try again.
+  const [giveawayFailed, setGiveawayFailed] = useState(false);
   // Block holds: the crew invite tokens this browser itself
   // holds. Tokens live in localStorage because the register
   // never hands them back out: having the token is what makes
@@ -428,12 +443,19 @@ export function useVillageData() {
   // Load saved claims from the village register and merge them over
   // the seeded cast: a DB claim wins its plot, everywhere on the site.
   // Any failure (no database, network down) leaves the seeded village
-  // standing exactly as it was.
+  // standing exactly as it was, and is remembered as a failure
+  // (claimsFailed) so a surface that would present the seeded
+  // village as final can say the register is not answering instead.
+  // A later success clears the failure.
   const loadClaims = useCallback(async () => {
     try {
       const res = await fetch("/api/claims");
-      if (!res.ok) return;
+      if (!res.ok) {
+        setClaimsFailed(true);
+        return;
+      }
       const data = await res.json();
+      setClaimsFailed(false);
       const claimResidents = (Array.isArray(data?.claims) ? data.claims : [])
         .map(claimToResident)
         .filter(Boolean);
@@ -442,7 +464,8 @@ export function useVillageData() {
         setResidents((prev) => [...prev.filter((r) => !claimedPlots.has(r.plotId)), ...claimResidents]);
       }
     } catch {
-      // Seeded only is a fine village.
+      // Seeded only is a fine village, but the failure is named.
+      setClaimsFailed(true);
     } finally {
       setClaimsLoaded(true);
     }
@@ -507,19 +530,27 @@ export function useVillageData() {
     loadParties();
   }, [loadParties]);
 
-  // The founding giveaway's public state. Any failure leaves the
-  // village standing with no giveaway shown: the section hides and
-  // the claim panel keeps its normal paid shape.
+  // The founding giveaway's public state. A failure is
+  // remembered (giveawayFailed), not swallowed: the homepage
+  // section shows a could not load line with a retry, and the
+  // claim panel will not present a pay step on the strength
+  // of a read that never answered. A later success clears it.
   const loadGiveaway = useCallback(async () => {
     try {
       const res = await fetch("/api/giveaway");
-      if (!res.ok) return;
+      if (!res.ok) {
+        setGiveawayFailed(true);
+        return;
+      }
       const data = await res.json();
       if (data && typeof data.claimed === "number" && typeof data.phase === "string") {
         setGiveaway({ phase: data.phase, claimed: data.claimed, total: data.total || 100 });
+        setGiveawayFailed(false);
+      } else {
+        setGiveawayFailed(true);
       }
     } catch {
-      // No giveaway state is a fine village too.
+      setGiveawayFailed(true);
     }
   }, []);
 
@@ -630,10 +661,12 @@ export function useVillageData() {
     residents,
     setResidents,
     claimsLoaded,
+    claimsFailed,
     holds,
     gifts,
     parties,
     giveaway,
+    giveawayFailed,
     holdTokens,
     myPlotIds,
     origin,

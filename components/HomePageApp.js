@@ -5,6 +5,8 @@ import { PLOTS, PLOT_BY_ID, BLOCK_BY_ID, BLOCK_BY_PLOT, zoneById, zoneTheme } fr
 import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { capturePhotoData } from "./Builder";
 import ResidentCard from "./ResidentCard";
+import SettleIn from "./SettleIn";
+import VillageToday from "./VillageToday";
 import { BarePlotScene } from "./PlotScene";
 import HandlePicker from "./HandlePicker";
 import MainHomePanel from "./MainHomePanel";
@@ -15,18 +17,22 @@ import { useVillageData, tokenForBlockFrom, PlotQr, SocietyDeedBlock } from "./v
 // One home, its own page: feltville.com/p/<plotId>, and the
 // resident's handle lands here too. The resident card is the
 // page (the scene, their links, stitches, waves, the
-// neighbors strip), and Settling in rides inside it for the
-// owner. Under the card, the owner's deed room: the home
-// link and its QR, the name on the door, the Society block,
-// the puppet workshop for this home's claim, and the Crew
-// Shot studio, the same rooms the deed carried when it lived
-// under the map. An open home shows its bare land and the
-// way to claim it, which lives on the Build page.
+// neighbors strip). A visitor meets exactly that. The owner
+// meets the return landing: the same card bent to the
+// experience (the news under the scene, their home as the
+// world sees it), a slice of the village today under it,
+// and every tool, Settling in, the deed room (the home link
+// and its QR, the name on the door, the Society block, the
+// puppet workshop for this home's claim), and the Crew Shot
+// studio, behind one door labeled Tend your home, closed on
+// arrival. An open home shows its bare land and the way to
+// claim it, which lives on the Build page.
 export default function HomePageApp({ plotId, visitedText = "" }) {
   const plot = PLOT_BY_ID[plotId];
   const {
     residents,
     claimsLoaded,
+    claimsFailed,
     residentByPlot,
     founderOfById,
     imgForResident,
@@ -64,6 +70,10 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
   const [doorEmail, setDoorEmail] = useState("");
   const [doorState, setDoorState] = useState("idle");
   const [doorOwner, setDoorOwner] = useState(false);
+  // The Tend your home door: closed on arrival, always. The
+  // owner lands in the experience; the tools wait behind this
+  // one door until they are wanted.
+  const [tendOpen, setTendOpen] = useState(false);
 
   useEffect(() => {
     setEmailHint(loadSessionEmail());
@@ -294,6 +304,7 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                 if (h?.token) rememberHoldToken(h.block_id, h.token);
                 loadHolds();
               }}
+              landing={isOwner}
             />
 
             {/* The owner door: shown only on a claimed home, and
@@ -357,8 +368,54 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                 visit, so no home wears a zero. */}
             {visitedText ? <p className="visitedLine">{visitedText}</p> : null}
 
+            {/* THE VILLAGE TODAY: the owner's slice of the
+                living village, under their own home. Their
+                street's state, a party on it, and the newest
+                asks and gives on the board. */}
             {isOwner ? (
-              <>
+              <VillageToday
+                residents={residents}
+                block={block}
+                residentByPlot={residentByPlot}
+                party={party}
+              />
+            ) : null}
+
+            {/* TEND YOUR HOME: every tool the owner has, behind
+                one door, closed on arrival. Settling in, the
+                deed room, and the Crew Studio live in here,
+                exactly as they worked when they greeted the
+                owner at the top of the page. A resident returns
+                to the world and visits the tools; the tools do
+                not greet them. */}
+            {isOwner ? (
+              <div className="tendDoor">
+                <button
+                  type="button"
+                  className="tendToggle"
+                  aria-expanded={tendOpen}
+                  onClick={() => setTendOpen((v) => !v)}
+                >
+                  <span>Tend your home</span>
+                  <span className="tendCaret" aria-hidden="true">
+                    {tendOpen ? "−" : "+"}
+                  </span>
+                </button>
+                {!tendOpen ? (
+                  <p className="tendHint">
+                    Your sign, your links, your deed, and the workshop live in here, one tap away.
+                  </p>
+                ) : null}
+                {tendOpen ? (
+                  <div className="tendBody">
+                    <SettleIn
+                      key={resident.claimId || resident.id}
+                      resident={resident}
+                      plot={plot}
+                      emailHint={emailHint}
+                      onSaved={loadClaims}
+                      onDressUpSaved={(puppet) => setSpec((s) => ({ ...(s || {}), ...puppet }))}
+                    />
                 <div className="deedWrap">
                   <div className={plot.prestige ? "deed deedGold" : "deed"}>
                     <p className="deedEyebrow">
@@ -528,9 +585,22 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                   seedPlotId={resident.plotId}
                   blockFirst={blockComplete}
                 />
-              </>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </>
+        ) : claimsFailed ? (
+          <div className="claimPanel">
+            <h3>The village register is not answering</h3>
+            <p className="plotLandingSub">
+              We could not check who lives at {plot.number} {plot.street} just now, so we will not guess.
+              Someone may already live here.
+            </p>
+            <button type="button" className="claimBtn" onClick={loadClaims}>
+              Try again
+            </button>
+          </div>
         ) : claimsLoaded ? (
           <div className="claimPanel">
             <BarePlotScene

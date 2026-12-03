@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newsLine } from "../lib/waves";
+import { ownerNewsText, newestStitchSince, countStitchesSince } from "../lib/landing";
 
 // Waves: the wordless hello, on the resident card.
 //
@@ -196,6 +197,67 @@ export function OwnerNewsLine({ plot }) {
       }
     })();
   }, [plot]);
+
+  if (!line) return null;
+  return <p className="ownerNewsLine">{line}</p>;
+}
+
+// The return landing's news: the same seen stamp and the
+// same register counts as the owner's news line above, read
+// a little deeper. The line always lands once the page's
+// stitches have loaded: with news, the counts plus the
+// newest stitch's first words; with none, the quiet line,
+// "All quiet on your street." A first visit sets the stamp
+// and is quiet by definition. The counts come from the
+// register (the waves route's since counts, which count
+// stitches server side); if that read fails, the stitches
+// are counted from the notes the page itself loaded, so the
+// owner still hears what landed on their door.
+export function OwnerLandingNews({ plot, notes = [], notesLoaded = false }) {
+  const [line, setLine] = useState("");
+  const asked = useRef(false);
+
+  useEffect(() => {
+    if (asked.current || !plot?.id || !notesLoaded) return;
+    asked.current = true;
+    const last = readStamp(seenKey(plot.id));
+    const now = Date.now();
+    if (last === null) {
+      writeStamp(seenKey(plot.id), now);
+      setLine(ownerNewsText({}));
+      return;
+    }
+    const newest = newestStitchSince(notes, last);
+    (async () => {
+      let counts = null;
+      try {
+        const since = new Date(last).toISOString();
+        const res = await fetch(
+          `/api/waves?plotId=${encodeURIComponent(plot.id)}&since=${encodeURIComponent(since)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.sinceCounts) counts = data.sinceCounts;
+        }
+      } catch {
+        // The page's own notes carry the stitch half below.
+      }
+      if (counts) {
+        setLine(
+          ownerNewsText({ stitches: counts.stitches, waves: counts.waves, newestStitch: newest })
+        );
+      } else {
+        setLine(
+          ownerNewsText({
+            stitches: countStitchesSince(notes, last),
+            waves: 0,
+            newestStitch: newest,
+          })
+        );
+      }
+      writeStamp(seenKey(plot.id), now);
+    })();
+  }, [plot, notes, notesLoaded]);
 
   if (!line) return null;
   return <p className="ownerNewsLine">{line}</p>;

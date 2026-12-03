@@ -21,6 +21,9 @@ import { useVillageData } from "./villageCore";
 export default function VillageApp() {
   const {
     residents,
+    claimsLoaded,
+    claimsFailed,
+    loadClaims,
     parties,
     residentByPlot,
     founderOfById,
@@ -93,6 +96,9 @@ export default function VillageApp() {
         <Census
           plots={PLOTS}
           residents={residents}
+          claimsLoaded={claimsLoaded}
+          claimsFailed={claimsFailed}
+          onRetryClaims={loadClaims}
           residentByPlot={residentByPlot}
           parties={parties}
           giftedPlotIds={Object.keys(giftByPlotId)}
@@ -112,6 +118,9 @@ export default function VillageApp() {
         <p className="sectionLede">Every neighbor, their hometown, their address, their sign.</p>
         <Directory
           residents={residents}
+          claimsLoaded={claimsLoaded}
+          claimsFailed={claimsFailed}
+          onRetryClaims={loadClaims}
           founderOfById={founderOfById}
           imgForResident={imgForResident}
           onOpenResident={(r) => {

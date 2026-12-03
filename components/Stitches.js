@@ -342,7 +342,6 @@ export default function StitchesPanel({
               />
             </label>
           )}
-          <p className="placeholderNote">Stitches are short notes visitors leave on a home.</p>
           <label className="field">
             <span>Your stitch. One short line, like a note on a fence.</span>
             <textarea

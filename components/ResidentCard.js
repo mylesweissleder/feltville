@@ -11,7 +11,7 @@ import { signKindLine, signKindTag } from "../lib/signKind";
 import { displayHouse } from "../lib/houseRender";
 import { resolveHouseVariant } from "../lib/houseVariant";
 import StitchesPanel, { useStitches } from "./Stitches";
-import { useWaves, WavesBar, OwnerNewsLine } from "./Waves";
+import { useWaves, WavesBar, OwnerNewsLine, OwnerLandingNews } from "./Waves";
 import CrewWall from "./CrewWall";
 
 // Render status lines, in plain village language. Queued means the
@@ -30,8 +30,8 @@ const RENDER_STATUS_LINE = {
 // when a plot is clicked or a bio link lands. It reads the way a
 // stranger needs it to read, in this order:
 //
-//   WHOSE HOME  the identity block at the top: an eyebrow that
-//               names what this is, the resident's name set large,
+//   WHOSE HOME  the identity block at the top: the resident's
+//               name set large,
 //               their @handle and Feltville address as a real
 //               address line, the dual address, their short bio in
 //               their own voice when they have written one, and a
@@ -43,6 +43,12 @@ const RENDER_STATUS_LINE = {
 //               main home it belongs to.
 //   THE OWNER'S machinery next, for owners only: the proof panel
 //               or render status, the news line, and SettleIn.
+//               On the return landing (the landing prop, set by
+//               the home page for its owner) the order bends to
+//               the ruling that a resident returns to the world:
+//               SettleIn leaves the card for the Tend your home
+//               door below it, and the news line runs deeper,
+//               under the scene.
 //   THEIR LINKS one headed block with every link in it: the
 //               featured link first with a Start here tag (it also
 //               hangs in the scene as the shop sign), the rest as
@@ -80,7 +86,7 @@ function linkHost(url) {
   }
 }
 
-export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, onDressUpSaved, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null, party = null, nearbyParty = null }) {
+export default function ResidentCard({ resident, founderOf = null, plot, neighbours = [], onOpenPlot, emailHint = "", onRenderChanged, onDressUpSaved, block = null, hold = null, blockClaimCount = 0, holdToken = null, onHoldChanged, imgSrc = "", shareUrl = "", nextDoor = null, myResident = null, isOwner = false, faceForPlotId = null, party = null, nearbyParty = null, landing = false }) {
   const [copied, setCopied] = useState(false);
   const stitches = useStitches(plot.id);
   const waves = useWaves(plot.id);
@@ -131,7 +137,6 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
           caption under a picture. Name first and large, the web
           address as an address, then the personality chips. */}
       <div className="cardIdentity">
-        {!isOwner ? <p className="cardEyebrow">A home on the web</p> : null}
         <h3 className="cardName">{resident.name}</h3>
         {resident.handle ? (
           <p className="cardHandle">
@@ -180,13 +185,19 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
 
       {/* THE OWNER'S NEWS: what landed on this home since the
           owner's last visit, counted by the register. Quiet
-          when there is nothing new. */}
-      {isOwner && resident.dbClaim ? <OwnerNewsLine plot={plot} /> : null}
+          when there is nothing new. On the return landing
+          (landing, the owner's own home page) the deeper
+          news line runs under the scene instead, and this
+          spot stays empty: one news line per home. */}
+      {isOwner && resident.dbClaim && !landing ? <OwnerNewsLine plot={plot} /> : null}
 
       {/* SETTLING IN: the owner's room. The sign, the links, the
           dress up, and the name on the door live here now, behind
-          the claim email, not in the builder. */}
-      {isOwner && resident.dbClaim ? (
+          the claim email, not in the builder. On the return
+          landing it does not greet the owner at all: the home
+          page renders it behind the Tend your home door,
+          below the card, and this spot stays empty. */}
+      {isOwner && resident.dbClaim && !landing ? (
         <SettleIn
           key={resident.claimId || resident.id}
           resident={resident}
@@ -304,6 +315,15 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       {resident.globalMessage ? null : (
         <p className="cardMood">No sign yet over this puppet.</p>
       )}
+
+      {/* THE NEWS, ON THE LANDING: right under the scene, the
+          first thing the returning owner reads after their own
+          home: what landed while they were gone, with the
+          newest stitch's first words, or the quiet line when
+          the street is as they left it. */}
+      {isOwner && resident.dbClaim && landing ? (
+        <OwnerLandingNews plot={plot} notes={stitches.notes} notesLoaded={stitches.loaded} />
+      ) : null}
 
       {/* WAVES: the wordless hello. One tap, no form; a
           resident in this browser waves with their claim

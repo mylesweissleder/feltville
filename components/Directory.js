@@ -22,9 +22,13 @@ import { signKindShort } from "../lib/signKind";
 // list starts short (PREVIEW_COUNT rows) so the page does not
 // scroll forever; a button opens the full list. Each row wears
 // the resident's felt face, the same one the map gives them.
+// Until the claims register has answered, the list holds in a
+// loading state rather than show the cast alone as if final,
+// and a search that matches nobody says so in one line
+// instead of leaving a blank under the search box.
 const PREVIEW_COUNT = 8;
 
-export default function Directory({ residents, founderOfById, onOpenResident, imgForResident }) {
+export default function Directory({ residents, founderOfById, onOpenResident, imgForResident, claimsLoaded = true, claimsFailed = false, onRetryClaims = null }) {
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
 
@@ -49,6 +53,33 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
   const castShown = filtered.length - joinedShown;
   const visible = expanded ? filtered : filtered.slice(0, PREVIEW_COUNT);
 
+  // Until the register read lands, this list is the founding
+  // cast alone: a partial Directory that reads as final, with
+  // a count of zero joined that is not true yet. Hold it in a
+  // quiet loading state instead. A failed read says so, with
+  // a way to try again.
+  if (claimsFailed) {
+    return (
+      <div className="directory">
+        <p className="directoryEmpty">
+          We could not open the Directory just now. The register is not answering.{" "}
+          {onRetryClaims ? (
+            <button type="button" className="textBtn" onClick={onRetryClaims}>
+              Try again
+            </button>
+          ) : null}
+        </p>
+      </div>
+    );
+  }
+  if (!claimsLoaded) {
+    return (
+      <div className="directory">
+        <p className="directoryEmpty">One moment. The Directory is opening.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="directory">
       <div className="directoryHead">
@@ -65,6 +96,9 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
           {filtered.length} neighbors: {joinedShown} joined, {castShown} founding cast
         </span>
       </div>
+      {filtered.length === 0 ? (
+        <p className="directoryEmpty">No neighbors match that yet.</p>
+      ) : null}
       <ul className="directoryList">
         {visible.map((r) => {
           const hasLinks = Array.isArray(r.links) && r.links.length > 0;

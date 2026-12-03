@@ -5,6 +5,7 @@ import { PLOTS, PLOT_BY_ID, zoneById, zoneTheme, cleanMessage, cleanLinks, clean
 import { checkoutUrlFor, payStepFor, CHECKOUT_PLACEHOLDER_NOTE } from "../lib/checkout";
 import { holdDaysLeft } from "../lib/holds";
 import { giftPriceForPlot } from "../lib/gifts";
+import { giveawayPhase } from "../lib/giveaway";
 import { renderIdFromParam } from "../lib/proofView";
 import { claimGuardFor } from "../lib/claimGuard";
 import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
@@ -88,6 +89,12 @@ export default function BuildApp() {
   const [giftArrival, setGiftArrival] = useState(null);
   const [giftNotice, setGiftNotice] = useState("");
   const [giftMode, setGiftMode] = useState(false);
+  // The giver's intent, carried in the address (/build?give=1,
+  // where the homepage gift button points): the page heads
+  // itself with the gift, and every open home picked on the
+  // map opens its panel in gift mode, so the giver never has
+  // to hunt for the "Give this home instead" toggle.
+  const [giveIntent, setGiveIntent] = useState(false);
   const [giftName, setGiftName] = useState("");
   const [giftEmail, setGiftEmail] = useState("");
   const [giftBusy, setGiftBusy] = useState(false);
@@ -102,6 +109,7 @@ export default function BuildApp() {
     claimsLoaded,
     holds,
     giveaway,
+    giveawayFailed,
     holdTokens,
     origin,
     loadClaims,
@@ -113,6 +121,7 @@ export default function BuildApp() {
     rememberHoldToken,
     residentByPlot,
     founderOfById,
+    imgForResident,
     holdByBlock,
     holdByPlotId,
     giftByPlotId,
@@ -168,6 +177,16 @@ export default function BuildApp() {
     // is the recipient's key. Its public state (giver name, plot,
     // still waiting or already claimed) comes from the register;
     // the token itself is kept and sent with the recipient's claim.
+    // A giver arriving from the homepage gift button:
+    // /build?give=1. The intent is kept for the whole visit,
+    // and the map is brought into view, because picking the
+    // home is the giver's first step here, not the builder.
+    if (params.get("give") === "1") {
+      setGiveIntent(true);
+      window.setTimeout(() => {
+        document.getElementById("map")?.scrollIntoView({ behavior: "smooth" });
+      }, 400);
+    }
     const rid = renderIdFromParam(params.get("render"));
     if (rid) setRecoverRenderId(rid);
     const giftTok = params.get("gift");
@@ -284,14 +303,18 @@ export default function BuildApp() {
   );
 
   // The give this plot panel starts fresh for each plot, and
-  // so does the claim panel's pay step.
+  // so does the claim panel's pay step. A visit that arrived
+  // with the gift intent opens each picked home in gift mode
+  // from the start, with the giver's email prefilled the way
+  // the manual toggle prefills it.
   useEffect(() => {
-    setGiftMode(false);
+    setGiftMode(giveIntent);
+    if (giveIntent) setGiftEmail((prev) => prev || loadSessionEmail());
     setGiftError("");
     setGiftDone(null);
     setGiftCopied(false);
     setPayClicked(false);
-  }, [selectedPlot?.id]);
+  }, [selectedPlot?.id, giveIntent]);
   // The nearest resident to an open plot: who you would live next
   // to, shown in the open plot's scene.
   const nearestResident = useMemo(() => {
@@ -399,6 +422,19 @@ export default function BuildApp() {
   const giveawayBefore = Boolean(giveaway && giveaway.phase === "before");
   const giveawayOpen = Boolean(giveaway && giveaway.phase === "open");
   const giveawayFull = Boolean(giveaway && giveaway.phase === "full");
+  // The phase the date alone proves (lib/giveaway.js: the
+  // date speaks first). Before December 7 it is "before"
+  // whatever the register says, so a slow or failed read
+  // changes nothing in the panel. From December 7 on, the
+  // count decides, and until the read answers the panel does
+  // not know whether this home is free: the blocked state.
+  // A blocked panel shows no pay step and no claim button,
+  // only the honest note and a way to check again, so nobody
+  // is charged for a free home on the strength of a read
+  // that never landed. The server still decides the claim
+  // itself, as it always has.
+  const giveawayDatePhase = giveawayPhase(new Date(), 0);
+  const giveawayBlocked = !giveaway && giveawayDatePhase !== "before";
   // What a gift of the selected plot costs: the flat $5 gift price
   // at $5 and under, the plot's own price above that.
   const selectedGiftPrice = selectedPlot ? giftPriceForPlot(selectedPlot) : 5;
@@ -729,6 +765,12 @@ export default function BuildApp() {
 
       {inviteNotice ? <p className="inviteBanner">{inviteNotice}</p> : null}
       {giftNotice ? <p className="inviteBanner">{giftNotice}</p> : null}
+      {giveIntent && !claim ? (
+        <p className="inviteBanner">
+          You are here to give a home. Pick any open home on the map below, and the gift steps open with it:
+          your name, your email, and the link to send your friend.
+        </p>
+      ) : null}
       {claimNotice ? <p className="claimNotice">{claimNotice}</p> : null}
 
       <section id="build" className="section">
@@ -743,7 +785,7 @@ export default function BuildApp() {
           onSendPhoto={() => sendToWorkshop(null)}
           photoSend={photoSend.claimId === null ? photoSend : { state: "idle", message: "" }}
           recoverRenderId={recoverRenderId}
-          giveawayPhase={giveaway ? giveaway.phase : null}
+          giveawayPhase={giveaway ? giveaway.phase : giveawayFailed ? null : giveawayDatePhase}
         />
       </section>
 
@@ -904,7 +946,14 @@ export default function BuildApp() {
                     <button type="button" className="claimBtn" onClick={doGift} disabled={giftBusy}>
                       {giftBusy ? "Saving your gift..." : "Save the gift and get the link"}
                     </button>
-                    <button type="button" className="giftToggle" onClick={() => setGiftMode(false)}>
+                    <button
+                      type="button"
+                      className="giftToggle"
+                      onClick={() => {
+                        setGiftMode(false);
+                        setGiveIntent(false);
+                      }}
+                    >
                       Claim this home for myself instead
                     </button>
                   </>
@@ -918,6 +967,19 @@ export default function BuildApp() {
                       ? `You have the ${selectedHold.crew_name} crew invite for this block. You can claim this home.`
                       : `This home is held for the ${selectedHold.crew_name} crew. You need their invite link to claim it. The hold has ${holdDaysLeft(selectedHold)} ${holdDaysLeft(selectedHold) === 1 ? "day" : "days"} left.`}
                   </p>
+                ) : null}
+                {giveawayBlocked ? (
+                  <>
+                    <p className="holdNote">
+                      {giveawayFailed
+                        ? "We could not check the founding giveaway just now."
+                        : "One moment. We are checking the founding giveaway."}
+                    </p>
+                    <p>
+                      The first 100 homes are free while they last, and the giveaway may be open. We will not
+                      show a pay step until we can check, so nobody pays for a free home by mistake.
+                    </p>
+                  </>
                 ) : null}
                 {giveawayBefore ? (
                   <p className="holdNote">
@@ -937,7 +999,7 @@ export default function BuildApp() {
                       claimed.
                     </p>
                   </>
-                ) : (
+                ) : giveawayBlocked ? null : (
                   <p>
                     Home price ${selectedPlot.price}. The full set comes with it: your sign, the dress up kit,
                     six links with one as a shop sign, a song or video card, a QR code on your deed, three
@@ -984,7 +1046,7 @@ export default function BuildApp() {
                   onMake={() => sendToWorkshop(null)}
                   onRefresh={fetchGuardRender}
                 />
-                {giveawayOpen || !payStep ? null : payPromoted ? (
+                {giveawayOpen || giveawayBlocked || !payStep ? null : payPromoted ? (
                   <>
                     {paidReturn ? (
                       <p className="paidLine">Your payment is in. One step left: claim this home.</p>
@@ -1020,7 +1082,13 @@ export default function BuildApp() {
                     </p>
                   </>
                 )}
-                {payStep && !giveawayOpen && !payPromoted ? (
+                {giveawayBlocked ? (
+                  <p>
+                    <button type="button" className="claimBtn" onClick={loadGiveaway}>
+                      {giveawayFailed ? "Try again" : "Check again"}
+                    </button>
+                  </p>
+                ) : payStep && !giveawayOpen && !payPromoted ? (
                   <button type="button" className="claimStepBtn" onClick={doClaim} disabled={claimBusy}>
                     {claimBusy ? "Saving your claim..." : "Step 2: claim this home"}
                   </button>
@@ -1029,11 +1097,13 @@ export default function BuildApp() {
                     {claimBusy ? "Saving your claim..." : giveawayOpen ? "Claim your free home" : "Claim this home"}
                   </button>
                 )}
-                {giveawayOpen ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
-                <p className="placeholderNote">
-                  By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
-                </p>
-                {giveawayOpen ? null : <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>}
+                {giveawayOpen || giveawayBlocked ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
+                {giveawayBlocked ? null : (
+                  <p className="placeholderNote">
+                    By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+                  </p>
+                )}
+                {giveawayOpen || giveawayBlocked ? null : <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>}
                 <button
                   type="button"
                   className="giftToggle"

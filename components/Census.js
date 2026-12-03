@@ -10,7 +10,7 @@ import { ZONES, normalizeHometownKey, blockCounts } from "../lib/village";
 // joined (real people who claimed a plot) and the founding cast
 // (invented neighbors who live on the map while the village fills,
 // never counted as buyers).
-export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [], onOpenResident, onVisitAddress, parties = [] }) {
+export default function Census({ plots, residents, residentByPlot, giftedPlotIds = [], onOpenResident, onVisitAddress, parties = [], claimsLoaded = true, claimsFailed = false, onRetryClaims = null }) {
   // Gifted plots that still wait for their person are spoken for:
   // not open, and not residents either, until the recipient claims
   // and becomes a resident like anyone else.
@@ -49,6 +49,35 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
   const streets = blockCounts(residentByPlot);
   const fullStreet = streets.find((s) => s.fullyClaimed) || null;
   const cloverCourt = streets.find((s) => s.block.name === "Clover Court") || null;
+
+  // Until the register read lands, the residents here are
+  // the founding cast alone, and every count below would
+  // read as a false, emptier village (zero joined, every
+  // home open). Hold the whole count in a quiet loading
+  // state rather than paint numbers that are not true yet.
+  // A failed read says so, with a way to try again: a count
+  // that never comes is not a loading state, it is a fact.
+  if (claimsFailed) {
+    return (
+      <div className="census">
+        <p className="censusScarcity">
+          We could not count the village just now. The register is not answering.{" "}
+          {onRetryClaims ? (
+            <button type="button" className="textBtn" onClick={onRetryClaims}>
+              Try again
+            </button>
+          ) : null}
+        </p>
+      </div>
+    );
+  }
+  if (!claimsLoaded) {
+    return (
+      <div className="census">
+        <p className="censusScarcity">One moment. We are counting the village.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="census">

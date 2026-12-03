@@ -99,12 +99,17 @@ export function capturePhotoData(file, done) {
   }
 }
 
-// The doorbell list, offered once, right at the proof: while
-// the founding giveaway is still in its before days, the
-// puppet's maker can ask for the one email the list exists
-// for, the morning doors open on December 7. The tap posts
-// the render id and the proof's email to /api/giveaway/alert,
-// which checks the two against the render's own row and
+// The doorbell list, offered in two places while the
+// founding giveaway is still in its before days: right at
+// the builder proof, and in the homepage giveaway section,
+// where a reader who has not made a puppet yet can still
+// join the list. The ask is for the one email the list
+// exists for, the morning doors open on December 7. The tap
+// posts to /api/giveaway/alert: at the proof it carries the
+// render id, and the route checks the email against the
+// render's own row; from the homepage it is a plain email
+// yes, the way the Society list tap is, because a yes here
+// is only the one morning email. Either way the route
 // checks the phase again server side; this block only shows
 // while the app's giveaway state says "before", and a no is
 // just never tapping. After a yes, the block is replaced by
@@ -116,9 +121,10 @@ export function capturePhotoData(file, done) {
 // known, the ask is the one tap it really is, with the email
 // in small text beside the button and a quiet way to use a
 // different one, which opens a field. When none is known,
-// the block is what it always was: the button waits, dark,
-// until an email exists somewhere it can read.
-export function GiveawayDoorbell({ renderId, email }) {
+// the block is the field and the button: the homepage
+// reader this block also serves has no email anywhere yet,
+// and a dark button with no field would be a dead end.
+export function GiveawayDoorbell({ renderId = null, email }) {
   const [state, setState] = useState("ask");
   const [mail, setMail] = useState(email || "");
   const [editing, setEditing] = useState(false);
@@ -136,13 +142,13 @@ export function GiveawayDoorbell({ renderId, email }) {
   const em = cleanSessionEmail(mail);
 
   const sayYes = async () => {
-    if (!renderId || !em || state === "busy" || state === "done") return;
+    if (!em || state === "busy" || state === "done") return;
     setState("busy");
     try {
       const res = await fetch("/api/giveaway/alert", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ renderId, email: em }),
+        body: JSON.stringify(renderId ? { renderId, email: em } : { email: em }),
       });
       if (!res.ok) throw new Error("doorbell refused");
       saveSessionEmail(em);
@@ -173,7 +179,15 @@ export function GiveawayDoorbell({ renderId, email }) {
       </div>
     );
   }
-  if (editing) {
+  // The form: shown when the visitor asked to use a
+  // different email, and when no email is known anywhere
+  // yet (a homepage reader who has never given one). Typing
+  // marks the form as being edited, so it stays the form
+  // while the address is typed, even once it reads as a
+  // whole email. Before this branch carried the field, the
+  // no email case showed the button dark with no way to
+  // type, which was a dead end on the homepage.
+  if (editing || !em) {
     return (
       <div>
         <p className="workshopTitle">Doors open December 7.</p>
@@ -183,7 +197,10 @@ export function GiveawayDoorbell({ renderId, email }) {
           <input
             type="email"
             value={mail}
-            onChange={(e) => setMail(e.target.value)}
+            onChange={(e) => {
+              setMail(e.target.value);
+              setEditing(true);
+            }}
             placeholder="you@example.com"
             maxLength={80}
           />
@@ -195,16 +212,7 @@ export function GiveawayDoorbell({ renderId, email }) {
       </div>
     );
   }
-  return (
-    <div>
-      <p className="workshopTitle">Doors open December 7.</p>
-      <p className="gateNote">The first 100 homes are free. Tap yes and we email you the morning doors open.</p>
-      <button type="button" className="rerollBtn" onClick={sayYes} disabled={state === "busy" || !em}>
-        {state === "busy" ? "Adding you..." : "Email me on December 7"}
-      </button>
-      {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
-    </div>
-  );
+  return null;
 }
 
 // A preview render's proof, shown right in the workshop box

@@ -27,6 +27,13 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: "DM Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  /* Body copy reads at 18px (polish pass, 2026-12-03, from the
+     kopp unslop checklist Myles approved). Everything that
+     inherits the base size is running text: section ledes, panel
+     paragraphs, the deed, the price rows. Labels, captions,
+     counters, badges, and small print all carry their own
+     deliberate sizes further down and do not move. */
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -56,11 +63,13 @@ body {
 .siteHeader nav a:hover { color: var(--accent); }
 
 .hero { padding: 30px 28px 8px; max-width: 880px; margin: 0 auto; text-align: left; }
-.eyebrow { color: var(--accent); font-weight: 600; margin: 0 0 10px; }
+/* The eyebrow is a label, not body copy: it stays at the old
+   base size while the running text around it grows to 18. */
+.eyebrow { color: var(--accent); font-weight: 600; margin: 0 0 10px; font-size: 16px; }
 .hero h1 { font-size: 40px; line-height: 1.12; margin: 0 0 12px; font-weight: 700; }
 .heroSub { font-size: 19px; color: var(--ink); margin: 0 0 10px; }
 .heroSteps { font-weight: 600; margin: 0 0 6px; }
-.heroPrice { color: var(--muted); margin: 10px 0 0; font-size: 16.5px; }
+.heroPrice { color: var(--muted); margin: 10px 0 0; font-size: 18px; }
 
 /* The hero pair: your puppet, your home. Two cards side by side
    at every width, so the pair lands inside the first screen on
@@ -100,7 +109,7 @@ body {
 @media (max-width: 640px) {
   .hero { padding: 18px 18px 8px; }
   .hero h1 { font-size: 32px; }
-  .heroSub { font-size: 17px; }
+  .heroSub { font-size: 18px; }
   .heroPair { gap: 10px; margin-top: 14px; }
   .heroPairImg { aspect-ratio: auto; }
   .heroPairCard figcaption { font-size: 13.5px; margin-top: 6px; }
@@ -315,8 +324,17 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   flex: 1; min-width: 240px; padding: 10px 14px; border: 1px solid var(--line);
   border-radius: 8px; font-size: 15.5px; background: #fff;
 }
-.directoryCount { color: var(--muted); }
+/* A counter line: pinned at its old size on purpose, so the
+   count stays a quiet label while body copy grows around it. */
+.directoryCount { color: var(--muted); font-size: 16px; }
 .directoryList { list-style: none; padding: 0; margin: 0; }
+/* The Directory's one quiet line: the loading hold before the
+   register answers, and the empty state under a search that
+   matched nobody. */
+.directoryEmpty { color: var(--muted); margin: 6px 0 0; }
+/* The doorbell block inside the homepage giveaway section:
+   a little air between it and the map button above it. */
+.doorbellHome { margin-top: 20px; }
 .directoryItem {
   display: flex; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); align-items: flex-start;
 }
@@ -510,18 +528,16 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   border-radius: 12px;
   padding: 18px 20px;
 }
-/* The identity block: the top of a person's home page. An
-   eyebrow that names what this is, the name set large, the web
-   address as an address line, the dual address, and a strip of
-   felt chips carrying the personality that used to whisper in
-   one gray metadata line. */
+/* The identity block: the top of a person's home page. The
+   name set large, the web address as an address line, the
+   dual address, and a strip of felt chips carrying the
+   personality that used to whisper in one gray metadata
+   line. (The "A home on the web" eyebrow that once sat over
+   the name is gone, polish pass 2026-12-03: it named what
+   the page already shows and carried no fact.) */
 .cardIdentity { margin-bottom: 4px; }
-.cardEyebrow {
-  margin: 0 0 5px; color: var(--accent); font-weight: 700;
-  font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase;
-}
 .cardName { margin: 0 0 4px; font-size: 27px; line-height: 1.15; }
-.cardBio { margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; font-style: italic; }
+.cardBio { margin: 8px 0 0; font-size: 18px; line-height: 1.45; font-style: italic; }
 .cardIdentity .cardMood { margin-top: 7px; }
 .cardIdentity .prestigeNote { margin: 7px 0 0; }
 .traitChips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
@@ -856,7 +872,7 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   font-weight: 700; font-size: 14px;
 }
 .streetRules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.streetRules li { font-size: 15.5px; }
+.streetRules li { font-size: 18px; }
 .streetClose {
   text-align: center; font-weight: 800; line-height: 1.2;
   font-size: clamp(24px, 4.5vw, 36px); max-width: 760px; margin: 22px auto 6px;
@@ -982,6 +998,45 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .visitedLine {
   margin: 14px 0 0; font-size: 14.5px; color: var(--muted);
 }
+
+/* The village today: the owner's slice of the living village
+   on their home page, part of the return landing. A quiet
+   card under their own home: their street's state, a party
+   line when their street is celebrating, and the newest asks
+   and gives, each row a door to that neighbor's home. */
+.villageToday {
+  margin-top: 16px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; padding: 14px 16px;
+}
+.villageTodayTitle { font-size: 19px; margin: 0 0 6px; }
+.villageTodayLine { margin: 0 0 6px; }
+.villageTodaySub {
+  margin: 12px 0 6px; font-size: 14px; font-weight: 700; color: var(--muted);
+}
+.villageTodayRows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.villageTodayRow {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px;
+  color: var(--ink); text-decoration: none; background: #fff;
+}
+.villageTodayRow:hover { border-color: var(--accent); }
+.villageTodayKind { font-weight: 600; }
+.villageTodayName { color: var(--muted); font-size: 14.5px; white-space: nowrap; }
+
+/* Tend your home: the one door the owner's tools live
+   behind on the return landing. Closed on arrival; the
+   toggle is the whole greeting the infrastructure gets. */
+.tendDoor { margin-top: 16px; }
+.tendToggle {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface); border: 1.5px dashed var(--accent); color: var(--ink);
+  border-radius: 12px; padding: 13px 16px; font: inherit; font-size: 17px; font-weight: 700;
+  cursor: pointer; transition: background-color 150ms ease, transform 150ms ease;
+}
+.tendToggle:hover { background: #fdf3e3; }
+.tendCaret { font-weight: 700; color: var(--accent); font-size: 20px; line-height: 1; }
+.tendHint { margin: 8px 2px 0; font-size: 14.5px; color: var(--muted); }
+.tendBody { margin-top: 14px; }
 
 /* The stitch strip on the /p/<plotId> share landing: read only,
    the count and the first few patches on the fence. */
@@ -1165,9 +1220,58 @@ input.fieldWarn {
 .shareCard h3,
 .workshopTitle,
 .streetReportHead,
+.villageTodayTitle,
 .legalPage h1,
 .legalPage h2 {
   font-family: var(--display);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
+}
+
+/* ------------------------------------------------------------
+   Polish pass (2026-12-03, from the kopp unslop checklist
+   Myles approved): headline letters tighten as the type
+   grows, and buttons answer the finger.
+
+   Letter spacing tiers, largest first. The display block
+   above settles the shared letter-spacing at 0; these rules
+   sit after it at the same specificity, so the later rule
+   wins for the classes they name. Panel titles (builder
+   steps, claim panel, deed, workshop) keep the shared 0:
+   at their size, natural spacing is already right. */
+.hero h1 { letter-spacing: -0.02em; }
+.legalPage h1 { letter-spacing: -0.015em; }
+.section h2, .cardName { letter-spacing: -0.012em; }
+.sectionSubhead, .legalPage h2 { letter-spacing: -0.006em; }
+
+/* Buttons: a deeper rust on hover in place of the old
+   fade, and a small press on active. Touch first: the press
+   is the state a phone actually shows. 150ms ease, inside
+   the checklist's 120 to 180 band. The global reduced
+   motion rule above already stills the transitions; the
+   press itself is stilled below. */
+.claimBtn, .shareBtn, .plotVisitBtn, .featuredLink {
+  transition: background-color 150ms ease, opacity 150ms ease, transform 150ms ease;
+}
+.claimBtn:hover, .shareBtn:hover, .plotVisitBtn:hover, .featuredLink:hover {
+  background: #a04a26;
+  opacity: 1;
+}
+.claimStepBtn, .rerollBtn, .showMore, .waveBtn, .bioLinks a, .chip {
+  transition: border-color 150ms ease, background-color 150ms ease,
+    color 150ms ease, opacity 150ms ease, transform 150ms ease;
+}
+.rerollBtn:hover, .showMore:hover { border-color: var(--accent); }
+.claimBtn:active, .shareBtn:active, .plotVisitBtn:active, .featuredLink:active,
+.claimStepBtn:active, .rerollBtn:active, .showMore:active, .waveBtn:active,
+.bioLinks a:active, .chip:active {
+  transform: scale(0.97);
+}
+.tendToggle:active { transform: scale(0.99); }
+@media (prefers-reduced-motion: reduce) {
+  .claimBtn:active, .shareBtn:active, .plotVisitBtn:active, .featuredLink:active,
+  .claimStepBtn:active, .rerollBtn:active, .showMore:active, .waveBtn:active,
+  .bioLinks a:active, .chip:active, .tendToggle:active {
+    transform: none;
+  }
 }
