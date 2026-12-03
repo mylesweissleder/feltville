@@ -77,18 +77,24 @@ export default async function PlotOgImage({ params }) {
   // house is built here, per plot, from the same markup source
   // the scene renders (lib/houseMarkup.js), wearing this plot's
   // own variant, dealt plus the resident's picks, so the card
-  // and the scene never show two different houses. Both boxes
-  // rest their ground 18px above the box's bottom edge, so one
-  // bottom offset puts either dwelling on the yard at the fence
-  // line of the backdrop band.
+  // and the scene never show two different houses. The SVG
+  // boxes rest their ground 18px above the box's bottom edge,
+  // so one bottom offset puts either of them on the yard at
+  // the fence line of the backdrop band; the felted house's
+  // own box sits a touch lower, so its felted ground patch
+  // lands on the same yard line.
   const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
   // The resident's own felted house (lib/houseRender.js) stands
   // in the dwelling slot ahead of the dealt house and the tent,
   // the same precedence the home scene runs (displayHouse in
   // lib/houseRender.js). It is a raster picture, like the
   // puppet's own image on this card, so it composites straight
-  // into the house box, cropped to fill it. A Prestige home
-  // never takes one: its vignette rule stands.
+  // into the house box, cropped to fill it. On the card it
+  // stands bigger than the dealt house and unframed, its edges
+  // feathered with the same radial mask the home scene wears,
+  // so the felted house sits in the card's yard instead of
+  // inside a picture frame. A Prestige home never takes one:
+  // its vignette rule stands.
   const customHouse =
     !plot.prestige && resident && resident.houseImageUrl ? resident.houseImageUrl : null;
   const dwellingSvg =
@@ -102,10 +108,11 @@ export default async function PlotOgImage({ params }) {
     : dwellingSvg
       ? "data:image/svg+xml;base64," + Buffer.from(dwellingSvg).toString("base64")
       : null;
-  const dwellingBox =
-    customHouse || dwelling === "house"
-      ? { width: 440, height: 330, left: 672 }
-      : { width: 360, height: 252, left: 708 };
+  const dwellingBox = customHouse
+    ? { width: 500, height: 430, left: 640, bottom: 60 }
+    : dwelling === "house"
+      ? { width: 440, height: 330, left: 672, bottom: 72 }
+      : { width: 360, height: 252, left: 708, bottom: 72 };
   const chip = plot.prestige
     ? plot.prestige
     : resident
@@ -150,9 +157,15 @@ export default async function PlotOgImage({ params }) {
             style={{
               position: "absolute",
               left: dwellingBox.left,
-              bottom: 72,
+              bottom: dwellingBox.bottom,
               ...(customHouse
-                ? { objectFit: "cover", borderRadius: 18, border: "2px solid rgba(255,255,255,0.7)" }
+                ? {
+                    objectFit: "cover",
+                    maskImage:
+                      "radial-gradient(ellipse at center, black 52%, rgba(0,0,0,0.5) 76%, transparent 96%)",
+                    WebkitMaskImage:
+                      "radial-gradient(ellipse at center, black 52%, rgba(0,0,0,0.5) 76%, transparent 96%)",
+                  }
                 : null),
             }}
             alt=""

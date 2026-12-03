@@ -272,7 +272,11 @@ check("an empty image is no custom house", displayHouse({ resident: settled, hou
 const prompt = buildHouseRenderPrompt();
 check("the house prompt keeps the house recognizable", /recognizable/.test(prompt));
 check("the house prompt asks for felt", /felt/i.test(prompt));
-check("the house prompt centers it on Village Cream", prompt.includes("Village Cream"));
+check("the house prompt asks for a needle felted wool model", /needle-felted wool model/.test(prompt));
+check("the house prompt asks for stitched seams", prompt.includes("stitched seams"));
+check("the house prompt stands it on a felted ground patch", prompt.includes("patch of felted ground"));
+check("the house prompt felts the ground moss green", prompt.includes("moss green felt base"));
+check("the house prompt keeps a plain cream backdrop", prompt.includes("plain soft cream backdrop"));
 check("the house prompt drops people", prompt.includes("No people"));
 check("the house prompt drops readable text", /no readable text/i.test(prompt));
 check("the house prompt drops house numbers", prompt.includes("no house numbers"));

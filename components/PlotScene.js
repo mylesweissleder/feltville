@@ -85,12 +85,13 @@ export function HouseDressing({ zoneId, variant = null }) {
 
 // The resident's own house: a house they love, felted by the
 // workshop from their photo and approved by them
-// (lib/houseRender.js). It stands in the same slot the dealt
-// house stands in, at the same footprint, framed the way the
-// scene frames its other raster pictures: a thin border, a
-// soft shadow, the felted house filling the frame. When one
-// stands, it stands ahead of the dealt house and the tent:
-// the resident made this house, so this is the house.
+// (lib/houseRender.js). It stands in the slot the dealt house
+// stands in, only bigger, and unframed: no border, no cream
+// box, its edges feathered like applique so the felted house
+// sits in the scene, grounded on the same ground line the
+// dealt house and the tent rest on. When one stands, it
+// stands ahead of the dealt house and the tent: the resident
+// made this house, so this is the house.
 export function HouseRenderDressing({ imageUrl }) {
   if (!imageUrl) return null;
   return (

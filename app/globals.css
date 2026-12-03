@@ -74,9 +74,9 @@ body {
 /* The hero pair: your puppet, your home. Two cards side by side
    at every width, so the pair lands inside the first screen on
    desktop and phone alike: the hero is the picture, not a
-   headline over a fold. The home card is a small plot scene in
-   The Suburbs, the zone of the pictured resident's real plot
-   (3 Clover Court, suburbs-9), wearing that plot's own house. */
+   headline over a fold. Both cards are photographs of felt
+   work: the puppet portrait, and a needle-felted wool cottage
+   made to the house style bar, the wool standard in the hero. */
 .heroPair {
   display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
   max-width: 640px; margin: 16px 0 2px;
@@ -97,15 +97,11 @@ body {
   object-fit: cover; object-position: center 22%;
   border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
 }
-.heroHomeScene {
-  position: relative; flex: 1; min-height: 300px;
-  border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
-}
-.heroHomeHouse {
-  position: absolute; left: 50%; top: 50%;
-  transform: translate(-50%, -50%); width: 88%; pointer-events: none;
-}
-.heroHomeHouse svg { display: block; width: 100%; height: auto; }
+/* The hero home in wool (HERO_HOME_IMG): a photograph of a
+   needle-felted cottage, riding the same card as the puppet
+   portrait. The cottage stands low in its picture, on its
+   moss patch, so the crop favors the ground it stands on. */
+.heroHomeImg { object-position: center 62%; }
 @media (max-width: 640px) {
   .hero { padding: 18px 18px 8px; }
   .hero h1 { font-size: 32px; }
@@ -113,7 +109,6 @@ body {
   .heroPair { gap: 10px; margin-top: 14px; }
   .heroPairImg { aspect-ratio: auto; }
   .heroPairCard figcaption { font-size: 13.5px; margin-top: 6px; }
-  .heroHomeScene { min-height: 165px; }
 }
 
 .inviteBanner {
@@ -643,15 +638,18 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 }
 .sceneHouse svg { display: block; width: 100%; height: auto; }
 /* The resident's own felted house (lib/houseRender.js): a
-   raster picture in the dealt house's slot, at the slot's own
-   footprint (the house art's 160 by 120 stage), framed like
-   the scene's other pictures. */
-.sceneHouseRender { height: 100px; }
+   raster picture in the dealt house's slot, standing bigger
+   than the dealt house and unframed. No border, no shadow,
+   no cream box: the mask feathers the picture's edges out
+   like applique, so the house sits in the scene's own light,
+   its base on the slot's ground line (the .sceneHouse bottom
+   it inherits), the way the dealt house and the tent rest. */
+.sceneHouseRender { width: 198px; height: 150px; }
 .sceneHouseRender img {
   display: block; width: 100%; height: 100%;
-  object-fit: cover; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--surface);
-  box-shadow: 0 2px 8px rgba(38, 34, 28, 0.18);
+  object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, rgba(0, 0, 0, 0.5) 76%, transparent 96%);
+  mask-image: radial-gradient(ellipse at center, #000 52%, rgba(0, 0, 0, 0.5) 76%, transparent 96%);
 }
 @media (max-width: 560px) {
   .sceneSign { max-width: 52%; font-size: 15px; }
@@ -659,7 +657,7 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   .sceneRender { height: 158px; }
   .sceneTent { width: 76px; left: 49%; transform: translateX(-50%); }
   .sceneHouse { width: 108px; left: 49%; transform: translateX(-50%); }
-  .sceneHouseRender { height: 81px; }
+  .sceneHouseRender { width: 150px; height: 114px; }
 }
 .cardAddress { margin: 0 0 4px; font-weight: 600; }
 .cardMood { color: var(--muted); margin: 0; font-size: 14.5px; }

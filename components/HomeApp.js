@@ -1,10 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { BLOCKS, PLOT_BY_ID, zoneById, zoneTheme, prestigeStatus } from "../lib/village";
-import { HouseArt } from "./ZoneBackdrop";
-import { resolveHouseVariant } from "../lib/houseVariant";
-import { HERO_PUPPET_IMG } from "../lib/heroImages";
+import { BLOCKS, PLOT_BY_ID, zoneById, prestigeStatus } from "../lib/village";
+import { HERO_PUPPET_IMG, HERO_HOME_IMG } from "../lib/heroImages";
 import SiteHeader from "./SiteHeader";
 import LegacyRedirect from "./LegacyRedirect";
 import { GiveawayDoorbell } from "./Builder";
@@ -82,12 +80,12 @@ export default function HomeApp() {
           next to your people.
         </p>
         {/* The pair: a real style-bar portrait (Maggie, the
-            lawnchair portrait) and the home her address wears.
-            Her Feltville address is 3 Clover Court, plot
-            suburbs-9 in The Suburbs, so the home shown is that
-            plot's own house: the cottage with a porch, wearing
-            suburbs-9's dealt variant (lib/houseVariant.js),
-            drawn by the same art the plot's scene uses. */}
+            lawnchair portrait) and a home made of wool. The
+            home is a needle-felted cottage made to the house
+            style bar (HERO_HOME_IMG in lib/heroImages.js):
+            the wool standard says anything presented as the
+            product is made of wool, so the hero home is wool,
+            not the flat dealt cottage it replaced. */}
         <div className="heroPair">
           <figure className="heroPairCard">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -99,14 +97,12 @@ export default function HomeApp() {
             <figcaption>Your puppet</figcaption>
           </figure>
           <figure className="heroPairCard">
-            <div
-              className="heroHomeScene"
-              style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${zoneTheme("suburbs").ground} 78%)` }}
-            >
-              <div className="heroHomeHouse">
-                <HouseArt zoneId="suburbs" variant={resolveHouseVariant("suburbs-9")} />
-              </div>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={HERO_HOME_IMG}
+              alt="A small cottage made of needle felted wool, standing on a patch of moss with tiny felt flowers"
+              className="heroPairImg heroHomeImg"
+            />
             <figcaption>Your home</figcaption>
           </figure>
         </div>
