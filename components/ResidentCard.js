@@ -143,10 +143,6 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
           <span className="traitChip">{theme.mood}</span>
           {resident.prop ? <span className="traitChip">Prop: {resident.prop}</span> : null}
           {resident.outfit ? <span className="traitChip">Wearing a {resident.outfit}</span> : null}
-          <span className="traitChip">
-            From {resident.hometown}
-            {resident.country ? `, ${resident.country}` : ""}
-          </span>
         </div>
         {resident.seed ? (
           <p className="cardMood">Founding cast. An invented neighbor, here while the village fills.</p>

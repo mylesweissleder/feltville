@@ -141,17 +141,14 @@ export function WavesBar({ plot, waves, email = "" }) {
         {waved ? "Waved" : busy ? "Waving..." : "Wave hello"}
       </button>
       <div className="wavesMeta">
-        {counts.week ? (
+        {/* The public counter: every wave this home has ever
+            had, in plain words, once there is at least one.
+            Below one, nothing shows, so no home wears a zero. */}
+        {counts.total ? (
           <span>
-            {counts.week} {counts.week === 1 ? "wave" : "waves"} this week
+            {counts.total} {counts.total === 1 ? "wave" : "waves"}
           </span>
-        ) : counts.total ? (
-          <span>
-            {counts.total} {counts.total === 1 ? "wave" : "waves"} so far
-          </span>
-        ) : (
-          <span>No waves yet. Be the first to wave.</span>
-        )}
+        ) : null}
         {line ? <span className="wavesWho">{line}</span> : null}
         {error ? <span className="wavesError">{error}</span> : null}
       </div>

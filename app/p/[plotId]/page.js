@@ -9,10 +9,12 @@
 // the home; it no longer hands anyone on to the map.
 
 import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { PLOT_BY_ID } from "../../../lib/village";
 import { getPlotShare, plotShareMetadata } from "../../../lib/plotResident";
 import { dbConfigured, getSql, ensureSchema } from "../../../lib/db";
 import { normalizeHandleInput, handleFormatIssue, resolveHandle } from "../../../lib/handles";
+import { recordPageView, visitedLine } from "../../../lib/pageViews";
 import HomePageApp from "../../../components/HomePageApp";
 
 // /p/<handle> works too: the name on the door resolves at this
@@ -44,6 +46,21 @@ export async function generateMetadata({ params }) {
   return plotShareMetadata(plotId, share);
 }
 
+// The visitor's connection, for the hit counter's window.
+// Vercel passes the client address in x-forwarded-for, first
+// entry first; x-real-ip is the fallback. The address itself
+// is only ever hashed (lib/pageViews.js); it is never stored.
+function sourceIpOf(headerList) {
+  const forwarded = headerList.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0].trim();
+    if (first) return first.slice(0, 64);
+  }
+  const real = headerList.get("x-real-ip");
+  if (real && real.trim()) return real.trim().slice(0, 64);
+  return null;
+}
+
 export default async function PlotPage({ params }) {
   const { plotId } = await params;
   if (!PLOT_BY_ID[plotId]) {
@@ -51,5 +68,24 @@ export default async function PlotPage({ params }) {
     if (target) redirect(target);
     notFound();
   }
-  return <HomePageApp plotId={plotId} />;
+  // The hit counter: this load is a visit, counted here on
+  // the server before the page goes out, and the home wears
+  // its new total. A handle lands on this page too, so both
+  // addresses count the same load once. A counter that fails
+  // never costs anyone their visit: the page still opens.
+  let visitedText = "";
+  if (dbConfigured) {
+    try {
+      await ensureSchema();
+      const headerList = await headers();
+      const total = await recordPageView(getSql(), {
+        plotId,
+        sourceIp: sourceIpOf(headerList),
+      });
+      visitedText = visitedLine(total);
+    } catch {
+      visitedText = "";
+    }
+  }
+  return <HomePageApp plotId={plotId} visitedText={visitedText} />;
 }

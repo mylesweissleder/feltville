@@ -851,9 +851,11 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .stitchFormFoot .charCount { color: var(--muted); }
 
 /* Waves: the wordless hello above the stitches. A felt pill
-   button with a stitched edge, the week's count beside it,
-   and the latest wavers by their @names. The owner's news
-   line sits quiet above the settling in room. */
+   button with a stitched edge, the wave count beside it once
+   the home has one, and the latest wavers by their @names.
+   The owner's news line sits quiet above the settling in
+   room. The hit counter line sits under the resident card,
+   just as quiet. */
 .wavesBar {
   margin-top: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
 }
@@ -875,6 +877,9 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   margin: 12px 0 0; font-size: 15px; font-weight: 600; color: var(--ink);
   background: var(--surface); border: 1px dashed var(--accent); border-radius: 10px;
   padding: 9px 12px;
+}
+.visitedLine {
+  margin: 14px 0 0; font-size: 14.5px; color: var(--muted);
 }
 
 /* The stitch strip on the /p/<plotId> share landing: read only,

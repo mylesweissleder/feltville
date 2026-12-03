@@ -22,7 +22,7 @@ import { useVillageData, tokenForBlockFrom, PlotQr, SocietyDeedBlock } from "./v
 // Shot studio, the same rooms the deed carried when it lived
 // under the map. An open home shows its bare land and the
 // way to claim it, which lives on the Build page.
-export default function HomePageApp({ plotId }) {
+export default function HomePageApp({ plotId, visitedText = "" }) {
   const plot = PLOT_BY_ID[plotId];
   const {
     residents,
@@ -249,6 +249,12 @@ export default function HomePageApp({ plotId }) {
                 loadHolds();
               }}
             />
+
+            {/* The hit counter, counted on the server as this
+                page loaded (lib/pageViews.js). The line arrives
+                ready made and is empty until the first counted
+                visit, so no home wears a zero. */}
+            {visitedText ? <p className="visitedLine">{visitedText}</p> : null}
 
             {isOwner ? (
               <>
