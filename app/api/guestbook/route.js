@@ -104,7 +104,7 @@ export async function POST(request) {
   const email = String(body?.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 120) {
     return NextResponse.json(
-      { error: "A valid email is needed to leave a stitch. It is never shown. It is how we count one stitch a day." },
+      { error: "A valid email is needed to leave a stitch. It is never shown." },
       { status: 400 }
     );
   }

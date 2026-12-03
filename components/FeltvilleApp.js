@@ -15,6 +15,7 @@ import { assignFaces } from "../lib/faces";
 import { FACES } from "../lib/facesData";
 import { BarePlotScene } from "./PlotScene";
 import { HouseArt } from "./ZoneBackdrop";
+import { resolveHouseVariant } from "../lib/houseVariant";
 import { HERO_PUPPET_IMG } from "../lib/heroImages";
 import CrewShotPanel from "./CrewShot";
 import ResidentCard from "./ResidentCard";
@@ -86,6 +87,10 @@ function claimToResident(c) {
     bio: c.bio || null,
     links: Array.isArray(c.links) ? c.links : [],
     embedUrl: c.embed_url || "",
+    // The resident's house picks (lib/houseVariant.js), joined
+    // onto the claim by the register read: the scene draws this
+    // home's house from them over its dealt variant.
+    housePicks: c.house_picks || null,
     giftGiverName: c.gift_giver_name || "",
     giveaway: Boolean(c.giveaway),
     createdAt: c.created_at || null,
@@ -1053,7 +1058,6 @@ export default function FeltvilleApp() {
       </header>
 
       <section className="hero">
-        <p className="eyebrow">Feltville</p>
         <h1>The internet lost its neighborhoods. Here&apos;s yours.</h1>
         <p className="heroSub">
           Feltville is a global village of puppets. Upload your photo, become a puppet, claim your home, and live
@@ -1063,8 +1067,9 @@ export default function FeltvilleApp() {
             lawnchair portrait) and the home her address wears.
             Her Feltville address is 3 Clover Court, plot
             suburbs-9 in The Suburbs, so the home shown is that
-            zone's own house, the cottage with a porch, drawn by
-            the same art the plot's scene uses. */}
+            plot's own house: the cottage with a porch, wearing
+            suburbs-9's dealt variant (lib/houseVariant.js),
+            drawn by the same art the plot's scene uses. */}
         <div className="heroPair">
           <figure className="heroPairCard">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1081,7 +1086,7 @@ export default function FeltvilleApp() {
               style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${zoneTheme("suburbs").ground} 78%)` }}
             >
               <div className="heroHomeHouse">
-                <HouseArt zoneId="suburbs" />
+                <HouseArt zoneId="suburbs" variant={resolveHouseVariant("suburbs-9")} />
               </div>
             </div>
             <figcaption>Your home</figcaption>
@@ -1137,7 +1142,7 @@ export default function FeltvilleApp() {
               <a href="#map" className="claimBtn">See the map</a>
             </>
           )}
-          <p className="sectionLede">
+          <p className="sectionLede founderLine">
             <strong>Every hometown needs a Founder. Be the first from yours.</strong>
           </p>
         </section>

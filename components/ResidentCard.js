@@ -7,6 +7,7 @@ import SettleIn from "./SettleIn";
 import HoldPanel from "./HoldPanel";
 import { SceneDressing, StitchLine, TentDressing, HouseDressing } from "./PlotScene";
 import { dwellingKind } from "../lib/dwelling";
+import { resolveHouseVariant } from "../lib/houseVariant";
 import StitchesPanel, { useStitches } from "./Stitches";
 import { useWaves, WavesBar, OwnerNewsLine } from "./Waves";
 import CrewWall from "./CrewWall";
@@ -88,6 +89,12 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
   // wears its own vignette, a settled in resident's home is a
   // house in the zone's style, and everyone else starts as a tent.
   const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
+  // This home's own house (lib/houseVariant.js): the dealt
+  // variant for the plot, with the resident's picks over it.
+  // The same resolution the OG share image runs, so the scene
+  // and the card a neighbor shares always show one house.
+  const houseVariant =
+    dwelling === "house" ? resolveHouseVariant(plot.id, resident.housePicks) : null;
   // A second home (lib/mainHome.js): this person lives at
   // their main home, and this is their other place. The main
   // home's plot is what the line below links to.
@@ -240,7 +247,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
       <div className="plotScene" style={{ background: `linear-gradient(180deg, #fdf8ec 0%, ${theme.ground} 78%)` }}>
         <SceneDressing zoneId={plot.zoneId} />
         {dwelling === "house" ? (
-          <HouseDressing zoneId={plot.zoneId} />
+          <HouseDressing zoneId={plot.zoneId} variant={houseVariant} />
         ) : dwelling === "tent" ? (
           <TentDressing />
         ) : null}

@@ -6,6 +6,10 @@
   --line: #ddd2bd;
   --accent: #b4552d;
   --accent-ink: #ffffff;
+  /* The headline face: Fredoka (loaded in app/layout.js), with
+     rounded system faces behind it. Headlines only: the display
+     block at the end of this file names who wears it. */
+  --display: "Fredoka", "Avenir Next Rounded", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -51,20 +55,22 @@ body {
 .siteHeader nav a { color: var(--ink); text-decoration: none; font-size: 15px; }
 .siteHeader nav a:hover { color: var(--accent); }
 
-.hero { padding: 56px 28px 8px; max-width: 880px; margin: 0 auto; text-align: left; }
+.hero { padding: 30px 28px 8px; max-width: 880px; margin: 0 auto; text-align: left; }
 .eyebrow { color: var(--accent); font-weight: 600; margin: 0 0 10px; }
-.hero h1 { font-size: 44px; line-height: 1.12; margin: 0 0 16px; font-weight: 700; }
-.heroSub { font-size: 19px; color: var(--ink); margin: 0 0 12px; }
+.hero h1 { font-size: 40px; line-height: 1.12; margin: 0 0 12px; font-weight: 700; }
+.heroSub { font-size: 19px; color: var(--ink); margin: 0 0 10px; }
 .heroSteps { font-weight: 600; margin: 0 0 6px; }
 .heroPrice { color: var(--muted); margin: 10px 0 0; font-size: 16.5px; }
 
-/* The hero pair: your puppet, your home. Two cards side by side,
-   stacking on phones. The home card is a small plot scene in The
-   Suburbs, the zone of the pictured resident's real plot
-   (3 Clover Court, suburbs-9), wearing that zone's house. */
+/* The hero pair: your puppet, your home. Two cards side by side
+   at every width, so the pair lands inside the first screen on
+   desktop and phone alike: the hero is the picture, not a
+   headline over a fold. The home card is a small plot scene in
+   The Suburbs, the zone of the pictured resident's real plot
+   (3 Clover Court, suburbs-9), wearing that plot's own house. */
 .heroPair {
   display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-  max-width: 640px; margin: 22px 0 2px;
+  max-width: 640px; margin: 16px 0 2px;
 }
 .heroPairCard { margin: 0; display: flex; flex-direction: column; }
 .heroPairCard figcaption {
@@ -73,11 +79,17 @@ body {
 }
 .heroPairImg {
   display: block; width: 100%; flex: 1; min-height: 0;
+  /* The portrait is a tall full body shot; left to its own
+     aspect it makes the pair row too tall for the first screen.
+     A shallower box crops it (the face rides high, per the
+     object position) so the pair, the button, and the price
+     line all land in the first screen together. */
+  aspect-ratio: 13 / 14;
   object-fit: cover; object-position: center 22%;
   border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
 }
 .heroHomeScene {
-  position: relative; flex: 1; min-height: 340px;
+  position: relative; flex: 1; min-height: 300px;
   border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
 }
 .heroHomeHouse {
@@ -86,9 +98,13 @@ body {
 }
 .heroHomeHouse svg { display: block; width: 100%; height: auto; }
 @media (max-width: 640px) {
-  .heroPair { grid-template-columns: 1fr; }
-  .heroPairImg { aspect-ratio: 4 / 5; flex: none; }
-  .heroHomeScene { min-height: 300px; flex: none; }
+  .hero { padding: 18px 18px 8px; }
+  .hero h1 { font-size: 32px; }
+  .heroSub { font-size: 17px; }
+  .heroPair { gap: 10px; margin-top: 14px; }
+  .heroPairImg { aspect-ratio: auto; }
+  .heroPairCard figcaption { font-size: 13.5px; margin-top: 6px; }
+  .heroHomeScene { min-height: 165px; }
 }
 
 .inviteBanner {
@@ -103,6 +119,10 @@ body {
 .section { max-width: 1080px; margin: 0 auto; padding: 40px 28px 8px; }
 .section h2 { font-size: 28px; margin: 0 0 8px; }
 .sectionLede { color: var(--muted); max-width: 720px; margin: 0 0 18px; }
+/* The Founder line closes the giveaway section, under the
+   section's button: honest air above it, so the button never
+   sits on the words. */
+.founderLine { margin-top: 20px; }
 
 .mapWrap { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .mapToolbar {
@@ -165,6 +185,7 @@ body {
 }
 .claimPanel h3 { margin: 0 0 6px; }
 .claimBtn {
+  display: inline-block;
   background: var(--accent); color: var(--accent-ink); border: none; border-radius: 8px;
   padding: 10px 18px; font-size: 15.5px; font-weight: 600; cursor: pointer;
 }
@@ -217,6 +238,18 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   padding: 14px 16px; cursor: pointer; display: grid; gap: 4px; font-size: 15px;
 }
 .tierCard span { color: var(--muted); font-size: 14px; }
+/* The level eyebrow on the Builder's tier cards, the Prices
+   cards' own treatment (Entry level, The $5 level). */
+.tierCard .tierEyebrow {
+  color: var(--accent); font-weight: 700; font-size: 12.5px;
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
+/* The felt dot a house color wears in the Settling in panel. */
+.houseSwatch {
+  display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+  margin-right: 6px; vertical-align: -1px;
+  border: 1px solid rgba(38, 34, 28, 0.25);
+}
 .tierActive { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 .censusStats { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -958,4 +991,31 @@ input.fieldWarn {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   .ambientLayer { display: none; }
+}
+
+/* ------------------------------------------------------------
+   Headlines wear the rounded face (Myles, 2026-12-02: "Rounded
+   and playful for the headlines."). Fredoka, loaded in
+   app/layout.js, on the hero, the section headings, and the
+   card and panel titles that carry the headline style. Body
+   text, buttons, and labels keep the body sans. This block sits
+   at the end of the file on purpose: at equal specificity the
+   later rule wins, and the headline weight settles at 600, the
+   heaviest Fredoka loaded, wherever a rule above asked for 700.
+   ------------------------------------------------------------ */
+.hero h1,
+.section h2,
+.sectionSubhead,
+.cardName,
+.builderStep h3,
+.claimPanel h3,
+.deed h3,
+.shareCard h3,
+.workshopTitle,
+.streetReportHead,
+.legalPage h1,
+.legalPage h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }

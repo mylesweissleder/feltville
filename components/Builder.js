@@ -545,26 +545,24 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
 
       <section className="builderStep">
         <h3>4. Pick your home</h3>
-        <p>
-          Last choice before the map. Your sign, your links, and your dress up are not part of signing up
-          any more: they wait inside your home, and you add them once you have moved in.
-        </p>
+        <p>Last choice before the map. You set everything up once you have moved in.</p>
         <div className="tierCards">
           <button type="button" className={draft.tier === "plot" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "plot" })}>
+            <span className="tierEyebrow">Entry level</span>
             <strong>Just the home</strong>
             <span>
-              On homes under $5, this is the plain level: your puppet on your home, your name in the Directory,
-              and {BASIC_LINK_LIMIT} links on your door, added once you move in. No sign. Homes at $5 and up carry
-              the full set in their price either way.
+              Your puppet on your home, your name in the Directory, and {BASIC_LINK_LIMIT} links on your door.
+              No sign at this level. Homes at $5 and up carry the full set in their price.
             </span>
           </button>
           <button type="button" className={draft.tier === "full" ? "tierCard tierActive" : "tierCard"} onClick={() => set({ tier: "full" })}>
+            <span className="tierEyebrow">The $5 level</span>
             <strong>Make yourself at home</strong>
             <span>
               Everything, plus your sign, the dress up kit, three remakes of your photo puppet if the proof is
-              not right, {MAX_LINKS} links on your door with one hung as a shop sign in your scene, a song or video
-              card, a QR code on your deed, and your name on the door. On a home under $5, add $4 and the level is
-              yours. On a $5 home and up, it is in the price. You set it all up once you move in.
+              not right, {MAX_LINKS} links with one hung as a shop sign in your scene, a song or video card, a QR
+              code on your deed, and your name on the door. On a home under $5, add $4 and the level is yours. On
+              a $5 home and up, it is in the price.
             </span>
           </button>
         </div>

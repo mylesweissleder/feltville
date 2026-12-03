@@ -26,6 +26,19 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <head>
+        {/* Fredoka, the rounded display face the headlines wear
+            (app/globals.css, the display block at the end). Loaded
+            from Google Fonts because binary font files cannot
+            ride the repo; the CSS stack falls back to rounded
+            system faces when the load is slow or blocked. */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

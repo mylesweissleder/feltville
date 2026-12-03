@@ -13,8 +13,10 @@
 import { ImageResponse } from "next/og";
 import { getPlotShare, firstName } from "../../../lib/plotResident";
 import { zoneTheme } from "../../../lib/village";
-import { BACKDROP_SVGS, TENT_SVG, HOUSE_SVGS } from "../../../lib/backdropData";
+import { BACKDROP_SVGS, TENT_SVG } from "../../../lib/backdropData";
 import { dwellingKind } from "../../../lib/dwelling";
+import { houseSvgString } from "../../../lib/houseMarkup";
+import { resolveHouseVariant } from "../../../lib/houseVariant";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
@@ -70,14 +72,22 @@ export default async function PlotOgImage({ params }) {
   // the resident card scene reads): a settled in resident's house
   // in the zone's style, the tent for a home not yet settled, and
   // nothing for an open home or a Prestige property, whose
-  // vignette travels inside its puppet's own picture. The SVGs
-  // are the scene art flattened (lib/backdropData.js); both boxes
+  // vignette travels inside its puppet's own picture. The tent
+  // SVG is the scene art flattened (lib/backdropData.js); the
+  // house is built here, per plot, from the same markup source
+  // the scene renders (lib/houseMarkup.js), wearing this plot's
+  // own variant, dealt plus the resident's picks, so the card
+  // and the scene never show two different houses. Both boxes
   // rest their ground 18px above the box's bottom edge, so one
   // bottom offset puts either dwelling on the yard at the fence
   // line of the backdrop band.
   const dwelling = dwellingKind({ prestige: Boolean(plot.prestige), resident });
   const dwellingSvg =
-    dwelling === "house" ? HOUSE_SVGS[plot.zoneId] : dwelling === "tent" ? TENT_SVG : null;
+    dwelling === "house"
+      ? houseSvgString(plot.zoneId, resolveHouseVariant(plot.id, resident?.housePicks))
+      : dwelling === "tent"
+        ? TENT_SVG
+        : null;
   const dwellingSrc = dwellingSvg
     ? "data:image/svg+xml;base64," + Buffer.from(dwellingSvg).toString("base64")
     : null;

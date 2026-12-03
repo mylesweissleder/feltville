@@ -3,7 +3,7 @@
 // up, the bio), moved out of the builder by the funnel flip.
 //
 // POST accepts { plotId, email, message?, links?, embedUrl?,
-// puppet?, bio? }. The gate is the claim on the plot: the email must
+// puppet?, bio?, house? }. The gate is the claim on the plot: the email must
 // own it, the same email match the Stitches door and the proof
 // gate run (ownerGateCheck in lib/guestbook.js). The level rules
 // are the claim's own, read off its stored tier_price and
@@ -20,6 +20,7 @@ import {
   settleUpdatesForRow,
   updateClaimSettled,
   getClaimRowForSettle,
+  setHousePicks,
 } from "../../../../lib/settle";
 import { getHandleForEmail } from "../../../../lib/handles";
 
@@ -34,10 +35,11 @@ function unavailable() {
   );
 }
 
-function publicClaim(r, handle) {
+function publicClaim(r, handle, housePicks = null) {
   return {
     id: r.id,
     plot_id: r.plot_id,
+    house_picks: housePicks,
     resident_name: r.resident_name,
     hometown: r.hometown,
     country: r.country,
@@ -94,7 +96,7 @@ export async function POST(request) {
     }
 
     const patch = {};
-    for (const key of ["message", "links", "embedUrl", "puppet", "bio"]) {
+    for (const key of ["message", "links", "embedUrl", "puppet", "bio", "house"]) {
       if (Object.prototype.hasOwnProperty.call(body, key)) patch[key] = body[key];
     }
     const verdict = validateSettlePatch({ claim, patch });
@@ -108,8 +110,18 @@ export async function POST(request) {
     const full = settleUpdatesForRow(claim, verdict.updates);
     const updated = await updateClaimSettled(sql, claim.id, full);
     if (!updated) return unavailable();
+    // The house picks ride beside the claim, in plot_settings:
+    // written only when the patch carried them, echoed back on
+    // the returned claim so the scene can redraw at once.
+    let housePicks = null;
+    if (verdict.updates.house !== undefined) {
+      const row = await setHousePicks(sql, plotId, verdict.updates.house);
+      housePicks = row?.house_picks || verdict.updates.house;
+    }
     const handleRow = await getHandleForEmail(sql, email);
-    return NextResponse.json({ claim: publicClaim(updated, handleRow?.handle || null) });
+    return NextResponse.json({
+      claim: publicClaim(updated, handleRow?.handle || null, housePicks),
+    });
   } catch {
     return unavailable();
   }

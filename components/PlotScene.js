@@ -72,10 +72,13 @@ export function TentDressing() {
 // a cottage with a porch in the Suburbs, a log cabin in Pinewood,
 // an adobe in Barstow Flats. It stands where the tent stood, a
 // little larger, and paints under the same things the tent did.
-export function HouseDressing({ zoneId }) {
+// The variant is the plot's own (lib/houseVariant.js): dealt by
+// plot, with the resident's picks laid over it, so the house in
+// this scene is the house on the share card and nobody else's.
+export function HouseDressing({ zoneId, variant = null }) {
   return (
     <div className="sceneHouse" aria-hidden="true">
-      <HouseArt zoneId={zoneId} />
+      <HouseArt zoneId={zoneId} variant={variant} />
     </div>
   );
 }

@@ -112,6 +112,19 @@ export async function GET() {
     // behind it never leaves this function.
     const handleRows = await listHandles(sql).catch(() => []);
     const handleByEmail = new Map(handleRows.map((h) => [h.email, h.handle]));
+    // House picks (lib/houseVariant.js) ride along by plot,
+    // joined from plot_settings: public by design, since the
+    // house wears them in the scene and on the share card.
+    // Decoration only: a register without the column yet still
+    // serves its claims, houses dealt plain.
+    const pickRows = await sql`
+      SELECT plot_id, house_picks FROM plot_settings WHERE house_picks IS NOT NULL
+    `.catch(() => []);
+    const picksByPlot = new Map(
+      pickRows
+        .filter((p) => p.house_picks && typeof p.house_picks === "object")
+        .map((p) => [p.plot_id, p.house_picks])
+    );
     // Second homes (lib/mainHome.js): each person's live claims
     // resolve to exactly one main home, the flagged claim or
     // their earliest live one. The answer rides each claim as
@@ -131,6 +144,7 @@ export async function GET() {
     const claims = liveRows.map((r) => ({
       id: r.id,
       plot_id: r.plot_id,
+      house_picks: picksByPlot.get(r.plot_id) || null,
       handle: handleByEmail.get(r.email) || null,
       is_main: mainByClaimId.get(r.id)?.isMain ?? true,
       main_plot_id: mainByClaimId.get(r.id)?.mainPlotId ?? r.plot_id,

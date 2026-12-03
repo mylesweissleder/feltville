@@ -16,9 +16,35 @@ import {
   BASIC_LINK_LIMIT,
 } from "../lib/village";
 import { claimLevel, BIO_MAX } from "../lib/settle";
+import { HOUSE_OPTIONS, dealtHouseVariant } from "../lib/houseVariant";
 import { ChipRow } from "./Builder";
 import HandlePicker from "./HandlePicker";
 import MainHomePanel from "./MainHomePanel";
+
+// One row of house colors: a felt dot in the color and its
+// plain name, the dress up chips' shape with names a person
+// would say out loud.
+function HouseSwatches({ label, options, value, onPick }) {
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <span className="chipLabel">{label}</span>
+      <div className="chipSet">
+        {options.map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            className={value === o.key ? "chip chipActive" : "chip"}
+            aria-pressed={value === o.key}
+            onClick={() => onPick(o.key)}
+          >
+            <span className="houseSwatch" style={{ background: o.color }} aria-hidden="true" />
+            {o.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // Settling in: the inside of the home, after the claim.
 //
@@ -45,6 +71,17 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
     }))
   );
   const [embedUrl, setEmbedUrl] = useState(resident.embedUrl || "");
+  // The house picks start from what the home wears now: the
+  // resident's saved picks where they made them, the dealt
+  // variant everywhere else (lib/houseVariant.js), so the panel
+  // opens on their own house, not a default.
+  const dealtHouse = dealtHouseVariant(plot.id);
+  const [house, setHouse] = useState(() => ({
+    roof: resident.housePicks?.roof || dealtHouse?.roof || "",
+    door: resident.housePicks?.door || dealtHouse?.door || "",
+    garden: resident.housePicks?.garden || dealtHouse?.gardenStyle || "little",
+  }));
+  const setH = (patch) => setHouse((h) => ({ ...h, ...patch }));
   const [puppet, setPuppet] = useState({
     felt: resident.felt,
     hair: resident.hair,
@@ -79,6 +116,7 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
           links,
           embedUrl,
           puppet,
+          house,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -180,6 +218,48 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
               : ""}
         </span>
       </label>
+
+      {/* YOUR HOUSE: the colors of the house itself. Every home
+          is dealt a house no other home in its zone wears
+          (lib/houseVariant.js); these picks lay the resident's
+          own roof, door, and garden over the deal. Free at every
+          level: the house is earned by settling in, not bought.
+          A Prestige home wears its own vignette, so it has no
+          colors to pick and the panel stays away. */}
+      {!plot.prestige ? (
+        <>
+          <p className="settleHead">Your house</p>
+          <p className="echoNote">Pick the colors. It is your home.</p>
+          <HouseSwatches
+            label="Roof"
+            options={HOUSE_OPTIONS.roof[plot.zoneId] || []}
+            value={house.roof}
+            onPick={(v) => setH({ roof: v })}
+          />
+          <HouseSwatches
+            label="Door"
+            options={HOUSE_OPTIONS.door[plot.zoneId] || []}
+            value={house.door}
+            onPick={(v) => setH({ door: v })}
+          />
+          <div style={{ marginBottom: 10 }}>
+            <span className="chipLabel">Garden</span>
+            <div className="chipSet">
+              {HOUSE_OPTIONS.garden.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  className={house.garden === g.key ? "chip chipActive" : "chip"}
+                  aria-pressed={house.garden === g.key}
+                  onClick={() => setH({ garden: g.key })}
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : null}
 
       <p className="settleHead">Your links</p>
       {level.fullTier ? (

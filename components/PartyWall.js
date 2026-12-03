@@ -204,7 +204,7 @@ export default function PartyWall({ blockId, street }) {
               />
               <small>
                 No account, no password. Your email is just how we know it is you. It is never
-                shown. It is how we count one note a day.
+                shown.
               </small>
             </label>
             {error ? <p className="formError">{error}</p> : null}

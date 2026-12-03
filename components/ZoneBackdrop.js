@@ -21,6 +21,10 @@
 //                   stitched center line, a boardwalk at the
 //                   Harbour, a dirt track in the country zones
 
+import { houseBodyMarkup } from "../lib/houseMarkup";
+import { referenceVariant } from "../lib/houseVariant";
+
+
 export function SceneFeltDefs() {
   return (
     <defs>
@@ -547,273 +551,28 @@ export function TentArt({ grain = true }) {
   );
 }
 
-// One lit window, the same wherever it hangs: a cream frame, a
-// warm pane, and the cross of the sash in cream thread.
-function FeltWindow({ x, y, w = 13, h = 14 }) {
-  return (
-    <g>
-      <rect x={x} y={y} width={w} height={h} fill="#fff6e3" />
-      <rect x={x + 1.6} y={y + 1.6} width={w - 3.2} height={h - 3.2} fill="#f7d774" />
-      <path
-        d={`M${x + w / 2} ${y + 1.6} V${y + h - 1.6} M${x + 1.6} ${y + h / 2} H${x + w - 1.6}`}
-        stroke="#fff6e3"
-        strokeWidth="1.2"
-        fill="none"
-      />
-    </g>
-  );
-}
-
-// The felt grain over a house silhouette, the tent's own recipe.
-function HouseGrain({ d }) {
-  return (
-    <>
-      <path d={d} filter="url(#sceneFeltDark)" opacity="0.18" />
-      <path d={d} filter="url(#sceneFeltLight)" opacity="0.13" />
-    </>
-  );
-}
-
-// The eight zone houses, each in its zone's architecture, drawn
-// in a shared 160x120 space with the ground at y 114, the spot
-// the tent's base already owns in the scene. Which house a zone
-// wears is ruled in lib/dwelling.js (HOUSE_TREATMENTS); this is
-// only the drawing of them.
-function HouseBody({ zoneId, grain = true }) {
-  switch (zoneId) {
-    case "downtown":
-      // A brick home over a shop: two floors of windows over a
-      // shopfront with a striped awning and a blank sign board.
-      return (
-        <g>
-          <rect x="44" y="16" width="72" height="98" fill="#9c4a2c" />
-          <g stroke="#e8dcc0" strokeWidth="1.2" opacity="0.26">
-            {range(27, 103, 11).map((y) => (
-              <path key={y} d={`M44 ${y} H116`} />
-            ))}
-          </g>
-          <rect x="40" y="11" width="80" height="6" fill="#7a3a1e" />
-          <path d="M44 22 H116" stroke="#fff6e3" strokeWidth="1.4" strokeDasharray="5 4" opacity="0.75" />
-          <FeltWindow x={54} y={28} w={12} h={15} />
-          <FeltWindow x={94} y={28} w={12} h={15} />
-          <FeltWindow x={54} y={48} w={12} h={15} />
-          <FeltWindow x={94} y={48} w={12} h={15} />
-          <rect x="52" y="66" width="56" height="10" fill="#fdf6e3" />
-          <rect x="54.5" y="68.5" width="51" height="5" fill="none" stroke="#7a5230" strokeWidth="1" strokeDasharray="3 2.4" />
-          <path d="M48 82 H112 L106 92 H54 Z" fill="#b4552d" />
-          <path d="M62 82 H70 L67 92 H61 Z" fill="#fff6e3" />
-          <path d="M88 82 H96 L95 92 H88 Z" fill="#fff6e3" />
-          <rect x="50" y="92" width="36" height="22" fill="#fff6e3" />
-          <rect x="52.6" y="94.6" width="30.8" height="16.8" fill="#f7d774" />
-          <rect x="94" y="92" width="14" height="22" fill="#3f382f" />
-          <rect x="97" y="95" width="8" height="9" fill="#f7d774" opacity="0.85" />
-          {grain ? <HouseGrain d="M44 16 H116 V114 H44 Z" /> : null}
-        </g>
-      );
-    case "lantern":
-      // A townhouse: tall and narrow, windows stacked three
-      // floors up, a round top door, and a lit lantern beside it.
-      return (
-        <g>
-          <rect x="54" y="16" width="52" height="98" fill="#b98a5e" />
-          <g stroke="#8a6238" strokeWidth="1.1" opacity="0.45">
-            <path d="M54 44 H106 M54 66 H106 M54 88 H106" />
-          </g>
-          <path d="M50 18 L80 4 L110 18 L104 28 H56 Z" fill="#54432e" />
-          <rect x="58" y="20" width="44" height="90" fill="none" stroke="#fff6e3" strokeWidth="1.3" strokeDasharray="5 4" opacity="0.5" />
-          <FeltWindow x={61} y={34} w={11} h={14} />
-          <FeltWindow x={88} y={34} w={11} h={14} />
-          <FeltWindow x={61} y={56} w={11} h={14} />
-          <FeltWindow x={88} y={56} w={11} h={14} />
-          <FeltWindow x={61} y={76} w={11} h={13} />
-          <FeltWindow x={88} y={76} w={11} h={13} />
-          <path d="M71 114 V94 Q78.5 86 86 94 V114 Z" fill="#7a3a1e" />
-          <circle cx="83" cy="104" r="1.3" fill="#c9a227" />
-          <rect x="69" y="109" width="19" height="3" fill="#8a7a5c" />
-          <rect x="67" y="112" width="23" height="2.4" fill="#a99b84" />
-          <rect x="62" y="96" width="2.4" height="13" fill="#3f382f" />
-          <circle cx="63.2" cy="92" r="5.5" fill="#f7d774" opacity="0.4" />
-          <circle cx="63.2" cy="92" r="2.8" fill="#f7d774" stroke="#3f382f" strokeWidth="0.8" />
-          {grain ? <HouseGrain d="M54 16 H106 V114 H54 Z" /> : null}
-        </g>
-      );
-    case "harbour":
-      // A shingled cottage: scalloped shingle rows under a steep
-      // roof, a round window, and a buoy hung by the door.
-      return (
-        <g>
-          <rect x="42" y="52" width="76" height="62" fill="#8a7a63" />
-          <g stroke="#6f5f4a" strokeWidth="1.3" fill="none" opacity="0.85">
-            {[62, 72, 82, 92, 102].map((y) => {
-              let d = `M42 ${y}`;
-              for (let x = 42; x < 118; x += 9.5) d += " a4.75 4.75 0 0 0 9.5 0";
-              return <path key={y} d={d} />;
-            })}
-          </g>
-          <path d="M34 54 L80 22 L126 54 L116 54 L80 31 L44 54 Z" fill="#54432e" />
-          <path d="M44 50 L80 27 L116 50" stroke="#fff6e3" strokeWidth="1.5" strokeDasharray="5 4" fill="none" opacity="0.8" />
-          <rect x="100" y="30" width="9" height="16" fill="#6f5f4a" />
-          <circle cx="80" cy="68" r="7.5" fill="#f7d774" stroke="#fff6e3" strokeWidth="2.2" />
-          <FeltWindow x={50} y={76} w={12} h={13} />
-          <rect x="94" y="88" width="14" height="26" fill="#b4552d" />
-          <circle cx="105" cy="102" r="1.3" fill="#fff6e3" />
-          <circle cx="88" cy="95" r="4.6" fill="#b4552d" />
-          <circle cx="88" cy="95" r="2.1" fill="#fff6e3" />
-          {grain ? <HouseGrain d="M42 114 V54 L80 26 L118 54 V114 Z" /> : null}
-        </g>
-      );
-    case "farms":
-      // A farmhouse: two stories in cream felt, a rust roof, and
-      // a porch across the front on three posts.
-      return (
-        <g>
-          <rect x="46" y="44" width="68" height="70" fill="#fdf6e3" />
-          <path d="M38 46 L80 18 L122 46 L112 46 L80 27 L48 46 Z" fill="#b4552d" />
-          <path d="M47 42 L80 22 L113 42" stroke="#fff6e3" strokeWidth="1.5" strokeDasharray="5 4" fill="none" opacity="0.85" />
-          <rect x="98" y="24" width="9" height="15" fill="#9a8a76" />
-          <FeltWindow x={55} y={54} w={11} h={13} />
-          <FeltWindow x={94} y={54} w={11} h={13} />
-          <path d="M51 74 H109" stroke="#c9a877" strokeWidth="1.3" strokeDasharray="5 4" opacity="0.9" />
-          <rect x="40" y="84" width="80" height="6" fill="#7a3a1e" />
-          <g fill="#7a5230">
-            <rect x="44" y="90" width="3.2" height="24" />
-            <rect x="78" y="90" width="3.2" height="24" />
-            <rect x="112" y="90" width="3.2" height="24" />
-          </g>
-          <rect x="40" y="112" width="80" height="2.2" fill="#a9743f" />
-          <FeltWindow x={54} y={94} w={11} h={12} />
-          <rect x="74" y="92" width="13" height="22" fill="#b4552d" />
-          <circle cx="84" cy="104" r="1.3" fill="#c9a227" />
-          {grain ? <HouseGrain d="M46 114 V44 L80 20 L114 44 V114 Z" /> : null}
-        </g>
-      );
-    case "barstow":
-      // An adobe: a flat roof behind a rounded parapet, viga beam
-      // ends along the front, a round top door, and a potted
-      // cactus standing by it.
-      return (
-        <g>
-          <path d="M46 114 V54 Q46 42 58 42 H102 Q114 42 114 54 V114 Z" fill="#d9a066" />
-          <path d="M52 50 Q52 46.5 58 46.5 H102 Q108 46.5 108 50" stroke="#fff6e3" strokeWidth="1.5" strokeDasharray="5 4" fill="none" opacity="0.85" />
-          <g fill="#7a5230">
-            <rect x="52" y="53" width="7" height="4" />
-            <rect x="66" y="53" width="7" height="4" />
-            <rect x="80" y="53" width="7" height="4" />
-            <rect x="94" y="53" width="7" height="4" />
-            <rect x="105" y="53" width="6" height="4" />
-          </g>
-          <rect x="53" y="62" width="15" height="3.4" fill="#7a5230" />
-          <rect x="55" y="66" width="11" height="13" fill="#54432e" stroke="#fff6e3" strokeWidth="1.2" />
-          <rect x="94" y="62" width="15" height="3.4" fill="#7a5230" />
-          <rect x="96" y="66" width="11" height="13" fill="#54432e" stroke="#fff6e3" strokeWidth="1.2" />
-          <path d="M73 114 V86 Q80 78 87 86 V114 Z" fill="#7a5230" />
-          <path d="M76.5 114 V88 Q80 82.5 83.5 88 V114" stroke="#fff6e3" strokeWidth="1.2" strokeDasharray="4 3" fill="none" opacity="0.8" />
-          <path d="M122 114 L124 102 H136 L138 114 Z" fill="#b4552d" />
-          <path d="M130 102 v-12 M130 96 l-5 -5 M130 98 l5 -6" stroke="#4f7d5a" strokeWidth="3.4" strokeLinecap="round" fill="none" />
-          {grain ? <HouseGrain d="M46 114 V54 Q46 42 58 42 H102 Q114 42 114 54 V114 Z" /> : null}
-        </g>
-      );
-    case "overlook":
-      // A stone cottage: rounded stones in the dusk grays of the
-      // hill, a steep plum roof, and a round top door.
-      return (
-        <g>
-          <rect x="44" y="56" width="72" height="58" fill="#a99bb8" />
-          <g stroke="#8f81a3" strokeWidth="1">
-            <rect x="47" y="60" width="20" height="11" rx="4" fill="#b3a5c2" />
-            <rect x="70" y="60" width="18" height="11" rx="4" fill="#9d8fb2" />
-            <rect x="91" y="60" width="20" height="11" rx="4" fill="#b3a5c2" />
-            <rect x="47" y="74" width="14" height="11" rx="4" fill="#9d8fb2" />
-            <rect x="64" y="74" width="20" height="11" rx="4" fill="#b3a5c2" />
-            <rect x="87" y="74" width="24" height="11" rx="4" fill="#9d8fb2" />
-            <rect x="47" y="88" width="22" height="11" rx="4" fill="#b3a5c2" />
-            <rect x="72" y="88" width="16" height="11" rx="4" fill="#9d8fb2" />
-            <rect x="91" y="88" width="20" height="11" rx="4" fill="#b3a5c2" />
-            <rect x="47" y="102" width="17" height="10" rx="4" fill="#9d8fb2" />
-            <rect x="67" y="102" width="22" height="10" rx="4" fill="#b3a5c2" />
-            <rect x="92" y="102" width="19" height="10" rx="4" fill="#9d8fb2" />
-          </g>
-          <path d="M36 58 L80 26 L124 58 L114 58 L80 35 L46 58 Z" fill="#5d4a66" />
-          <path d="M46 53 L80 31 L114 53" stroke="#e8dcc0" strokeWidth="1.5" strokeDasharray="5 4" fill="none" opacity="0.8" />
-          <rect x="100" y="32" width="10" height="16" fill="#8f81a3" stroke="#776a8c" strokeWidth="1" />
-          <FeltWindow x={53} y={70} w={12} h={13} />
-          <FeltWindow x={95} y={70} w={12} h={13} />
-          <path d="M73 114 V90 Q80 81 87 90 V114 Z" fill="#7a5230" />
-          <circle cx="84" cy="103" r="1.3" fill="#c9a227" />
-          {grain ? <HouseGrain d="M44 114 V56 L80 28 L116 56 V114 Z" /> : null}
-        </g>
-      );
-    case "forest":
-      // A log cabin: horizontal logs with their round ends at the
-      // corners, a stone chimney, and a small porch.
-      return (
-        <g>
-          <rect x="42" y="56" width="76" height="58" fill="#8a6a44" />
-          <g stroke="#54432e" strokeWidth="2" opacity="0.8">
-            <path d="M42 65 H118 M42 75 H118 M42 85 H118 M42 95 H118 M42 105 H118" />
-          </g>
-          <g fill="#c9a877" stroke="#54432e" strokeWidth="1">
-            {[61, 71, 81, 91, 101, 111].map((cy) => (
-              <circle key={`l${cy}`} cx="44" cy={cy} r="3.2" />
-            ))}
-            {[61, 71, 81, 91, 101, 111].map((cy) => (
-              <circle key={`r${cy}`} cx="116" cy={cy} r="3.2" />
-            ))}
-          </g>
-          <path d="M32 58 L80 28 L128 58 L117 58 L80 37 L43 58 Z" fill="#6f5133" />
-          <ellipse cx="58" cy="44" rx="6" ry="2.4" fill="#5d8a64" opacity="0.55" />
-          <ellipse cx="98" cy="40" rx="5" ry="2" fill="#5d8a64" opacity="0.55" />
-          <rect x="102" y="34" width="11" height="18" fill="#a99bb8" />
-          <path d="M102 43 H113 M102 49 H113" stroke="#8f81a3" strokeWidth="1.2" />
-          <FeltWindow x={50} y={68} w={12} h={13} />
-          <FeltWindow x={99} y={68} w={12} h={13} />
-          <rect x="66" y="86" width="30" height="5" fill="#54432e" />
-          <g fill="#6f5133">
-            <rect x="68" y="91" width="3" height="23" />
-            <rect x="91" y="91" width="3" height="23" />
-          </g>
-          <rect x="75" y="90" width="12" height="24" fill="#54432e" />
-          <circle cx="84" cy="103" r="1.3" fill="#c9a227" />
-          {grain ? <HouseGrain d="M42 114 V56 L80 30 L118 56 V114 Z" /> : null}
-        </g>
-      );
-    default: // suburbs
-      // A cottage with a porch: cream walls under a rust gable,
-      // and a porch across the front where the neighbors sit.
-      return (
-        <g>
-          <rect x="40" y="54" width="80" height="60" fill="#fdf6e3" />
-          <path d="M30 57 L80 22 L130 57 L118 57 L80 33 L42 57 Z" fill="#b4552d" />
-          <path d="M41 52 L80 27 L119 52" stroke="#fff6e3" strokeWidth="1.6" strokeDasharray="5 4" fill="none" opacity="0.9" />
-          <rect x="102" y="28" width="10" height="18" fill="#a0522d" />
-          <rect x="100" y="26" width="14" height="4" fill="#7a3a1e" />
-          <FeltWindow x={50} y={64} w={13} h={14} />
-          <FeltWindow x={97} y={64} w={13} h={14} />
-          <path d="M46 82 H114" stroke="#c9a877" strokeWidth="1.3" strokeDasharray="5 4" opacity="0.9" />
-          <rect x="34" y="86" width="92" height="6" fill="#7a3a1e" />
-          <g fill="#7a5230">
-            <rect x="38" y="92" width="3.5" height="22" />
-            <rect x="78" y="92" width="3.5" height="22" />
-            <rect x="118" y="92" width="3.5" height="22" />
-          </g>
-          <rect x="34" y="112" width="92" height="2.4" fill="#a9743f" />
-          <rect x="73" y="90" width="14" height="24" fill="#7a5230" />
-          <circle cx="84" cy="103" r="1.4" fill="#c9a227" />
-          {grain ? <HouseGrain d="M40 114 V54 L80 26 L120 54 V114 Z" /> : null}
-        </g>
-      );
-  }
-}
+// The houses themselves live in lib/houseMarkup.js now, drawn
+// from a plot's variant (lib/houseVariant.js): the drawing moved
+// to strings so the scene, the OG share image, and the hero all
+// build the same house from the same source, variant and all.
+// What stays here is the frame: the shared 160x120 space, the
+// ground shadow, and the felt grain defs the markup's grain
+// paths point at.
 
 // A zone's house as a standalone felt drawing, in the shared
 // 160x120 space. The scene lays it where the tent stood; the OG
-// image lays its flattened twin over the backdrop band.
-export function HouseArt({ zoneId, grain = true }) {
+// image lays its flattened twin (lib/houseMarkup.js's
+// houseSvgString, same source) over the backdrop band. The
+// variant is the plot's own (dealt, plus the resident's picks);
+// a caller with no plot in hand gets the zone's reference
+// variant, so a bare HouseArt still draws a real house.
+export function HouseArt({ zoneId, variant = null, grain = true }) {
+  const v = variant || referenceVariant(zoneId);
   return (
     <svg viewBox="0 0 160 120">
       {grain ? <SceneFeltDefs /> : null}
       <ellipse cx="80" cy="111" rx="58" ry="4.5" fill="rgba(58, 42, 32, 0.18)" />
-      <HouseBody zoneId={zoneId} grain={grain} />
+      <g dangerouslySetInnerHTML={{ __html: houseBodyMarkup(zoneId, v, { grain }) }} />
     </svg>
   );
 }
