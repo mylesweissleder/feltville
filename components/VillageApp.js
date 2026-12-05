@@ -98,7 +98,7 @@ export default function VillageApp() {
         </div>
       ) : null}
 
-      <section id="map" className="section">
+      <section id="map" className="section mossBand">
         <h2>The Founding District</h2>
         <p className="sectionLede">
           Click any open home to claim it.

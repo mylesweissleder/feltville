@@ -1,11 +1,30 @@
 :root {
-  --bg: #faf6ef;
+  /* The page ground is raw wool (felt grounds, Myles,
+     2026-12-05: treatments "B and C"): a deeper undyed tone
+     than the old Village Cream, with the felt fiber grain
+     over it. --grain is one small feTurbulence tile, the
+     same trick the Builder's .feltLook wears, drawn as warm
+     dark flecks at low alpha; it layers over the ground
+     color on the body, the sticky header, and the moss
+     bands, and nowhere else. Cards keep Surface, so they
+     read as felt pieces laid on the wool. */
+  --bg: #f3e8d2;
   --surface: #fffdf6;
   --ink: #26221c;
   --muted: #6f6455;
   --line: #ddd2bd;
   --accent: #b4552d;
   --accent-ink: #ffffff;
+  /* The moss bands (treatment C): the homepage giveaway
+     section, the growing section, the footer, and the map
+     section on the Village page. On moss, text turns
+     Thread Cream and the small accents turn Felt Cream:
+     rust and the old muted both drown on green (rust
+     measures 1.26:1 there). */
+  --moss: #77875a;
+  --thread: #fff6e3;
+  --feltcream: #eccf92;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.20 0 0 0 0 0.15 0 0 0 0.30 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* The headline face: Fredoka (loaded in app/layout.js), with
      rounded system faces behind it. Headlines only: the display
      block at the end of this file names who wears it. */
@@ -24,7 +43,8 @@ html, body {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--grain);
   color: var(--ink);
   font-family: "DM Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   /* Body copy reads at 18px (polish pass, 2026-12-03, from the
@@ -47,6 +67,7 @@ body {
   position: sticky;
   top: 0;
   background: var(--bg);
+  background-image: var(--grain);
   z-index: 10;
 }
 .wordmark { font-size: 22px; font-weight: 700; letter-spacing: 0.2px; }
@@ -511,6 +532,34 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 }
 .siteFooter a { color: var(--accent); }
 .footerTagline { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+
+/* The moss bands (felt grounds, treatment C): a full width
+   sheet of moss felt under the section, drawn by a ::before
+   that bleeds to the viewport edges while the section keeps
+   its centered column, so no markup or layout moves. The
+   sheet carries the same grain tile as the wool ground.
+   Text on moss is Thread Cream; Felt Cream carries the
+   small accents (eyebrows, quiet links, the footer
+   tagline). Cards inside a band keep Surface and charcoal
+   text: they are felt pieces laid on the moss. Rust
+   buttons stay rust with cream text. (No stitched seam
+   dividers: that was treatment D, not picked.) */
+.mossBand { position: relative; z-index: 0; color: var(--thread); }
+.mossBand::before {
+  content: ""; position: absolute; top: 0; bottom: 0;
+  left: 50%; width: 100vw; transform: translateX(-50%);
+  background-color: var(--moss); background-image: var(--grain);
+  z-index: -1;
+}
+.mossBand h2, .mossBand h3,
+.mossBand .workshopTitle, .mossBand .founderAnswer,
+.mossBand .sectionLede,
+.mossBand .field span, .mossBand .gateNote,
+.mossBand .emailTapAs, .mossBand .renderStatusNote { color: var(--thread); }
+.mossBand .eyebrow, .mossBand .textBtn { color: var(--feltcream); }
+.siteFooter.mossBand { color: var(--thread); }
+.mossBand .footerTagline { color: var(--feltcream); }
+.siteFooter.mossBand a { color: var(--feltcream); }
 .heroCta {
   display: inline-block; margin-top: 20px; text-decoration: none;
   padding: 16px 32px; font-size: 19px; border-radius: 10px;

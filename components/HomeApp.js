@@ -281,7 +281,7 @@ export default function HomeApp() {
       </section>
 
       {giveawayView ? (
-        <section className="section giveawaySection" id="giveaway">
+        <section className="section giveawaySection mossBand" id="giveaway">
           <h2>{giveawayView.phase === "open" ? "The founding giveaway is open" : "The founding giveaway"}</h2>
           <div className="streetRow giveawayFaces" aria-hidden="true">
             {residents.slice(0, 12).map((r) => (
@@ -342,7 +342,7 @@ export default function HomeApp() {
           {claimsLoaded && !claimsFailed ? <FounderCheck founderByTown={founderByTown} /> : null}
         </section>
       ) : giveawayFailed ? (
-        <section className="section giveawaySection">
+        <section className="section giveawaySection mossBand">
           <h2>The founding giveaway</h2>
           <p className="sectionLede">
             We could not check the giveaway just now. Nothing is lost: the first 100 homes are free, and the
@@ -356,7 +356,7 @@ export default function HomeApp() {
           </p>
         </section>
       ) : (
-        <section className="section giveawaySection">
+        <section className="section giveawaySection mossBand">
           <h2>The founding giveaway</h2>
           <p className="sectionLede">One moment. We are checking the giveaway.</p>
           <p className="sectionLede founderLine">
@@ -562,7 +562,7 @@ export default function HomeApp() {
         </a>
       </section>
 
-      <section className="section">
+      <section className="section mossBand">
         <h2>One town, growing</h2>
         <p className="sectionLede">
           One town, one map, with room for 10,000 homes in all. The Founding District is open now.
@@ -581,7 +581,7 @@ export default function HomeApp() {
         </div>
       </section>
 
-      <footer className="siteFooter">
+      <footer className="siteFooter mossBand">
         <p className="footerTagline">Real people. Felt lives. Good neighbors.</p>
         <p>Feltville. An invented place, still growing.</p>
         <p>
