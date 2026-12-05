@@ -33,11 +33,9 @@ const RENDER_STATUS_LINE = {
 //   WHOSE HOME  the identity block at the top: the resident's
 //               name set large,
 //               their @handle and Feltville address as a real
-//               address line, the dual address, their short bio in
-//               their own voice when they have written one, and a
-//               strip of felt chips carrying their personality
-//               (the zone mood, their prop, their outfit, where
-//               they are from). The honesty lines live here too:
+//               address line, the dual address, and their short bio
+//               in their own voice when they have written one.
+//               The honesty lines live here too:
 //               founding cast, Founder of a town, a gifted home,
 //               prestige, and a second home, with the way to the
 //               main home it belongs to.
@@ -135,7 +133,7 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
     <div className="residentCard" style={{ background: theme.ground }}>
       {/* WHOSE HOME THIS IS: the top of a person's page, not a
           caption under a picture. Name first and large, the web
-          address as an address, then the personality chips. */}
+          address as an address. */}
       <div className="cardIdentity">
         <h3 className="cardName">{resident.name}</h3>
         {resident.handle ? (
@@ -148,11 +146,6 @@ export default function ResidentCard({ resident, founderOf = null, plot, neighbo
           {resident.country ? `, ${resident.country}` : ""}. Now living at {resident.address}, {zone?.name}.
         </p>
         {resident.bio ? <p className="cardBio">{resident.bio}</p> : null}
-        <div className="traitChips">
-          <span className="traitChip">{theme.mood}</span>
-          {resident.prop ? <span className="traitChip">Prop: {resident.prop}</span> : null}
-          {resident.outfit ? <span className="traitChip">Wearing a {resident.outfit}</span> : null}
-        </div>
         {resident.seed ? (
           <p className="cardMood">Founding cast. An invented neighbor, here while the village fills.</p>
         ) : founderOf ? (
