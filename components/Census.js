@@ -36,6 +36,7 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
   const cast = residents.filter((r) => r.seed);
   const countries = new Set(joined.map((r) => r.country).filter(Boolean)).size;
   const hometowns = new Set(joined.map((r) => normalizeHometownKey(r.hometown)).filter(Boolean)).size;
+  const openHomes = plots.length - Object.keys(residentByPlot).length - gifted.size;
   const pa = plots.filter((p) => p.zoneId === "downtown" && p.price >= 15 && !p.prestige);
   const wf = plots.filter((p) => p.zoneId === "harbour" && p.price >= 15 && !p.prestige);
   const openCount = (list) => list.filter((p) => !residentByPlot[p.id] && !gifted.has(p.id)).length;
@@ -82,11 +83,11 @@ export default function Census({ plots, residents, residentByPlot, giftedPlotIds
   return (
     <div className="census">
       <div className="censusStats">
-        <div className="stat"><strong>{joined.length}</strong><span>residents joined</span></div>
+        <div className="stat"><strong>{joined.length}</strong><span>{joined.length === 1 ? "resident joined" : "residents joined"}</span></div>
         <div className="stat"><strong>{cast.length}</strong><span>founding cast</span></div>
-        <div className="stat"><strong>{countries}</strong><span>countries</span></div>
-        <div className="stat"><strong>{hometowns}</strong><span>hometowns</span></div>
-        <div className="stat"><strong>{plots.length - Object.keys(residentByPlot).length - gifted.size}</strong><span>Founding District homes still open</span></div>
+        <div className="stat"><strong>{countries}</strong><span>{countries === 1 ? "country" : "countries"}</span></div>
+        <div className="stat"><strong>{hometowns}</strong><span>{hometowns === 1 ? "hometown" : "hometowns"}</span></div>
+        <div className="stat"><strong>{openHomes}</strong><span>{openHomes === 1 ? "Founding District home still open" : "Founding District homes still open"}</span></div>
       </div>
 
       <p className="censusScarcity">

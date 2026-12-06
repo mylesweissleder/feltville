@@ -585,8 +585,7 @@ export default function Builder({ draft, onChange, onSendPhoto, photoSend, recov
         <p className="echoNote">{lineHint}</p>
         <p className="gateNote">
           You can make up to three puppets a day, free. Built yours from parts? Redo the look as often as you
-          like. Downloads and share cards unlock once your puppet has a home. A puppet needs somewhere to
-          live first.
+          like.
         </p>
         {onSendPhoto && (draft.photoUrl || liveRenderId) ? (
           <div className="workshopBox">

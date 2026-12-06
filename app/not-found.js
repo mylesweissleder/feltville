@@ -24,7 +24,7 @@ export default function NotFound() {
             Back to the village
           </Link>
         </p>
-        <p className="sectionLede">
+        <p className="sectionLede notFoundLinks">
           Or go straight to <Link href="/village">the map and the Directory</Link>, or{" "}
           <Link href="/build">build your puppet</Link>.
         </p>

@@ -93,7 +93,7 @@ export default function Directory({ residents, founderOfById, onOpenResident, im
           className="directorySearch"
         />
         <span className="directoryCount">
-          {filtered.length} neighbors: {joinedShown} joined, {castShown} founding cast
+          {filtered.length} {filtered.length === 1 ? "neighbor" : "neighbors"}: {joinedShown} joined, {castShown} founding cast
         </span>
       </div>
       {filtered.length === 0 ? (

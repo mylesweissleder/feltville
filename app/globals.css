@@ -181,6 +181,15 @@ body {
   padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
 }
 .zoneChips, .zoomBtns { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Narrow widths: the zone chips ride one scrollable row
+   instead of wrapping into a stack that pushes the map a
+   screen and a half down (UX audit 2026-12-05, S2). The row
+   scrolls inside the toolbar; the page itself never scrolls
+   sideways. Desktop keeps the wrapped single row it has. */
+@media (max-width: 760px) {
+  .zoneChips { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 0; min-width: 0; padding-bottom: 2px; }
+  .zoneChips .chip { flex: none; white-space: nowrap; }
+}
 .chip {
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   border-radius: 999px; padding: 5px 12px; font-size: 13.5px; cursor: pointer;
@@ -385,15 +394,23 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .directoryText { flex: 1; min-width: 0; }
 .directoryText .directoryName, .directoryText .directoryMessage { overflow-wrap: break-word; }
 .directoryName { font-weight: 600; }
+/* The name line's badges are whole boxes: a badge wraps to
+   its own line rather than break mid word (UX audit
+   2026-12-05, P5: "Found / er, Marin County"). Capped at the
+   line's width, so a badge longer than the row can still
+   break, but only at its spaces. */
 .founderBadge {
+  display: inline-block; max-width: 100%;
   margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--accent);
   border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px;
 }
 .castBadge {
+  display: inline-block; max-width: 100%;
   margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted);
   border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px;
 }
 .secondHomeBadge {
+  display: inline-block; max-width: 100%;
   margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted);
   border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px;
 }
@@ -625,6 +642,10 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .legalPage ul { margin: 0 0 10px; padding-left: 22px; }
 .legalPage li { font-size: 16.5px; margin-bottom: 6px; }
 .legalPage a { color: var(--accent); }
+/* The 404 page's way-back links wear the site rust, like
+   links everywhere else, not the browser's default blue
+   (UX audit 2026-12-05, P4). */
+.notFoundLinks a { color: var(--accent); }
 .legalFoot {
   margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
   color: var(--muted); font-size: 14.5px;
@@ -777,13 +798,30 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
   -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, rgba(0, 0, 0, 0.5) 76%, transparent 96%);
   mask-image: radial-gradient(ellipse at center, #000 52%, rgba(0, 0, 0, 0.5) 76%, transparent 96%);
 }
+/* Narrow widths: the scene stacks in two tiers so nothing
+   covers the house. The sign board hangs in the sky at the
+   top right, under the stitch line; the ground tier keeps
+   the portrait at the left and stands the tent or house
+   right of center, clear of both. (UX audit 2026-12-05, S1:
+   at 390px the portrait and the sign together hid almost
+   all of a claimed home's house render.) The bare sign keeps
+   its centered ground spot; only the resident's board moves. */
 @media (max-width: 560px) {
-  .sceneSign { max-width: 52%; font-size: 15px; }
+  .plotScene { min-height: 316px; }
+  .sceneSign { max-width: 54%; font-size: 15px; top: 64px; bottom: auto; }
+  .sceneSignBare { top: auto; }
   .sceneFaceRing { width: 118px; height: 118px; }
   .sceneRender { height: 158px; }
-  .sceneTent { width: 76px; left: 49%; transform: translateX(-50%); }
-  .sceneHouse { width: 108px; left: 49%; transform: translateX(-50%); }
+  .sceneTent { width: 76px; left: 58%; transform: translateX(-50%); }
+  .sceneHouse { width: 108px; left: 62%; transform: translateX(-50%); }
   .sceneHouseRender { width: 150px; height: 114px; }
+  /* A full puppet render stands where the portrait ring
+     stands, only wider: the house slot steps further right
+     and the render gives a little width back, so the two
+     meet at the house's feathered edge instead of covering
+     it. */
+  .plotScene:has(.sceneRender) .sceneHouse { left: 68%; }
+  .plotScene:has(.sceneHouseRender) .sceneRender { max-width: 38%; }
 }
 .cardAddress { margin: 0 0 4px; font-weight: 600; }
 .cardMood { color: var(--muted); margin: 0; font-size: 14.5px; }
@@ -896,6 +934,7 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .neighbourChip span { text-align: center; line-height: 1.25; }
 
 .linksBadge {
+  display: inline-block; max-width: 100%;
   margin-left: 8px; font-size: 12px; font-weight: 600; color: #7a5b12;
   border: 1px solid #c9a227; border-radius: 999px; padding: 1px 8px;
 }
@@ -1231,6 +1270,7 @@ input.fieldWarn {
 .sectionSubhead { font-size: 21px; margin: 26px 0 10px; }
 .cardHandle { font-weight: 700; color: var(--accent); margin: 2px 0 0; }
 .handleBadge {
+  display: inline-block; max-width: 100%;
   margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--accent);
   border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px;
 }
