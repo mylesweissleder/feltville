@@ -516,6 +516,57 @@ a.payBtn { display: inline-block; text-decoration: none; margin: 6px 0 2px; }
 .rerollBtn:disabled { opacity: 0.55; cursor: not-allowed; }
 .claimBtn:disabled { opacity: 0.55; cursor: not-allowed; }
 
+/* The joined email pill (2026-12-05): the three list asks
+   that take an address cold, the Society list, the giveaway
+   doorbell, and the founding list, share one shape now, in
+   place of the dated stack of label, wide white input, and
+   small button hanging under it at reduced strength. A
+   Surface container, fully rounded, with a subtle border
+   and a soft shadow; the input sits inside it, borderless,
+   no background of its own; the action sits inside at the
+   right edge with a small inset, pill shaped, full Village
+   Rust with Thread Cream text at every state. The button
+   never renders at reduced opacity: with an empty or
+   unfinished address it stays full strength and pressable,
+   and the tap just focuses the input (each component's tap
+   handler does that part). The pill stays joined at phone
+   widths, the button inside, never stacked below. On the
+   moss bands the light pill reads as a felt piece laid on
+   the green; in the Builder's Surface workshop box the
+   border and shadow are what define it. */
+.emailPill {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 5px 5px 18px; margin-top: 10px; max-width: 560px;
+  box-shadow: 0 3px 12px rgba(38, 34, 28, 0.10);
+}
+.emailPill:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 3px 14px rgba(180, 85, 45, 0.22);
+}
+.emailPill input {
+  flex: 1 1 auto; min-width: 0; border: none; background: transparent;
+  padding: 8px 0; font-size: 15.5px; font-family: inherit; color: var(--ink);
+  outline: none;
+}
+.emailPill input::placeholder { color: var(--muted); }
+.emailPillBtn {
+  flex: none; white-space: nowrap;
+  background: var(--accent); color: var(--thread); border: none; border-radius: 999px;
+  padding: 10px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.emailPillBtn:hover { background: #a04a26; }
+.emailPillBtn:active { transform: scale(0.97); }
+.emailPillBtn:disabled { opacity: 1; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .emailPillBtn { transition: none; }
+  .emailPillBtn:active { transform: none; }
+}
+/* The founding ask keeps its pill the width of the field
+   above it (the town idea line), the way its stack read. */
+.foundingStake .emailPill { max-width: 430px; }
+
 .censusPrestige { font-size: 16.5px; font-weight: 600; color: #7a5b12; }
 
 .crewPanel {

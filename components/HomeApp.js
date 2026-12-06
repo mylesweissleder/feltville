@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BLOCKS, PLOT_BY_ID, zoneById, prestigeStatus, normalizeHometownKey } from "../lib/village";
 import { HERO_PUPPET_IMG, HERO_HOME_IMG } from "../lib/heroImages";
 import SiteHeader from "./SiteHeader";
@@ -70,6 +70,8 @@ function FounderCheck({ founderByTown }) {
 // sentence. A planted flag becomes the session email for
 // everything after, like every yes in the village.
 function FoundingStake() {
+  const inputRef = useRef(null);
+  const inputId = useId();
   const [email, setEmail] = useState("");
   const [editing, setEditing] = useState(false);
   const [storedEmail, setStoredEmail] = useState("");
@@ -139,24 +141,36 @@ function FoundingStake() {
         </div>
       ) : (
         <div>
-          <label className="field">
+          <label className="field" htmlFor={inputId}>
             <span>Your email. No account, no password. Your email is just how we know it is you.</span>
+          </label>
+          <div className="emailPill">
             <input
+              id={inputId}
+              ref={inputRef}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               maxLength={80}
             />
-          </label>
-          <button
-            type="button"
-            className="claimBtn"
-            onClick={() => plant(email)}
-            disabled={state === "busy" || !emailOk}
-          >
-            {state === "busy" ? "Planting..." : "Plant my flag"}
-          </button>
+            <button
+              type="button"
+              className="emailPillBtn"
+              onClick={() => {
+                // Full strength even with an empty or unfinished
+                // address: a tap then just focuses the input.
+                if (!emailOk) {
+                  if (inputRef.current) inputRef.current.focus();
+                  return;
+                }
+                plant(email);
+              }}
+              disabled={state === "busy"}
+            >
+              {state === "busy" ? "Planting..." : "Plant my flag"}
+            </button>
+          </div>
         </div>
       )}
       {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}

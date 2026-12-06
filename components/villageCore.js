@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { PLOT_BY_ID, RESIDENTS, BLOCK_BY_PLOT, founderByResidentId } from "../lib/village";
 import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
@@ -122,6 +122,8 @@ export function PlotQr({ value }) {
 // and it shows nothing at all. The deed wraps it in
 // SocietyDeedBlock so the whole block follows the standing.
 export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
+  const inputRef = useRef(null);
+  const inputId = useId();
   const [email, setEmail] = useState(emailDefault || "");
   const [touched, setTouched] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -233,11 +235,26 @@ export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
       </div>
     );
   }
+  // The pill's tap: the button stands at full strength even
+  // with an empty or unfinished address (no washed disabled
+  // look), and a tap then just focuses the input.
+  const tapYes = () => {
+    if (!emailOk) {
+      if (inputRef.current) inputRef.current.focus();
+      return;
+    }
+    sayYes(email);
+  };
+
   return (
     <div>
-      <label className="field">
+      <label className="field" htmlFor={inputId}>
         <span>Your email, for the list. No account, no password. Your email is just how we know it is you. Nothing else is taken.</span>
+      </label>
+      <div className="emailPill">
         <input
+          id={inputId}
+          ref={inputRef}
           type="email"
           value={email}
           onChange={(e) => {
@@ -247,10 +264,10 @@ export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
           placeholder="you@example.com"
           maxLength={80}
         />
-      </label>
-      <button type="button" className="claimBtn" onClick={() => sayYes(email)} disabled={state === "busy" || !emailOk}>
-        {state === "busy" ? "Adding you..." : "Count Me In"}
-      </button>
+        <button type="button" className="emailPillBtn" onClick={tapYes} disabled={state === "busy"}>
+          {state === "busy" ? "Adding you..." : "Count Me In"}
+        </button>
+      </div>
       {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
     </div>
   );

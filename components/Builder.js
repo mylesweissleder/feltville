@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FELT_COLORS, HAIR_STYLES, HAIR_COLORS, OUTFITS, PROPS, POSES, echoZoneFor, zoneById, publishedTextIssue, SIGN_PAINTER_COPY } from "../lib/village";
 import { FACES } from "../lib/facesData";
 import { BUILDER_YOU_IMG, BUILDER_FELT_IMG } from "../lib/heroImages";
@@ -125,6 +125,8 @@ export function capturePhotoData(file, done) {
 // reader this block also serves has no email anywhere yet,
 // and a dark button with no field would be a dead end.
 export function GiveawayDoorbell({ renderId = null, email }) {
+  const inputRef = useRef(null);
+  const inputId = useId();
   const [state, setState] = useState("ask");
   const [mail, setMail] = useState(email || "");
   const [editing, setEditing] = useState(false);
@@ -192,9 +194,13 @@ export function GiveawayDoorbell({ renderId = null, email }) {
       <div>
         <p className="workshopTitle">Doors open December 7.</p>
         <p className="gateNote">The first 100 homes are free. Tap yes and we email you the morning doors open.</p>
-        <label className="field">
+        <label className="field" htmlFor={inputId}>
           <span>Your email</span>
+        </label>
+        <div className="emailPill">
           <input
+            id={inputId}
+            ref={inputRef}
             type="email"
             value={mail}
             onChange={(e) => {
@@ -204,10 +210,23 @@ export function GiveawayDoorbell({ renderId = null, email }) {
             placeholder="you@example.com"
             maxLength={80}
           />
-        </label>
-        <button type="button" className="rerollBtn" onClick={sayYes} disabled={state === "busy" || !em}>
-          {state === "busy" ? "Adding you..." : "Email me on December 7"}
-        </button>
+          <button
+            type="button"
+            className="emailPillBtn"
+            onClick={() => {
+              // Full strength even with an empty or unfinished
+              // address: a tap then just focuses the input.
+              if (!em) {
+                if (inputRef.current) inputRef.current.focus();
+                return;
+              }
+              sayYes();
+            }}
+            disabled={state === "busy"}
+          >
+            {state === "busy" ? "Adding you..." : "Email me on December 7"}
+          </button>
+        </div>
         {state === "error" ? <p className="gateNote">That did not save. Try again in a moment.</p> : null}
       </div>
     );
