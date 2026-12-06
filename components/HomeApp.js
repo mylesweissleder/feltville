@@ -3,12 +3,29 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BLOCKS, PLOT_BY_ID, zoneById, prestigeStatus, normalizeHometownKey } from "../lib/village";
 import { HERO_PUPPET_IMG, HERO_HOME_IMG } from "../lib/heroImages";
+import { MAP_THUMB_IMG } from "../lib/mapThumb";
 import SiteHeader from "./SiteHeader";
 import LegacyRedirect from "./LegacyRedirect";
 import { GiveawayDoorbell } from "./Builder";
 import { giveawayPhase } from "../lib/giveaway";
 import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { SocietyCountMeIn, DOOR_WORDS, useVillageData } from "./villageCore";
+
+// The map thumbnail card in the giveaway section: the town
+// itself, tappable, under the "Pick your spot" lede. A map
+// is visual and a text link alone hides it (Myles,
+// 2026-12-06): show the town, keep the text button below it
+// as the second path in. The image is the real map, captured
+// from the production /village page (lib/mapThumb.js).
+function MapThumbCard() {
+  return (
+    <a href="/village" className="mapThumbCard">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={MAP_THUMB_IMG} alt="The Feltville town map" className="mapThumbImg" />
+      <span className="mapThumbPill">See the map</span>
+    </a>
+  );
+}
 
 // The hometown Founder check, a small part of the giveaway
 // section: type where you are from and learn whether your
@@ -315,6 +332,7 @@ export default function HomeApp() {
                 <strong>The first 100 homes are free. Doors open December 7.</strong>
               </p>
               <p className="sectionLede">Pick your spot. Your sign comes with it.</p>
+              <MapThumbCard />
               <a href="/village" className="claimBtn">See the map</a>
               {/* The doorbell list, on the homepage at last:
                   a reader who has not made a puppet yet can
@@ -342,6 +360,7 @@ export default function HomeApp() {
                 <strong>All 100 founding homes are claimed.</strong>
               </p>
               <p className="sectionLede">The village is still growing. Homes from $5, and every one is for good.</p>
+              <MapThumbCard />
               <a href="/village" className="claimBtn">See the map</a>
             </>
           )}

@@ -39,7 +39,7 @@ const STATUS_LINE = {
   live: "Finished. It hangs on your home page and has a page of its own.",
 };
 
-export default function CrewStudio({ residents = [], emailDefault = "", seedPlotId = null, blockFirst = false }) {
+export default function CrewStudio({ residents = [], emailDefault = "", emailAbove = false, seedPlotId = null, blockFirst = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(() => (seedPlotId ? [seedPlotId] : []));
@@ -48,6 +48,11 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
   const [note, setNote] = useState("");
   const [orders, setOrders] = useState([]);
   const [activeId, setActiveId] = useState(null);
+  // Whether the studio's own email field stands open. It
+  // opens only on the resident's own tap (Use a different
+  // email), never on arrival: a known email is stated in one
+  // line, not asked again in a field.
+  const [editing, setEditing] = useState(false);
 
   // The session email (lib/sessionEmail.js): the email this
   // browser already gave the app fills the field when no
@@ -56,6 +61,13 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
   useEffect(() => {
     setEmail((prev) => prev || loadSessionEmail());
   }, []);
+  // The page's email, arriving after the studio opens: on
+  // the home page the Tend door's shared field feeds the
+  // whole door, so a default that lands while the studio
+  // stands is adopted as the order email.
+  useEffect(() => {
+    if (emailDefault) setEmail(emailDefault);
+  }, [emailDefault]);
 
   const payStep = crewPayStep();
   const eligible = useMemo(
@@ -203,16 +215,33 @@ export default function CrewStudio({ residents = [], emailDefault = "", seedPlot
 
   return (
     <div className="crewStudio">
-      <label className="field">
-        <span>Your email. No account, no password. Your email is just how we know it is you. It must be the email on your home here: Crew Shots are ordered by residents.</span>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-          maxLength={80}
-        />
-      </label>
+      {/* THE ONE IDENTITY: a known order email is stated, not
+          asked. The field stands only when the resident taps
+          to use a different email, or where no page above the
+          studio holds the ask. Behind the Tend door
+          (emailAbove), no email yet means one quiet line
+          pointing up to the door's shared field. */}
+      {emailOk && !editing ? (
+        <div className="emailTapRow">
+          <span className="emailTapAs">Ordering as {email.trim().toLowerCase()}</span>
+          <button type="button" className="textBtn" onClick={() => setEditing(true)}>
+            Use a different email
+          </button>
+        </div>
+      ) : emailAbove && !emailOk && !editing ? (
+        <p className="gateNote">Add your email above to order a Crew Shot.</p>
+      ) : (
+        <label className="field">
+          <span>Your email. No account, no password. Your email is just how we know it is you. It must be the email on your home here: Crew Shots are ordered by residents.</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            maxLength={80}
+          />
+        </label>
+      )}
       <p>
         <button type="button" className="rerollBtn" onClick={findMine} disabled={busy || !emailOk}>
           Find my Crew Shots

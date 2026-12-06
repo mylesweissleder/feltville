@@ -121,7 +121,7 @@ export function PlotQr({ value }) {
 // Already in, and it is the one line that says so. Stopped,
 // and it shows nothing at all. The deed wraps it in
 // SocietyDeedBlock so the whole block follows the standing.
-export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
+export function SocietyCountMeIn({ emailDefault = "", onStandingChange, emailAbove = false }) {
   const inputRef = useRef(null);
   const inputId = useId();
   const [email, setEmail] = useState(emailDefault || "");
@@ -235,6 +235,14 @@ export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
       </div>
     );
   }
+  // Behind the Tend door on a home page (emailAbove), the
+  // page asks for the email once, at the door's top, and this
+  // ask never stands a second field under it: with no email
+  // known yet, one quiet line points up, and the moment the
+  // door's answer lands, the one tap row above takes over.
+  if (emailAbove && !known) {
+    return <p className="gateNote">Add your email above to join the list.</p>;
+  }
   // The pill's tap: the button stands at full strength even
   // with an empty or unfinished address (no washed disabled
   // look), and a tap then just focuses the input.
@@ -281,7 +289,7 @@ export function SocietyCountMeIn({ emailDefault = "", onStandingChange }) {
 // pitch left around it; stopped, and the block is absent
 // entirely. An answer given on the landing page, or by a
 // letter tap, retires this block before it is ever seen.
-export function SocietyDeedBlock({ emailDefault = "" }) {
+export function SocietyDeedBlock({ emailDefault = "", emailAbove = false }) {
   const [standing, setStanding] = useState("ask");
   if (standing === "out") return null;
   if (standing === "in") {
@@ -299,7 +307,7 @@ export function SocietyDeedBlock({ emailDefault = "" }) {
         seasonal changes to your home. It brings extra wardrobe for your puppet, and first word on new land.
         The founding rate will be $5 a month. We are making the list now. No payment today.
       </p>
-      <SocietyCountMeIn emailDefault={emailDefault} onStandingChange={setStanding} />
+      <SocietyCountMeIn emailDefault={emailDefault} onStandingChange={setStanding} emailAbove={emailAbove} />
     </div>
   );
 }

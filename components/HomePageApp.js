@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PLOTS, PLOT_BY_ID, BLOCK_BY_ID, BLOCK_BY_PLOT, zoneById, zoneTheme } from "../lib/village";
-import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
+import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { capturePhotoData } from "./Builder";
 import ResidentCard from "./ResidentCard";
 import SettleIn from "./SettleIn";
@@ -74,6 +74,25 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
   // owner lands in the experience; the tools wait behind this
   // one door until they are wanted.
   const [tendOpen, setTendOpen] = useState(false);
+  // The one identity field for the whole door. Every room
+  // behind the door used to ask for the claim email in its
+  // own field (Settling in, the Society block, the puppet
+  // workshop, the Crew Studio), four asks for one answer.
+  // Now the door itself asks, once, at its top, when this
+  // browser does not already hold the session email; the
+  // moment the typed address is a whole email it becomes
+  // the session email, and every room below works off it
+  // without a field of its own.
+  const [identityDraft, setIdentityDraft] = useState("");
+  const identityKnown = Boolean(cleanSessionEmail(emailHint));
+  const onIdentityDraft = (value) => {
+    setIdentityDraft(value);
+    const cleaned = cleanSessionEmail(value);
+    if (cleaned) {
+      saveSessionEmail(cleaned);
+      setEmailHint(cleaned);
+    }
+  };
 
   useEffect(() => {
     setEmailHint(loadSessionEmail());
@@ -408,11 +427,31 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                 ) : null}
                 {tendOpen ? (
                   <div className="tendBody">
+                    {/* THE ONE ASK: when this browser holds no
+                        session email, the door asks for it here,
+                        once, and every room below (Settling in,
+                        the deed, the workshop, the studio) works
+                        off what is typed. When the email is
+                        known, no field stands here and none
+                        stands below. */}
+                    {!identityKnown ? (
+                      <label className="field">
+                        <span>No account, no password. Your email is just how we know it is you.</span>
+                        <input
+                          type="email"
+                          value={identityDraft}
+                          onChange={(e) => onIdentityDraft(e.target.value)}
+                          placeholder="you@example.com"
+                          maxLength={80}
+                        />
+                      </label>
+                    ) : null}
                     <SettleIn
                       key={resident.claimId || resident.id}
                       resident={resident}
                       plot={plot}
                       emailHint={emailHint}
+                      ownEmailField={false}
                       onSaved={loadClaims}
                       onDressUpSaved={(puppet) => setSpec((s) => ({ ...(s || {}), ...puppet }))}
                     />
@@ -493,7 +532,7 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                         onChanged={() => loadClaims()}
                       />
                     </div>
-                    <SocietyDeedBlock emailDefault={emailHint} />
+                    <SocietyDeedBlock emailDefault={emailHint} emailAbove />
                     <div className="workshopBox">
                       <p className="workshopTitle">Your puppet</p>
                       {resident.renderStatus === "live" && resident.puppetImageUrl ? (
@@ -517,16 +556,15 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                             this page, and we email you when it is ready. You approve it before your puppet
                             moves in.
                           </p>
-                          <label className="field">
-                            <span>Your claim email. No account, no password. Your email is just how we know it is you.</span>
-                            <input
-                              type="email"
-                              value={emailHint}
-                              onChange={(e) => setEmailHint(e.target.value)}
-                              placeholder="you@example.com"
-                              maxLength={80}
-                            />
-                          </label>
+                          {/* No email field here: the workshop
+                              works off the one email the door
+                              holds (the session email), the way
+                              every room behind the door does
+                              now. Without one, one quiet line
+                              points up to the door's own ask. */}
+                          {!emailHint ? (
+                            <p className="gateNote">Add your email above to make your puppet.</p>
+                          ) : null}
                           <label className="field">
                             <span>Your photo. A clear selfie works best, glasses, beard, big hair and all.</span>
                             <input type="file" accept="image/*" onChange={onPhoto} />
@@ -582,6 +620,7 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
                   blockName={blockComplete ? plot.block : null}
                   residents={residents}
                   emailDefault={emailHint}
+                  emailAbove
                   seedPlotId={resident.plotId}
                   blockFirst={blockComplete}
                 />

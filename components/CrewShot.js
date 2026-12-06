@@ -22,6 +22,7 @@ export default function CrewShotPanel({
   blockName = null,
   residents = [],
   emailDefault = "",
+  emailAbove = false,
   seedPlotId = null,
   blockFirst = false,
 }) {
@@ -42,6 +43,7 @@ export default function CrewShotPanel({
       <CrewStudio
         residents={residents}
         emailDefault={emailDefault}
+        emailAbove={emailAbove}
         seedPlotId={seedPlotId}
         blockFirst={firstInLine}
       />

@@ -62,7 +62,7 @@ function HouseSwatches({ label, options, value, onPick }) {
 // sits at the top: the name on the door is the first thing a new
 // resident reaches for.
 
-export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDressUpSaved }) {
+export default function SettleIn({ resident, plot, emailHint = "", ownEmailField = true, onSaved, onDressUpSaved }) {
   const level = claimLevel({ tier_price: resident.tierPrice, giveaway: resident.giveaway });
   const [email, setEmail] = useState(emailHint || "");
 
@@ -75,6 +75,15 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
   useEffect(() => {
     setEmail((prev) => prev || loadSessionEmail());
   }, []);
+  // The page's one identity, arriving after the panel opens:
+  // on the home page the Tend door's shared field at the top
+  // feeds this panel, so a hint that lands (or changes) while
+  // the panel stands is adopted as the gate email, and the
+  // rooms inside the panel (the main home switch, the name
+  // on the door, the house maker) follow it down.
+  useEffect(() => {
+    if (emailHint) setEmail(emailHint);
+  }, [emailHint]);
   const [message, setMessage] = useState(resident.globalMessage || "");
   // The sign's kind (lib/signKind.js): an ask, a give, or no
   // kind, a plain message. It starts from the sign the home
@@ -208,7 +217,12 @@ export default function SettleIn({ resident, plot, emailHint = "", onSaved, onDr
       <p className="placeholderNote">
         This is your home from the inside. Add your bio, your sign, your links, and your dress up here, any time.
       </p>
-      {!emailHint ? (
+      {/* The gate field stands only where the page gives this
+          panel no shared ask of its own (ownEmailField). On the
+          home page the Tend door asks once at its top and this
+          panel works off that answer, so no second field ever
+          stands here. */}
+      {ownEmailField && !emailHint ? (
         <label className="field">
           <span>The email you claimed with. No account, no password. Your email is just how we know it is you. It works everything in this room.</span>
           <input

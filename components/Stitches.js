@@ -18,7 +18,9 @@ import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 //   hometown if they want one, and the note.
 // The resident of the plot gets quiet owner tools: hide or pin any
 // stitch, and a door they can open or close. The gate for those is
-// the claim email, typed or hinted, checked on the server.
+// the claim email, typed or hinted, checked on the server. There is
+// ONE email field on this panel, the stitch form's: the door and
+// the tools run off that same value, never a second ask.
 
 export function useStitches(plotId) {
   const [notes, setNotes] = useState([]);
@@ -272,19 +274,11 @@ export default function StitchesPanel({
           <button type="button" className="quietBtn" onClick={() => moveDoor(!doorOpen)} disabled={ownerBusy}>
             {doorOpen ? "Close my door" : "Open my door"}
           </button>
-          {!emailHint ? (
-            <label className="field">
-              <span>The email you claimed with. It works your door and your tools.</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                maxLength={80}
-              />
-            </label>
-          ) : null}
           {ownerError ? <p className="placeholderNote">{ownerError}</p> : null}
+        </div>
+      ) : doorOpen ? (
+        <div className="stitchOwnerBar">
+          <span>This home's door is open. Neighbors can leave a stitch.</span>
         </div>
       ) : null}
 
