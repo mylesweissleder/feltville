@@ -620,6 +620,7 @@ export default function HomeApp() {
         <p>
           <a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/report">Report</a>
         </p>
+        <p>© 2026 Feltville. All rights reserved.</p>
       </footer>
     </main>
   );

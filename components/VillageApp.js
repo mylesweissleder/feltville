@@ -8,6 +8,7 @@ import Census from "./Census";
 import Directory from "./Directory";
 import AsksGivesBoard from "./AsksGivesBoard";
 import SiteHeader from "./SiteHeader";
+import SiteFooter from "./SiteFooter";
 import { useVillageData } from "./villageCore";
 
 // The Village page: the map in full, the Puppet Census, the
@@ -174,6 +175,7 @@ export default function VillageApp() {
           }}
         />
       </section>
+      <SiteFooter />
     </main>
   );
 }

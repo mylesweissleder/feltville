@@ -5,6 +5,7 @@ import { PLOTS, PLOT_BY_ID, BLOCK_BY_ID, BLOCK_BY_PLOT, zoneById, zoneTheme } fr
 import { cleanSessionEmail, loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 import { capturePhotoData } from "./Builder";
 import ResidentCard from "./ResidentCard";
+import SiteFooter from "./SiteFooter";
 import SettleIn from "./SettleIn";
 import VillageToday from "./VillageToday";
 import { BarePlotScene } from "./PlotScene";
@@ -668,6 +669,7 @@ export default function HomePageApp({ plotId, visitedText = "" }) {
           <p className="sectionLede">Opening this home...</p>
         )}
       </section>
+      <SiteFooter />
     </main>
   );
 }

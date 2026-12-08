@@ -14,6 +14,7 @@ import MapBoundary from "./MapBoundary";
 import Builder from "./Builder";
 import { BarePlotScene } from "./PlotScene";
 import CrewShotPanel from "./CrewShot";
+import SiteFooter from "./SiteFooter";
 import HoldPanel from "./HoldPanel";
 import HandlePicker from "./HandlePicker";
 import MainHomePanel from "./MainHomePanel";
@@ -1373,6 +1374,7 @@ export default function BuildApp() {
         ) : null}
       </section>
 
+      <SiteFooter />
     </main>
   );
 }
