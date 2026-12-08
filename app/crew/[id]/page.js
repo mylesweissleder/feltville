@@ -104,7 +104,7 @@ export default async function CrewPage({ params }) {
       <a className="plotVisitBtn" href="/">
         Visit Feltville
       </a>
-      <p className="plotLandingNote">Get your own people in one picture. A Crew Shot is $10, once.</p>
+      <p className="plotLandingNote">Get your own people in one picture. A Crew Shot is $5, once.</p>
     </main>
   );
 }

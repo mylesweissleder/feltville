@@ -1,11 +1,11 @@
 // Unit checks for Crew Shots (lib/crew.js): one group
 // portrait of 2 to 8 residents' finished puppets, ordered by
-// one resident for a flat $10, judged at the orderer's own
+// one resident for a flat $5, judged at the orderer's own
 // proof gate, with fully claimed blocks first in the workshop
 // queue. These checks pin the shape of the offer: the size
 // bounds, who can be in the picture (real claims with a
 // finished puppet only; the founding cast have faces, not
-// puppets, and are out), the flat price and the $10 pay step,
+// puppets, and are out), the flat price and the $5 pay step,
 // the two included remakes, the owner only gate, the queue
 // priority, and the public shape's honesty (no email, no
 // picture before it is finished).
@@ -98,7 +98,7 @@ function residentsFor(ids, over = {}) {
 // ----------------------------------------------------------
 // The offer's constants.
 
-eq("the price is a flat $10", CREW_PRICE, 10);
+eq("the price is a flat $5", CREW_PRICE, 5);
 eq("a crew starts at two", CREW_MIN, 2);
 eq("a crew holds at most eight", CREW_MAX, 8);
 eq("two remakes are included", CREW_REROLL_LIMIT, 2);
@@ -209,13 +209,13 @@ check(
 }
 
 // ----------------------------------------------------------
-// The pay step: the existing $10 link, honestly read.
+// The pay step: the existing $5 link, honestly read.
 
 {
   const step = crewPayStep();
   check("a pay step exists at the crew price", Boolean(step));
-  eq("the pay step charges $10", step.amount, 10);
-  eq("the pay step is the checkout $10 link", step.url, PAYMENT_LINKS[10]);
+  eq("the pay step charges $5", step.amount, 5);
+  eq("the pay step is the checkout $5 link", step.url, PAYMENT_LINKS[5]);
 }
 
 // ----------------------------------------------------------
@@ -306,7 +306,7 @@ check(
     ],
     status: "queued",
     rerolls: 0,
-    price: 10,
+    price: 5,
     payment_status: "awaiting",
     result_data: "data:image/png;base64,ZZZ",
     result_url: null,

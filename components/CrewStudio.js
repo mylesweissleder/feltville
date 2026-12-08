@@ -22,7 +22,7 @@ import { loadSessionEmail, saveSessionEmail } from "../lib/sessionEmail";
 // page until a resident means it.
 //
 // The flow follows the claim panel's honest two steps: pay
-// at Stripe with the $10 link, then save the order here. The
+// at Stripe with the $5 link, then save the order here. The
 // making starts on the saved order, the proof comes back to
 // this panel, and only the orderer can approve it or send it
 // back for a remake (two are included). The credential is

@@ -4,7 +4,7 @@ import CrewStudio from "./CrewStudio";
 
 // Crew Shot entry points. A Crew Shot is one group portrait of
 // 2 to 8 residents' finished puppets together on a Feltville
-// street, ordered by one resident for $10 once. It is made
+// street, ordered by one resident for $5 once. It is made
 // from the members' finished puppets, so everyone looks like
 // themselves, and it is judged at the same proof gate as a
 // single puppet: the orderer approves it, or sends it back
@@ -35,7 +35,7 @@ export default function CrewShotPanel({
         finished puppets, so everyone looks like themselves.
       </p>
       <p>
-        Pick 2 to 8 residents with finished puppets. $10, once, with two remakes included.{" "}
+        Pick 2 to 8 residents with finished puppets. $5, once, with two remakes included.{" "}
         {firstInLine
           ? `Your block${blockName ? `, ${blockName},` : ""} is fully claimed, so your crew is first in line.`
           : "Blocks that are fully claimed get theirs first."}
