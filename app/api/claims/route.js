@@ -37,6 +37,7 @@ import { queueWelcomeMail, queueStitchAlertMail } from "../../../lib/mail";
 import { paymentStatusForClaim, reconcilePayments } from "../../../lib/payments";
 import { pickRenderToAttach, renderImageFor } from "../../../lib/previewAttach";
 import { leaveFounderWelcome } from "../../../lib/founderWelcome";
+import { TERMS_VERSION, termsAcceptanceIssue } from "../../../lib/terms";
 import {
   CLAIM_EMAIL_LIMIT,
   claimEmailCapDecision,
@@ -211,6 +212,14 @@ export async function POST(request) {
       { error: "A valid email is needed to save a claim. It is your resident identity." },
       { status: 400 }
     );
+  }
+
+  // The active agreement (lib/terms.js): no ticked box, no
+  // claim. The moment and the version are written on the
+  // claim row below, so the agreement can always be shown.
+  const termsIssue = termsAcceptanceIssue(body);
+  if (termsIssue) {
+    return NextResponse.json({ error: termsIssue }, { status: 400 });
   }
 
   if (RESIDENT_BY_PLOT[plotId]) {
@@ -480,10 +489,10 @@ export async function POST(request) {
     // stored tier_price is the home's own price (set above from
     // giveawayLevelForPlot), truthful beside the giveaway marker.
     const insertGiveaway = (count) => sql`
-      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status, source_ip, is_main)
+      INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, giveaway, giveaway_slot, payment_status, source_ip, is_main, terms_accepted_at, terms_version)
       SELECT ${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
              ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
-             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}, ${sourceIp}, ${bornMain}
+             NULL, true, ${nextGiveawaySlot(count)}, ${paymentStatusForClaim({ giveaway: true })}, ${sourceIp}, ${bornMain}, now(), ${TERMS_VERSION}
       WHERE (SELECT COUNT(*) FROM claims WHERE giveaway) < ${GIVEAWAY_TOTAL}
       RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, is_main, created_at
     `;
@@ -524,12 +533,12 @@ export async function POST(request) {
       }
     } else {
       rows = await sql`
-        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status, source_ip, is_main)
+        INSERT INTO claims (plot_id, email, resident_name, hometown, country, message, tier_price, puppet, links, embed_url, gift_giver_name, payment_status, source_ip, is_main, terms_accepted_at, terms_version)
         VALUES (${plotId}, ${email}, ${name}, ${hometown}, ${country}, ${message}, ${tierPrice},
                 ${puppet ? JSON.stringify(puppet) : null}::jsonb, ${JSON.stringify(links)}::jsonb, ${embedUrl},
                 ${gift ? gift.giver_name || null : null},
                 ${paymentStatusForClaim({ gift: Boolean(gift) })},
-                ${sourceIp}, ${bornMain})
+                ${sourceIp}, ${bornMain}, now(), ${TERMS_VERSION})
         RETURNING id, plot_id, resident_name, hometown, country, message, bio, tier_price, links, embed_url, puppet, status, render_status, gift_giver_name, giveaway, payment_status, is_main, created_at
       `;
     }

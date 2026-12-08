@@ -63,6 +63,11 @@ export default function BuildApp() {
   const [inviteNotice, setInviteNotice] = useState("");
   const [claimNotice, setClaimNotice] = useState("");
   const [claimBusy, setClaimBusy] = useState(false);
+  // The active agreement: the claim buttons stay off until
+  // the Terms box is ticked, and the server refuses a claim
+  // without it (lib/terms.js). One state serves every claim
+  // panel on this page.
+  const [termsAgreed, setTermsAgreed] = useState(false);
   // The claim panel's pay step, display only: has this visitor
   // pressed the pay button for the plot in front of them? The
   // panel shows one primary action at a time, pay first and
@@ -519,6 +524,7 @@ export default function BuildApp() {
           body: JSON.stringify({
             plotId: plot.id,
             email,
+            termsAccepted: termsAgreed || undefined,
             inviteToken: tokenForBlock(BLOCK_BY_PLOT[plot.id]) || undefined,
             giftToken: isGiftClaim ? giftArrival.token : undefined,
             giveaway: isGiveawayClaim || undefined,
@@ -880,12 +886,15 @@ export default function BuildApp() {
                   onMake={() => sendToWorkshop(null)}
                   onRefresh={fetchGuardRender}
                 />
-                <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
+                <label className="termsCheck">
+                  <input type="checkbox" checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)} />
+                  <span>
+                    I agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+                  </span>
+                </label>
+                <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy || !termsAgreed}>
                   {claimBusy ? "Saving your claim..." : "Claim your gift home"}
                 </button>
-                <p className="placeholderNote">
-                  By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
-                </p>
               </>
             ) : giftMode ? (
               <>
@@ -1103,19 +1112,22 @@ export default function BuildApp() {
                     </button>
                   </p>
                 ) : payStep && !giveawayOpenHere && !payPromoted ? (
-                  <button type="button" className="claimStepBtn" onClick={doClaim} disabled={claimBusy}>
+                  <button type="button" className="claimStepBtn" onClick={doClaim} disabled={claimBusy || !termsAgreed}>
                     {claimBusy ? "Saving your claim..." : "Step 2: claim this home"}
                   </button>
                 ) : (
-                  <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy}>
+                  <button type="button" className="claimBtn" onClick={doClaim} disabled={claimBusy || !termsAgreed}>
                     {claimBusy ? "Saving your claim..." : giveawayOpenHere ? "Claim your free home" : "Claim this home"}
                   </button>
                 )}
                 {giveawayOpenHere || giveawayBlockedHere ? null : <p className="placeholderNote">Pay once. No rent. Your home is yours for good.</p>}
                 {giveawayBlockedHere ? null : (
-                  <p className="placeholderNote">
-                    By claiming you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
-                  </p>
+                  <label className="termsCheck">
+                    <input type="checkbox" checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)} />
+                    <span>
+                      I agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+                    </span>
+                  </label>
                 )}
                 {giveawayOpenHere || giveawayBlockedHere ? null : <p className="placeholderNote">{CHECKOUT_PLACEHOLDER_NOTE}</p>}
                 <button

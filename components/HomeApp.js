@@ -618,7 +618,7 @@ export default function HomeApp() {
         <p className="footerTagline">Real people. Felt lives. Good neighbors.</p>
         <p>Feltville. An invented place, still growing.</p>
         <p>
-          <a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a>
+          <a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/report">Report</a>
         </p>
       </footer>
     </main>

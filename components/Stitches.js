@@ -378,6 +378,9 @@ export default function StitchesPanel({
                       maxLength={80}
                     />
                   </label>
+                  <p className="placeholderNote">
+                    By stitching, you agree to the <a href="/terms">Terms</a>.
+                  </p>
                 </>
               ) : null}
             </>

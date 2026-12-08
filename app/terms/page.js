@@ -27,7 +27,7 @@ export default function TermsPage() {
 
       <main className="legalPage">
         <h1>Terms</h1>
-        <p className="legalDate">Last updated December 2, 2026</p>
+        <p className="legalDate">Last updated December 7, 2026</p>
         <p>
           These are the rules of the village, in plain words. By claiming a home, you agree to them.
         </p>
@@ -61,6 +61,12 @@ export default function TermsPage() {
           you give Feltville a license to show them in the village. The showing covers the map, your home page,
           your deed, and share cards. The license lasts while your home is live. If you ask us to delete your claim, the showing
           stops.
+        </p>
+        <p>
+          They are your words, and you are responsible for them. Feltville shows what its residents and guests
+          post. It does not write it, and posting here does not make it ours. When you claim a home, you tick a
+          box that says you agree to these terms, and we keep that agreement with your claim: the time, and the
+          version you agreed to.
         </p>
         <p>
           Photos count too. Send only photos you have the right to use: your own photos, or a photo of someone
@@ -117,6 +123,36 @@ export default function TermsPage() {
           Feltville is a small, fun project, offered as it is. If something goes wrong, we will try to fix it, and
           our duty to you tops out at a refund of what you paid for the home in question. Nothing in these terms takes
           away rights the law gives you.
+        </p>
+
+        <h2 id="report">If something should not be here</h2>
+        <p>
+          Tell us, and we will act. The <a href="/report">report page</a> has the three doors. In short:
+        </p>
+        <ul>
+          <li>
+            Something illegal, or anything that breaks the rules on this page: email{" "}
+            <a href="mailto:hello@feltville.com">hello@feltville.com</a> with the home&apos;s address or a link
+            to the page. We read every report ourselves.
+          </li>
+          <li>
+            An intimate photo or video of you, shared without your OK: email the same address with the subject
+            line Intimate image. We take it down within 48 hours of a clear report, usually much faster.
+          </li>
+          <li>
+            Your work, posted without your rights: a copyright note to the same address. Say what the work is,
+            where it sits in Feltville, who you are, and that you have a good faith belief the use is not
+            allowed. We take down what a clear note points at.
+          </li>
+        </ul>
+        <p>
+          One thing stands apart. If we ever see what looks like child abuse material, the law is plain: we
+          report it to the National Center for Missing and Exploited Children and keep it for them, and we do
+          not warn the person who posted it. There are no exceptions to that one.
+        </p>
+        <p>
+          Reporting is never held against the person who reports. A resident who keeps posting what should not
+          be here can lose their claim, and their agreement record goes with it.
         </p>
 
         <h2>Talk to us</h2>
