@@ -33,9 +33,10 @@ import { GIFT_PRICE, giftClaimCheck, giftTierPrice, getGiftByToken, getUnclaimed
 import { GIVEAWAY_TOTAL, countGiveawayClaimsSql, emailHasGiveawayClaimSql, giveawayClaimDecision, giveawayLevelForPlot, nextGiveawaySlot, publicGiveawayState } from "../../../lib/giveaway";
 import { listHandles, getHandleForEmail, HANDLE_LEVEL_PRICE } from "../../../lib/handles";
 import { welcomeKindForClaim } from "../../../lib/mailTemplates";
-import { queueWelcomeMail } from "../../../lib/mail";
+import { queueWelcomeMail, queueStitchAlertMail } from "../../../lib/mail";
 import { paymentStatusForClaim, reconcilePayments } from "../../../lib/payments";
 import { pickRenderToAttach, renderImageFor } from "../../../lib/previewAttach";
+import { leaveFounderWelcome } from "../../../lib/founderWelcome";
 import {
   CLAIM_EMAIL_LIMIT,
   claimEmailCapDecision,
@@ -645,6 +646,25 @@ export async function POST(request) {
     // falls back to this plot and the letter reads as a main
     // home's, as it always has.
     const secondHome = liveCount >= 1 && mainPlotId !== plotId;
+    // The founder's welcome (lib/founderWelcome.js): a first
+    // home gets a stitch on its door and a wave from the
+    // founder's own home, in one of his banked wordings,
+    // never the same one twice running. It is fire and
+    // forget by design: it cannot throw, and a failed
+    // welcome never touches the claim it celebrates.
+    if (liveCount === 0) {
+      const founderWelcome = await leaveFounderWelcome(sql, { claim: r, email });
+      if (founderWelcome?.sent) {
+        queueStitchAlertMail({
+          to: email,
+          ownerName: name,
+          plotId,
+          handle: ownHandle?.handle || null,
+          stitchBody: founderWelcome.body,
+          authorDisplay: "@myles",
+        });
+      }
+    }
     // The deed welcome rides out after this response (lib/mail.js
     // queues it behind Next's after()): the letter is the
     // outbox's business, and a mail failure never touches the
