@@ -15,7 +15,7 @@
 
 import { NextResponse } from "next/server";
 import { dbConfigured } from "../../../../lib/db";
-import { runHomeNudges } from "../../../../lib/mail";
+import { runHomeNudges, runHouseNudges } from "../../../../lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,15 @@ async function run() {
     return NextResponse.json({ nudged: 0, dbConnected: false });
   }
   try {
-    const result = await runHomeNudges();
-    return NextResponse.json(result);
+    const home = await runHomeNudges();
+    const house = await runHouseNudges();
+    return NextResponse.json({
+      nudged: home.nudged,
+      skipped: home.skipped,
+      houseNudged: house.nudged,
+      houseSkipped: house.skipped,
+      dbConnected: true,
+    });
   } catch {
     return NextResponse.json(
       { error: "The home nudge run could not finish right now." },
