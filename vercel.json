@@ -1,1 +1,1 @@
-{"crons":[{"path":"/api/mail/giveaway-open-scheduled","schedule":"0 15 * * *"},{"path":"/api/mail/digest-scheduled","schedule":"0 18 * * 0"}]}
+{"crons":[{"path":"/api/mail/giveaway-open-scheduled","schedule":"0 15 * * *"},{"path":"/api/mail/digest-scheduled","schedule":"0 18 * * 0"},{"path":"/api/mail/home-nudge-scheduled","schedule":"0 16 * * *"}]}

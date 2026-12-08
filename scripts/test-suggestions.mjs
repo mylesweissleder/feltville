@@ -48,9 +48,14 @@ check("a full home without a featured link misses featured", missingForHome({ cl
 check("a signed home without a kind misses askgive", missingForHome({ claim: { ...fullClaim, sign_kind: null }, housePicks: fullPicks }).includes("askgive"));
 
 // Rotation: the same gaps, different weeks, different picks.
+const gapClaim = { ...fullClaim, links: [], message: "", sign_kind: null, embed_url: null, bio: null };
 const picks = new Set();
-for (let w = 0; w < 7; w++) picks.add(suggestionForHome({ claim: bareClaim, housePicks: null, weekIndex: w }).key);
+for (let w = 0; w < 7; w++) picks.add(suggestionForHome({ claim: gapClaim, housePicks: null, weekIndex: w }).key);
 check("the pick rotates across weeks", picks.size >= 4);
+// The puppet pin: a missing puppet holds the slot every week.
+for (let w = 0; w < 7; w++) {
+  eq(`week ${w} still leads with the puppet`, suggestionForHome({ claim: bareClaim, housePicks: null, weekIndex: w }).key, "puppet");
+}
 eq(
   "the same week always picks the same thing",
   suggestionForHome({ claim: bareClaim, housePicks: null, weekIndex: 3 }).key,
