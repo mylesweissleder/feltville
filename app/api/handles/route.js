@@ -34,6 +34,8 @@ import {
   resolveHandle,
   applyHandleChange,
 } from "../../../lib/handles";
+import { getMainClaimForEmail } from "../../../lib/mainHome";
+import { queueHandleMail } from "../../../lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +135,32 @@ export async function POST(request) {
       }
       try {
         await applyHandleChange(sql, { email, plan });
+        // A first name earns its own letter: the welcome went
+        // out before the name existed, carrying the home's
+        // plot address, so this is the letter that hands the
+        // resident the link with their name on it (and says
+        // the old address still works). A rename earns none:
+        // the resident already knows they hold two links.
+        if (!existing) {
+          try {
+            const mainClaim = await getMainClaimForEmail(sql, email).catch(() => null);
+            const namedRows = await sql`
+              SELECT resident_name FROM claims
+              WHERE lower(email) = ${email}
+              ORDER BY created_at ASC, id ASC
+              LIMIT 1
+            `.catch(() => []);
+            queueHandleMail({
+              to: email,
+              name: namedRows?.[0]?.resident_name || "",
+              handle,
+              plotId: mainClaim?.plot_id || plotId,
+            });
+          } catch {
+            // The letter is a courtesy on top of the name:
+            // its failure never touches the saved handle.
+          }
+        }
         return NextResponse.json({ handle, plotId, changed: true }, { status: 201 });
       } catch (err) {
         const text = `${err?.code || ""} ${err?.message || ""} ${err?.detail || ""}`;

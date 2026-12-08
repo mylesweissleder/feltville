@@ -34,6 +34,7 @@ import {
   digestMail,
   giveawayOpenMail,
   crewFailureAlertMail,
+  handleClaimedMail,
   partyAnnouncementMail,
   mailDateLabel,
 } from "../lib/mailTemplates.js";
@@ -126,7 +127,11 @@ function collect(mail) {
     "Your home page holds your puppet, your sign, and your links. Neighbors can wave and leave a stitch when they visit. It is also your permanent link. It never moves. Put it in your bio:"
   );
   includes("the handle link is the one shared", mail.text, "https://feltville.com/maya");
-  excludes("the plot path stays out when a handle exists", mail.text, `/p/${plot.id}`);
+  includes(
+    "a handle welcome names the home's own address as the second link",
+    mail.text,
+    `That link is your name. Your home has its own address too, https://feltville.com/p/${plot.id}. Both links go to the same home. The name is the one to say out loud.`
+  );
   includes("the name step rides the $5 level", mail.text, "Pick your name on the door");
   includes("the sign step is there", mail.text, "Set the sign by your door.");
   includes("the wave step is there", mail.text, "Wave at a neighbor.");
@@ -146,6 +151,11 @@ function collect(mail) {
     "Add your links to your door, so your people can find your other pages."
   );
   includes("a basic claim links by plot page", basic.text, `https://feltville.com/p/${plot.id}`);
+  includes(
+    "a welcome with no name yet promises the second link",
+    basic.text,
+    "That link is your home's own address. When you pick your name, you get a second link with your name on it. Both links go to the same home. The name is the one to say out loud."
+  );
   includes("a basic claim still gets three steps", basic.text, "Meet the street.");
 }
 
@@ -197,6 +207,11 @@ function collect(mail) {
   excludes("a second home's welcome never calls it the home page", second.text, "Your home page holds");
   includes("a second home's bio link is its plot page", second.text, `https://feltville.com/p/${plot2.id}`);
   includes(
+    "a second home's welcome says the name link stays at the main home",
+    second.text,
+    "Your name link still points at your main home. Each home has its own address, and this one is this home's."
+  );
+  includes(
     "a second home's visit button lands on its plot page",
     second.text,
     `Visit your home: https://feltville.com/p/${plot2.id}`
@@ -204,6 +219,25 @@ function collect(mail) {
   includes("a second home's html twin carries the plot link", second.html, `href="https://feltville.com/p/${plot2.id}"`);
   excludes("the handle link is never this home's address", second.text, "https://feltville.com/maya");
   excludes("the handle link stays out of the html twin too", second.html, 'href="https://feltville.com/maya"');
+}
+
+// ---- The name on the door letter: the second link, handed
+// over when the name is picked, with the pair made clear.
+{
+  const mail = collect(
+    handleClaimedMail({ to: "maya@example.com", name: "Maya Chen", handle: "maya", plotId: plot.id })
+  );
+  eq("the name letter subject is plain", mail.subject, "Your name is on the door");
+  includes("the name letter greets the resident", mail.text, "Hi Maya Chen,");
+  includes("the name letter hands over the name link", mail.text, "https://feltville.com/maya is your link now.");
+  includes("the name letter names the home address", mail.text, plotAddress);
+  includes(
+    "the name letter says the plot address still works",
+    mail.text,
+    `Your home's own address, https://feltville.com/p/${plot.id}, still works. Both links go to the same home, and neither one ever moves.`
+  );
+  includes("the name letter button lands on the name link", mail.text, "Visit your home: https://feltville.com/maya");
+  includes("the name letter html twin carries the name link", mail.html, 'href="https://feltville.com/maya"');
 }
 
 // ---- The gift and giveaway wordings.
