@@ -101,6 +101,12 @@ export default function StitchesPanel({
   const [hiddenHere, setHiddenHere] = useState([]);
   const [ownerBusy, setOwnerBusy] = useState(false);
   const [ownerError, setOwnerError] = useState("");
+  // The guest's name, hometown, and email live in a sign your
+  // patch step that stays tucked away until they start
+  // writing: the note leads, the paperwork follows. Collapsing
+  // it is presentational only; the email state still drives
+  // the owner tools exactly as before.
+  const [signOpen, setSignOpen] = useState(false);
 
   useEffect(() => {
     if (!email && emailHint) setEmail(emailHint);
@@ -116,10 +122,16 @@ export default function StitchesPanel({
     setError("");
     setDone("");
     setNoteBody("");
+    setSignOpen(false);
   }, [plot.id]);
 
   const sign = async () => {
     if (busy) return;
+    if (!myResident && (!name.trim() || !email.trim())) {
+      setSignOpen(true);
+      setError("Sign your patch first, so the stitch can say who stopped by.");
+      return;
+    }
     setBusy(true);
     setError("");
     setDone("");
@@ -300,52 +312,76 @@ export default function StitchesPanel({
               Stitching as {myResident.name}, of {myResident.address}. Your patch carries your address.
             </p>
           ) : null}
-          {!myResident ? (
-            <>
-              <label className="field">
-                <span>Your name. It goes on your patch.</span>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Sam"
-                  maxLength={40}
-                />
-              </label>
-              <label className="field">
-                <span>Your hometown, if you want it on the patch.</span>
-                <input
-                  type="text"
-                  value={hometown}
-                  onChange={(e) => setHometown(e.target.value)}
-                  placeholder="Omaha"
-                  maxLength={60}
-                />
-              </label>
-            </>
-          ) : null}
-          {myResident && emailHint ? null : (
-            <label className="field">
-              <span>Email, never shown. No account, no password. Your email is just how we know it is you.</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                maxLength={80}
-              />
-            </label>
-          )}
           <label className="field">
             <span>Your stitch. One short line, like a note on a fence.</span>
             <textarea
               value={noteBody}
-              onChange={(e) => setNoteBody(e.target.value)}
+              onChange={(e) => {
+                setNoteBody(e.target.value);
+                if (e.target.value && !myResident) setSignOpen(true);
+              }}
               placeholder="Love the new curtains. Welcome to the street."
               maxLength={NOTE_MAX}
               rows={2}
             />
           </label>
+          {myResident ? (
+            emailHint ? null : (
+              <label className="field">
+                <span>Email, never shown. No account, no password. Your email is just how we know it is you.</span>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  maxLength={80}
+                />
+              </label>
+            )
+          ) : (
+            <>
+              <p className="stitchSignRow">
+                <button type="button" className="quietBtn" onClick={() => setSignOpen((open) => !open)}>
+                  {signOpen ? "Hide the signing step" : "Sign your patch"}
+                </button>
+                <span className="placeholderNote">Your name goes on the patch. Your email is never shown.</span>
+              </p>
+              {signOpen ? (
+                <>
+                  <label className="field">
+                    <span>Your name. It goes on your patch.</span>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Sam"
+                      maxLength={40}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Your hometown, if you want it on the patch.</span>
+                    <input
+                      type="text"
+                      value={hometown}
+                      onChange={(e) => setHometown(e.target.value)}
+                      placeholder="Omaha"
+                      maxLength={60}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Email, never shown. No account, no password. Your email is just how we know it is you.</span>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      maxLength={80}
+                    />
+                  </label>
+                </>
+              ) : null}
+            </>
+          )}
           <div className="stitchFormFoot">
             <span className="charCount">
               {noteBody.length} of {NOTE_MAX}
